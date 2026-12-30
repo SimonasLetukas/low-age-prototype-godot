@@ -40,9 +40,10 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
         : ValidationResult.Invalid("It is not your turn!");
 
     /// <summary>
-    /// Whether the player can use (or cancel) the ability now: it is the player's, in the ability's phase, and in the
+    /// Whether it is the player's to use (or cancel) the ability now: it is theirs, in the ability's phase, and in the
     /// action phase during its owner's action. Not one standing in for an attack (<see cref="AttackOverride"/>), which
-    /// only attacking uses.
+    /// only attacking uses. What the ability itself needs (its owner completed, its cost, its cooldown, …) it judges as
+    /// it is activated, refusing with the reason.
     /// </summary>
     public bool CanUse(Ability ability)
     {

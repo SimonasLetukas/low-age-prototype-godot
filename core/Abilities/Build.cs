@@ -66,6 +66,10 @@ public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprin
     public static Buildable<Ability>? ProgressOf(Entity? entity) => entity?.CreationProgress;
 
     public override ValidationResult ValidateActivation(BuildRequest request) => AbilityValidator.With([
+            new AbilityValidator.ActorIsCompleted
+            {
+                Actor = Owner
+            },
             new AbilityValidator.PlayerHasResearch
             {
                 Research = Services.Research,

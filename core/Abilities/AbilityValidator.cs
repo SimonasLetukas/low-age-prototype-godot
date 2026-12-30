@@ -37,6 +37,23 @@ public sealed class AbilityValidator
     }
 
     /// <summary>
+    /// The actor is completed: one still being placed, built or trained uses none of its abilities, and doesn't go on
+    /// with one either (a requeued activation). Judged first, so that the refusal says so rather than what comes of it
+    /// (e.g. no ability action: actions are restored only once it is completed, <see cref="Actor.RestoreActionEconomy"/>).
+    /// </summary>
+    public sealed class ActorIsCompleted : IAbilityValidatorItem
+    {
+        public static ValidationResult NotCompleted(Actor actor) => ValidationResult.Invalid(
+            $"Ability cannot be activated until {actor.Blueprint.DisplayName} is completed.");
+
+        public required Actor Actor { get; init; }
+
+        public ValidationResult Validate() => Actor.Lifecycle.IsCompleted
+            ? ValidationResult.Valid
+            : NotCompleted(Actor);
+    }
+
+    /// <summary>
     /// The validators of all effects that act pass (each chain's last effect). One that found no target of its own while
     /// another did does nothing, so it refuses nothing: an ability can have an effect for each kind of target (e.g. a
     /// repair of structures, of machines). With no target found by any, all are judged. With <see cref="OneIsEnough"/>,

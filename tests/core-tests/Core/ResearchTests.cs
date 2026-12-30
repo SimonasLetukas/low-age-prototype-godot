@@ -37,6 +37,7 @@ public class ResearchTests
     {
         var owner = (LowAgeCore.Unit)_registry.Create(TestBlueprints.Unit(faction: FactionId.Revelators),
             CoreTestData.Revelators, Guid.NewGuid());
+        owner.Complete();
         owner.ActionEconomy.Config.MaxAbilitiesInPlanningPhase = 1;
         owner.ActionEconomy.Restore(TurnPhase.Planning);
         return new Research(new Data.Research(new AbilityId("test-research"), "Test", "",

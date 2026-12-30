@@ -819,12 +819,15 @@ public class PlacementAndBuildingScenarios
         turnsTaken.Distinct().Should().ContainSingle("a continued game builds as the one it continues");
     }
 
-    /// <summary>A's barracks start training the unit inside them, placed when the planning phase ends.</summary>
-    private static Guid StartTraining(Peer peer, EntityId unit)
+    /// <summary>
+    /// A's barracks start training the unit inside them (on the tile, if given), placed when the planning phase ends.
+    /// </summary>
+    private static Guid StartTraining(Peer peer, EntityId unit, Vector2Int? at = null)
     {
         var barracks = (Structure)Play.Own(peer, Barracks);
         var preview = peer.LocalPlayer.BeginPlacement((Build)barracks.GetAbility(Muster)!, unit);
-        barracks.Footprint.WalkablePositionsAt(barracks.PrimaryPosition).Any(preview.MoveTo).Should().BeTrue();
+        barracks.Footprint.WalkablePositionsAt(barracks.PrimaryPosition)
+            .Where(position => at is null || position.Equals(at)).Any(preview.MoveTo).Should().BeTrue();
         peer.LocalPlayer.ConfirmPlacement(preview).Message.Should().BeNullOrEmpty();
         return preview.Entity.InstanceId;
     }
@@ -914,5 +917,96 @@ public class PlacementAndBuildingScenarios
             Play.Turn(session);
         foreach (var peer in session.Peers)
             peer.Game.Entities.GetById(inTraining)!.Lifecycle.IsCompleted.Should().BeTrue();
+    }
+
+    //   012345
+    // 1 .dd...
+    // 2 .dd...    a dynamo d, and barracks b training a mechanic m on their walkable side, a free place r for a rig in
+    // 3 bbbrr.    its reach: only its training keeps it from assembling one
+    // 4 bbmrr.
+    [Fact]
+    public void E20_AUnitInTraining_ShouldUseNoAbility_AlikeOnEveryPeer_UntilItIsTrained()
+    {
+        var session = Scenario([Dynamo, Barracks], [Fighter]).WithMap(Fortifications.FortField).Start();
+        var peerA = session.Peer(A);
+        var mechanic = (Unit)peerA.Game.Entities.GetById(StartTraining(peerA, Mechanic, new Vector2Int(2, 4)))!;
+        var material = Play.Stockpile(peerA, A, Material);
+
+        var refused = 0;
+        for (; refused < 10 && mechanic.Lifecycle.IsCompleted is false; refused++)
+        {
+            var (refusal, unplaced) = AssembleARig();
+            refusal.Message.Should().Be("Ability cannot be activated until test-mechanic is completed.");
+            peerA.LocalPlayer.CancelPlacement(unplaced);
+            Play.Stockpile(peerA, A, Material).Should().Be(material, "nothing is paid");
+            Play.Turn(session);
+        }
+
+        refused.Should().BeInRange(3, 9, "from its placement on, over the turns of its training");
+        foreach (var peer in session.Peers)
+        {
+            var trained = (Unit)peer.Game.Entities.GetById(mechanic.InstanceId)!;
+            trained.Lifecycle.IsCompleted.Should().BeTrue();
+            trained.WorkingOn.Should().BeEmpty();
+            trained.ActionEconomy.AbilityActions.Should().Be(1);
+        }
+
+        var (accepted, placed) = AssembleARig();
+        accepted.Message.Should().BeNullOrEmpty();
+        var rig = placed.Entity;
+        for (var turn = 0; turn < 8 && rig.Lifecycle.IsCompleted is false; turn++)
+            Play.Turn(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(rig.InstanceId)!.Lifecycle.IsCompleted.Should().BeTrue();
+        return;
+
+        (ValidationResult Result, PlacementPreview Preview) AssembleARig()
+        {
+            var preview = peerA.LocalPlayer.BeginPlacement(AssembleOf(mechanic), Rig);
+            preview.MoveTo(new Vector2Int(3, 4)).Should().BeTrue();
+            return (peerA.LocalPlayer.ConfirmPlacement(preview), preview);
+        }
+    }
+
+    [Fact]
+    public void E20_EveryKindOfAbility_ShouldBeRefused_UntilItsActorIsCompleted()
+    {
+        var peerA = Scenario([Fighter]).Start().Peer(A);
+        var game = peerA.Game;
+        var fighter = Play.Own(peerA, Fighter);
+        var kinds = new HashSet<Type>();
+        foreach (var blueprint in game.Content.Entities.Units.Cast<Data.Actor>()
+                     .Concat(game.Content.Entities.Structures))
+        {
+            var actor = (Actor)game.CreateEntity(blueprint, A, Guid.NewGuid(), []);
+            var refusal = $"Ability cannot be activated until {blueprint.DisplayName} is completed.";
+            var usable = actor.Abilities.Where(ability => ability is not LowAgeCore.Passive).ToList();
+            kinds.UnionWith(usable.Select(ability => ability.GetType()));
+            foreach (var requeued in new[] { false, true })
+                usable.Where(ability => Use(ability, requeued).Message != refusal).Should().BeEmpty();
+
+            actor.Complete();
+            usable.Where(ability => Use(ability, false).Message == refusal).Should().BeEmpty();
+        }
+
+        kinds.Should().BeEquivalentTo([typeof(Build), typeof(LowAgeCore.Research), typeof(Target),
+            typeof(LowAgeCore.AttackOverride), typeof(LowAgeCore.Instant), typeof(LowAgeCore.Toggle)]);
+        return;
+
+        ValidationResult Use(LowAgeCore.Ability ability, bool requeued) => ability switch
+        {
+            Build build => build.ValidateActivation(new BuildRequest
+            {
+                IsRequeued = requeued, EntityToBuild = fighter, EntityAlreadyPlaced = true, UseConsumableResources = false
+            }),
+            LowAgeCore.Research research => research.ValidateActivation(new ResearchRequest
+                { IsRequeued = requeued, ResearchId = research.Selection[0].Name, UseConsumableResources = false }),
+            Target target => target.ValidateActivation(new TargetRequest
+                { IsRequeued = requeued, Tile = null, Entity = fighter }),
+            LowAgeCore.Instant instant => instant.ValidateActivation(new InstantRequest { IsRequeued = requeued }),
+            LowAgeCore.Toggle toggle => toggle.ValidateActivation(new ToggleRequest
+                { IsRequeued = requeued, UseConsumableResources = false }),
+            _ => throw new ArgumentOutOfRangeException(nameof(ability), ability.GetType().Name, "How is it used?")
+        };
     }
 }

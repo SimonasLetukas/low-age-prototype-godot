@@ -13,6 +13,10 @@ public class Instant : ActiveAbility<InstantRequest, InstantFocus>, IClassFromBl
     }
 
     public override ValidationResult ValidateActivation(InstantRequest request) => AbilityValidator.With([
+            new AbilityValidator.ActorIsCompleted
+            {
+                Actor = Owner
+            },
             new AbilityValidator.PlayerHasResearch
             {
                 Research = Services.Research,

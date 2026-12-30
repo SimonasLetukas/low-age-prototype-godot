@@ -115,10 +115,16 @@ looping ability's, ending its loop): an executed one stays queued until its phas
 (`ActiveAbilityLifecycle.HasExecuted`), so its owner keeps working on it and an action spent in the planning phase
 isn't given back for the action phase (scenario H31).
 
-The core `AbilityValidator` (`core/Abilities`) provides composable checks (`PlayerHasResearch`, `CorrectTurnPhase`,
-`ActorHasEnoughAction`, `ActorHasAttackAction`, `CooldownCompleted`, `HasEnoughConsumableResources`, `TargetWithinArea`,
-`HelpApplicableAndAllowed<THelper>`, `BuildableEntityCanBePlaced`, `EffectsFindTargets`, `EffectsValidatorsPass`); add
-new checks there. `AbilityReservationResult` (what an activation reserved) is core too.
+The core `AbilityValidator` (`core/Abilities`) provides composable checks (`ActorIsCompleted`, `PlayerHasResearch`,
+`CorrectTurnPhase`, `ActorHasEnoughAction`, `ActorHasAttackAction`, `CooldownCompleted`, `HasEnoughConsumableResources`,
+`TargetWithinArea`, `HelpApplicableAndAllowed<THelper>`, `BuildableEntityCanBePlaced`, `EffectsFindTargets`,
+`EffectsValidatorsPass`); add new checks there. `AbilityReservationResult` (what an activation reserved) is core too.
+
+**An actor still being placed, built or trained uses no ability**, whatever the ability's type: it is refused with that
+reason (`AbilityValidator.ActorIsCompleted`, the first check of each type; a new type needs it too). Its ability action
+is given back only once it is completed (`Actor.RestoreActionEconomy`), so an activation of it would part the peers:
+its player's keeps it queued over the turns, while the others drop it after each and spend the action anew for the next
+(scenarios E20). Its passives act from its birth on.
 
 **An aim an ability would do nothing to is refused** (decided): a targeted ability aimed at an entity none of its
 effects finds a target for (each effect's filters rejecting it, and none acting on another target, e.g. its owner) is
