@@ -858,7 +858,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Shared.UnitInProduction,
-                        //AbilityId.Omen.Rendition
+                        AbilityId.Omen.Rendition
                     })
             };
         }

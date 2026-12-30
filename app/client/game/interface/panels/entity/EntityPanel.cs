@@ -141,22 +141,20 @@ public partial class EntityPanel : Control
         
         _biggestPreviousDisplayHeight = 0;
         
-        if (_selectedEntity is DoodadNode selectedDoodad)
+        if (_selectedEntity is DoodadNode { CanBeHurt: false } selectedDoodad)
         {
             _display.SetDescription(selectedDoodad.Description);
             _display.ShowView(View.Description);
             return;
         }
 
-        var selectedActor = (ActorNode)_selectedEntity;
-        
         // TODO this should show current values and update whenever values change dynamically while the display is open
         _display.SetEntityStats(_selectedEntity);
 
-        if (selectedActor is UnitNode selectedUnit)
+        if (_selectedEntity.Entity.CountsAsUnit)
         {
             _display.ResetAttacks();
-            foreach (var attack in selectedUnit.Attacks)
+            foreach (var attack in (_selectedEntity as UnitNode)?.Attacks ?? [])
             {
                 if (attack.IsMelee) 
                     _display.SetMeleeAttackStats(true, attack.DisplayName, attack.MaximumDistance,
@@ -171,7 +169,7 @@ public partial class EntityPanel : Control
             return;
         }
 
-        if (selectedActor is StructureNode selectedStructure)
+        if (_selectedEntity.Entity.CountsAsStructure)
         {
             _display.ShowView(View.StructureStats);
             return;
@@ -181,7 +179,7 @@ public partial class EntityPanel : Control
     private void MovePanel()
     {
         Vector2 newSize;
-        if (_isShowingAbility || _selectedEntity is DoodadNode)
+        if (_isShowingAbility || _selectedEntity is DoodadNode { CanBeHurt: false })
         {
             var displayHeight = CalculateBiggestPreviousSize(
                 _display.FitAbilityText(YSizeForAbility - YSizeForLongestAbility));

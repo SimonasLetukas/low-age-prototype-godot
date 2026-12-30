@@ -86,6 +86,19 @@ public class Entity : IClassFromBlueprint<Data.Entity>, ITarget, IEquatable<Enti
     public virtual Vitals? Vitals => null;
 
     /// <summary>
+    /// Whether the rules take it as a unit wherever they look for one: a unit, or a doodad standing in as one
+    /// (<see cref="Doodad.StandsIn"/>). What stands for an actor when aimed at is judged as that actor instead
+    /// (<see cref="AimedAt"/>).
+    /// </summary>
+    public virtual bool CountsAsUnit => this is Unit;
+
+    /// <summary>Whether the rules take it as a structure (see <see cref="CountsAsUnit"/>).</summary>
+    public virtual bool CountsAsStructure => this is Structure;
+
+    /// <summary>The actor it is, or whose doing it is (for a doodad: the closest in the chain that created it).</summary>
+    public virtual Actor? ActorBehind => this as Actor;
+
+    /// <summary>
     /// Where the entity sees from and how far: its occupied positions, from high ground while it is on high ground
     /// (<see cref="IsOnHighGround"/>), plus the sources along a path it moves along; null when it has no vision.
     /// </summary>

@@ -102,7 +102,7 @@ public class Force : Effect, IClassFromBlueprint<Data.Force>
     }
 
     /// <summary>Units are pushed, and what stands for a unit; nothing being destroyed.</summary>
-    public static bool CanBePushed(Entity entity) => entity is not Structure && entity.AimedAt is Unit
+    public static bool CanBePushed(Entity entity) => entity.CountsAsStructure is false && entity.AimedAt.CountsAsUnit
                                                      && entity.Lifecycle.IsBeingDestroyed is false;
 
     /// <summary>Where the entity is pushed: away from where the force comes from; none when they overlap.</summary>

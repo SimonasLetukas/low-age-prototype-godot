@@ -1,4 +1,5 @@
 using LowAgeCommon;
+using LowAgeCommon.Extensions;
 using MultipurposePathfinding;
 
 namespace LowAgeCore;
@@ -57,10 +58,49 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
     /// <summary>The entity a replacing creation takes the place of (none when it doesn't replace).</summary>
     private Entity? Replaced => Blueprint.Replaces ? FoundTargets.OfType<Entity>().FirstOrDefault() : null;
 
+    /// <summary>In a dry run, it records what it would create where (see <see cref="DryRun.Created"/>).</summary>
+    public override bool ActsInDryRun => true;
+
+    /// <summary>What it would create, and the area it would cover (none when there is no tile, or nothing to create).</summary>
+    public Creation? Planned
+    {
+        get
+        {
+            if (TargetTile is not { } tile || Created is not { } blueprint)
+                return null;
+
+            var area = blueprint switch
+            {
+                Data.Doodad doodad => DoodadArea(doodad, tile),
+                Data.Structure structure => new Area(tile.Position, SizeOf(structure)),
+                Data.Unit unit => new Area(tile.Position, Vector2Int.One * unit.Size),
+                _ => new Area(tile.Position, Vector2Int.One)
+            };
+            return new Creation(blueprint, area, tile.IsHighGroundTile, InitiatorPlayer, InitiatorEntity);
+        }
+    }
+
+    private Data.Entity? Created => DoodadToCreate ?? (Data.Entity?)UnitToCreate ?? StructureToCreate;
+
+    private Vector2Int SizeOf(Data.Structure structure)
+    {
+        var footprint = new StructureFootprint(structure);
+        for (var turns = IsometricRotation.BottomRight.CountTo(RotationOf(Replaced)); turns > 0; turns--)
+            footprint.RotateClockwise();
+        return footprint.Size;
+    }
+
     public override bool Execute()
     {
         if (IsValidated is false || TargetTile is not { } tile)
             return false;
+
+        if (History.DryRun is { } dryRun)
+        {
+            if (Planned is { } planned)
+                dryRun.Create(planned);
+            return true;
+        }
 
         var replaced = Replaced;
         var rotation = RotationOf(replaced);
@@ -72,7 +112,8 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
 
         Entity created;
         if (DoodadToCreate is { } doodad)
-            created = Context.Host.CreateDoodad(doodad, InitiatorPlayer, tile.Position, tile.IsHighGroundTile, History);
+            created = Context.Host.CreateDoodad(doodad, InitiatorPlayer, DoodadCentre(doodad, tile), tile.IsHighGroundTile,
+                History);
         else if (UnitToCreate is { } unit)
             created = Context.Host.CreateUnit(unit, InitiatorPlayer, tile, History);
         else if (StructureToCreate is { } structure)
@@ -91,13 +132,20 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
         => entity is Actor actor ? actor.Rotation : IsometricRotation.BottomRight;
 
     /// <summary>
-    /// The unit or structure that wasn't created, and why: a player waits for it to appear. A doodad left out is no news (e.g.
-    /// where one of its type that can't stack lies already, as Pyre's flames on a tile it walks back over).
+    /// The unit or structure that wasn't created, and why: a player waits for it to appear, as for a doodad whose place
+    /// they chose. Any other doodad left out is no news (e.g. where one of its type that can't stack lies already, as
+    /// Pyre's flames on a tile it walks back over).
     /// </summary>
     public override string? RefusalToTell(ValidationResult refusal)
-        => (UnitToCreate ?? (Data.Actor?)StructureToCreate) is { } actor
-        ? $"{actor.DisplayName} couldn't be created: {refusal.Message}"
-        : null;
+        => Created is { } blueprint && (blueprint is Data.Doodad is false || NeedsAFreePlace)
+            ? $"{blueprint.DisplayName} couldn't be created: {refusal.Message}"
+            : null;
+
+    /// <summary>
+    /// A doodad that occupies space created on a tile (not on an entity it then stands with) needs that place free, as
+    /// anything standing there would.
+    /// </summary>
+    private bool NeedsAFreePlace => DoodadToCreate is { OccupiesSpace: true } && FoundTargets.OfType<Tile>().Any();
 
     protected override ValidationResult ValidateOwnRules()
     {
@@ -123,13 +171,29 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
         .Where(buff => Blueprint.InitialEntityBehaviours.Contains(buff.Id))
         .SelectMany(buff => buff.InitialModifications.OfType<ClimbingModification>()));
 
-    private bool DoodadFits(Data.Doodad blueprint, Tile tile) => Context.Tiles
-        .GetTiles(Doodad.AreaAround(tile.Position, Doodad.SizeOf(blueprint, InitiatorEntity), Context.MapSize).ToList(),
-            tile.IsHighGroundTile)
-        .OfType<Tile>()
-        .SelectMany(covered => covered.GetDoodads())
-        .All(there => Doodad.CanShareTile(blueprint, there.Blueprint,
-            InitiatorPlayer.Team.IsAllyTo(there.Player.Team)));
+    private bool DoodadFits(Data.Doodad blueprint, Tile tile)
+        => (NeedsAFreePlace is false || Context.Host.IsFree(
+               new Area(tile.Position, Doodad.SizeOf(blueprint, InitiatorEntity)), tile.IsHighGroundTile))
+           && Context.Tiles.GetTiles(DoodadArea(blueprint, tile).ToList(), tile.IsHighGroundTile)
+               .OfType<Tile>()
+               .SelectMany(covered => covered.GetDoodads())
+               .All(there => Doodad.CanShareTile(blueprint, there.Blueprint,
+                   InitiatorPlayer.Team.IsAllyTo(there.Player.Team)));
+
+    private Area DoodadArea(Data.Doodad blueprint, Tile tile)
+        => Doodad.AreaAround(DoodadCentre(blueprint, tile), Doodad.SizeOf(blueprint, InitiatorEntity), Context.MapSize);
+
+    /// <summary>
+    /// The tile, in the doodad's centre; one standing on a tile it needs free starts at that tile, as a unit would.
+    /// </summary>
+    private Vector2Int DoodadCentre(Data.Doodad blueprint, Tile tile)
+    {
+        if (NeedsAFreePlace is false)
+            return tile.Position;
+
+        var size = Doodad.SizeOf(blueprint, InitiatorEntity);
+        return tile.Position + new Vector2Int(size.X / 2, size.Y / 2);
+    }
 
     protected override IList<IFilterItem> GetFilters() => [];
 }

@@ -2293,12 +2293,12 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Omen.RenditionPlacementBuff,
                     displayName: nameof(BehaviourId.Omen.RenditionPlacementBuff).CamelCaseToWords(),
-                    description: "This unit is about to have its rendition placed in a 3 Distance.",
+                    description: "This unit is having its rendition placed in 3 Distance.",
                     modificationFlags: null,
                     initialModifications: null,
                     initialEffects: new List<EffectId>
                     {
-                        EffectId.Omen.RenditionPlacementExecuteAbility
+                        EffectId.Omen.RenditionPlacementCreateEntity
                     },
                     finalModifications: null,
                     finalEffects: null,
@@ -2309,10 +2309,9 @@ namespace LowAgeData.Collections
 
                 new InterceptDamage(
                     id: BehaviourId.Omen.RenditionInterceptDamage,
-                    displayName: nameof(BehaviourId.Omen.RenditionPlacementBuff).CamelCaseToWords(),
+                    displayName: nameof(BehaviourId.Omen.RenditionInterceptDamage).CamelCaseToWords(),
                     description:
-                    "50% of any damage dealt will be dealt as Pure Damage to the unit that was the target of " +
-                    "this rendition.",
+                    "50% of any damage done to this rendition is done as Pure Damage to the unit it is a rendition of.",
                     endsAt: EndsAt.Death,
                     interceptedDamageTypes: null,
                     amountDealtInstead: null,
@@ -2321,7 +2320,8 @@ namespace LowAgeData.Collections
                     amountShared: new Amount(
                         flat: 0,
                         multiplier: 0.5f),
-                    damageTypeShared: DamageType.Pure),
+                    damageTypeShared: DamageType.Pure,
+                    ownerAllowed: true),
 
                 new Buff(
                     id: BehaviourId.Omen.RenditionBuffTimer,
@@ -2352,9 +2352,9 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Omen.RenditionBuffDeath,
                     displayName: nameof(BehaviourId.Omen.RenditionBuffDeath).CamelCaseToWords(),
-                    description: "The unit that was the target of this rendition will emit a blast if this rendition " +
-                                 "is destroyed. This blast would deal 10 Melee Damage and slow all adjacent enemy units by 50% " +
-                                 "until the end of their next action.",
+                    description: "If this rendition is destroyed before disappearing, the unit it is a rendition of emits a blast " +
+                                 "which deals 10 Melee Damage to all adjacent friendly units and slows them by 50% until " +
+                                 "the end of their next action.",
                     modificationFlags: null,
                     initialModifications: null,
                     initialEffects: null,
@@ -2369,8 +2369,8 @@ namespace LowAgeData.Collections
                     alignment: Alignment.Positive),
 
                 new Buff(
-                    id: BehaviourId.Omen.RenditionBuffDeath,
-                    displayName: nameof(BehaviourId.Omen.RenditionBuffDeath).CamelCaseToWords(),
+                    id: BehaviourId.Omen.RenditionBuffSlow,
+                    displayName: nameof(BehaviourId.Omen.RenditionBuffSlow).CamelCaseToWords(),
                     description: "This unit is slowed by 50% until the end of its next action.",
                     modificationFlags: null,
                     initialModifications: new List<Modification>
@@ -2383,7 +2383,7 @@ namespace LowAgeData.Collections
                     initialEffects: null,
                     finalModifications: null,
                     finalEffects: null,
-                    endsAt: EndsAt.EndOf.Next.Action,
+                    endsAt: EndsAt.EndOf.This.Action,
                     canStack: false,
                     canResetDuration: true,
                     alignment: Alignment.Negative,

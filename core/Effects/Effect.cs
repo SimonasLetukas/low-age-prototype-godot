@@ -110,8 +110,9 @@ public abstract class Effect : IClassFromBlueprint<Data.Effect>
             _ when location.Equals(Location.Entity) && initialTargets.Any(t => t is Entity)
                 => GetEntityTargets((Entity)initialTargets.First(t => t is Entity)),
 
-            _ when location.Equals(Location.Point) && initialTargets.Any(t => t is Tile)
-                => GetPointTargets((Tile)initialTargets.First(t => t is Tile)),
+            _ when location.Equals(Location.Point)
+                   && (initialTargets.OfType<Tile>().FirstOrDefault() ?? History.AimedTile) is { } tile
+                => GetPointTargets(tile),
 
             _ when location.Equals(Location.Source)
                    && History.SourceEntityOrNull is not null => GetSourceTargets(History.SourceEntityOrNull),

@@ -1,0 +1,31 @@
+[gd_scene load_steps=3 format=3 uid="uid://w1l2tte3xwa3"]
+
+[ext_resource type="Script" uid="uid://bpy2bg8gnltfw" path="res://app/shared/game/entities/VitalsBars.cs" id="1"]
+[ext_resource type="Texture2D" uid="uid://cc0awruluni7j" path="res://assets/sprites/interface/healthbar.png" id="2"]
+
+[node name="VitalsBars" type="Node2D"]
+z_index = 4096
+script = ExtResource("1")
+
+[node name="Health" type="TextureProgressBar" parent="."]
+offset_left = -4.0
+offset_right = 4.0
+offset_bottom = 1.0
+value = 100.0
+texture_under = ExtResource("2")
+texture_over = ExtResource("2")
+texture_progress = ExtResource("2")
+tint_under = Color(0, 0, 0, 1)
+tint_over = Color(1, 1, 1, 0)
+tint_progress = Color(0.384314, 0.815686, 0.384314, 1)
+
+[node name="Shields" type="TextureProgressBar" parent="."]
+offset_left = -4.0
+offset_top = -1.0
+offset_right = 4.0
+value = 100.0
+texture_under = ExtResource("2")
+texture_over = ExtResource("2")
+texture_progress = ExtResource("2")
+tint_under = Color(0, 0, 0, 1)
+tint_over = Color(1, 1, 1, 0)

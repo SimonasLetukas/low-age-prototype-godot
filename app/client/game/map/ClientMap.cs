@@ -22,6 +22,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	private Tiles _tileMap = null!;
 	private FocusedTile _focusedTile = null!;
 	private MapPreviews _previews = null!;
+	private CreationPreview _creationPreview = null!;
 	private ActorNode? _hoveredInitiativePanelActor;
 	private SelectionOverlay _selectionOverlay = SelectionOverlay.None;
 
@@ -35,6 +36,9 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	}
 
 	private IAbilityNode? _selectedAbility;
+
+	/// <summary>The entity the selected ability's first aim selected: its second aim selects a tile around it.</summary>
+	private EntityNode? _firstAim;
 	private (BuildNode?, EntityId?) _previousBuildSelection = (null, null);
 	private Node2D _lines = null!;
 	private MapArrows _arrows = null!;
@@ -96,6 +100,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 		_focusedTile = _tileMap.Elevatable.Focused;
 		_previews = new MapPreviews(Game, _tileMap);
+		_creationPreview = new CreationPreview(Game, _tileMap, this);
 
 		_lines.Visible = Log.DebugEnabled && DebugLinesEnabled;
 		
@@ -177,7 +182,10 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			UpdateTargetedEntity(UpdateHoveredEntity(mousePosition), Entities.SelectedEntity);
 
 		if (_selectionOverlay is SelectionOverlay.Target)
+		{
 			UpdateAimedDamage(UpdateHoveredEntity(mousePosition));
+			UpdateSecondAim();
+		}
 
 		if (_selectionOverlay is SelectionOverlay.Placement)
 		{
@@ -296,7 +304,10 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		if (entity is Core.Doodad && entity.ToNode() is DoodadNode doodad && Entities.IsMoving(doodad) is false)
 		{
 			if (doodad.IsSprite)
+			{
+				doodad.TakeLikeness();
 				doodad.UpdateElevation();
+			}
 			Entities.AdjustGlobalPosition(doodad, _tileMap.GetGlobalPositionFromMapPosition(entity.PrimaryPosition));
 			if (doodad.IsSprite)
 				Entities.RegisterRenderer(doodad);
@@ -321,6 +332,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	public void HandleDeselecting()
 	{
+		ClearSecondAim();
 		_previews.ClearAim();
 		ClearAimedDamage();
 		_tileMap.Elevatable.ClearAvailableTiles(false);
@@ -379,6 +391,12 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			return;
 
 		_focusedTile.UpdateTile();
+
+		if (_firstAim is not null && _selectedAbility is { } aimed)
+		{
+			OnInterfaceAbilitySelected(aimed); // A step back, to the first aim
+			return;
+		}
 
 		var hoveredEntity = UpdateHoveredEntity(GetGlobalMousePosition());
 		if (hoveredEntity is not null 
@@ -536,6 +554,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	
 	private void ExecuteCancellation()
 	{
+		ClearSecondAim();
 		_previews.ClearAim();
 		ClearAimedDamage();
 		Pathfinding.ClearCache();
@@ -602,9 +621,14 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		if (_selectedAbility is PassiveNode)
 			return ValidationResult.Invalid("Cannot execute a passive ability.");
 		
+		if (_selectedAbility is TargetNode { Ability: Core.Target { HasSecondAim: true } twice } && _firstAim is null)
+			return ExecuteFirstAim(twice);
+
 		var player = Game.LocalPlayer!;
 		ValidationResult? result = _selectedAbility switch
 		{
+			TargetNode { Ability: Core.Target { HasSecondAim: true } second } => player.UseTarget(second,
+				_focusedTile.CurrentTile?.Tile, _firstAim?.Entity),
 			TargetNode target => player.UseTarget((Core.Target)target.Ability, _focusedTile.CurrentTile?.Tile,
 				Entities.HoveredEntity?.Entity),
 			BuildNode build => player.HelpBuild((Core.Build)build.Ability, Entities.HoveredEntity?.Entity),
@@ -624,6 +648,49 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		return ValidationResult.Valid;
 	}
 	
+	/// <summary>
+	/// The hovered entity is selected as the ability's first aim, if it can be: the tiles its second aim can select are shown
+	/// around it.
+	/// </summary>
+	private ValidationResult ExecuteFirstAim(Core.Target ability)
+	{
+		var aimedAt = Entities.HoveredEntity;
+		var result = ability.ValidateFirstAim(aimedAt?.Entity);
+		if (result.IsValid is false || aimedAt is null)
+			return result;
+
+		_previews.ClearAim();
+		ClearAimedDamage();
+		_firstAim = aimedAt;
+		_tileMap.Elevatable.ClearTargetTiles(false);
+		_tileMap.Elevatable.SetTargetTiles(ability.GetSecondTargetPositions(aimedAt.Entity)
+			.Select(_tileMap.GetHighestTile).WhereNotNull(), false, false, ElevatableTiles.TargetPurpose.AbilityOnTiles);
+		return ValidationResult.Valid;
+	}
+
+	/// <summary>What the ability would create at the focused tile is shown there, once its first aim is done.</summary>
+	private void UpdateSecondAim()
+	{
+		if (_firstAim is not null && (IsInstanceValid(_firstAim) is false || _firstAim.IsBeingDestroyed))
+		{
+			ExecuteCancellation(); // Nothing to aim around anymore
+			return;
+		}
+
+		if (_firstAim is not null && _selectedAbility is TargetNode { Ability: Core.Target ability }
+		                          && _focusedTile.IsWithinTheMap && _focusedTile.CurrentTile is { } tile)
+			_creationPreview.Show(ability, _firstAim.Entity, tile.Tile);
+		else
+			_creationPreview.Clear();
+	}
+
+	private void ClearSecondAim()
+	{
+		_firstAim = null;
+		// ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
+		_creationPreview?.Clear();
+	}
+
 	private ValidationResult ExecutePlacement()
 	{
 		if (_selectedAbility is not BuildNode buildAbility)
@@ -965,6 +1032,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 	internal void OnInterfaceAbilitySelected(IAbilityNode ability)
 	{
+		ClearSecondAim();
 		if (ability is IAbilityHasTargetArea abilityWithTargetArea)
 		{
 			_tileMap.Elevatable.ClearAvailableTiles(false);
@@ -1031,7 +1099,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 	/// </summary>
 	private void UpdateAimedDamage(EntityNode? hovered)
 	{
-		if (_selectionOverlay is not SelectionOverlay.Target
+		if (_selectionOverlay is not SelectionOverlay.Target || _firstAim is not null
 		    || _selectedAbility is not TargetNode { IsUsedFromItsButton: true } target
 		    || _focusedTile.IsWithinTheMap is false || _focusedTile.CurrentTile is not { } tile)
 		{

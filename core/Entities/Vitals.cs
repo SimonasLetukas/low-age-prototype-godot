@@ -5,7 +5,7 @@ namespace LowAgeCore;
 /// <summary>
 /// How an entity that can be hurt is hurt and healed: the one pipeline every damage goes through (its type resolved, the
 /// owner's interceptions, armour, shields then health, the owner destroyed when its health is gone) and its previews.
-/// Every actor has one (<see cref="Entity.Vitals"/>).
+/// Every actor has one (<see cref="Entity.Vitals"/>), and a doodad standing in as one (<see cref="Doodad.StandsIn"/>).
 /// </summary>
 /// <param name="owner">Whose damage and healing this is; it has stats.</param>
 /// <param name="attributes">What attacks and effects judge their bonus damage on.</param>
@@ -81,7 +81,7 @@ public sealed class Vitals(Entity owner, IList<ActorAttribute> attributes)
     /// <summary>
     /// It (or something sharing damage with it) fell from high ground: half its maximum vitals as pure damage.
     /// </summary>
-    /// <param name="from">The actor the damage counts as done by: who fell.</param>
+    /// <param name="from">The actor the damage counts as done by: who fell (<see cref="Entity.ActorBehind"/>).</param>
     public void TakeFallDamage(Actor from)
     {
         var vitalsAmount = _stats.HasShields

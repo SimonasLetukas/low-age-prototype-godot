@@ -38,6 +38,8 @@ public sealed record BotWeights
     public double TargetTile { get; init; } = 0.25;
     /// <summary>That tile is in the ability's reach, instead of anywhere on the map.</summary>
     public double TargetTileInReach { get; init; } = 0.6;
+    /// <summary>The tile of an ability's second aim is in its area, instead of anywhere on the map.</summary>
+    public double SecondAimInReach { get; init; } = 0.9;
 
     // Action phase
     /// <summary>The actor attacks a valid target when it has one (each attack it could make).</summary>

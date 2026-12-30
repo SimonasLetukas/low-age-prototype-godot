@@ -196,19 +196,18 @@ public partial class InfoDisplay : MarginContainer
 
     public void SetEntityStats(EntityNode entity)
     {
-        var actor = (ActorNode)entity;
-        
-        var stats = actor.Stats;
+        var actor = entity as ActorNode;
+        var stats = entity.Entity.Stats!.Combat;
         var health = stats.FirstOrDefault(x => x.StatType.Equals(StatType.Health));
         var shields = stats.FirstOrDefault(x => x.StatType.Equals(StatType.Shields));
         var movement = stats.FirstOrDefault(x => x.StatType.Equals(StatType.Movement));
         var initiative = stats.FirstOrDefault(x => x.StatType.Equals(StatType.Initiative));
         var meleeArmour = stats.FirstOrDefault(x => x.StatType.Equals(StatType.MeleeArmour));
         var rangedArmour = stats.FirstOrDefault(x => x.StatType.Equals(StatType.RangedArmour));
-        var actorAttributes = actor.Attributes;
+        var actorAttributes = entity.Entity.Vitals!.Attributes;
         var player = entity.Player;
 
-        var currentMovement = actor.ActionEconomy.CanMove
+        var currentMovement = actor?.ActionEconomy.CanMove is true
             ? MathF.Max((movement?.CurrentAmount ?? 0) - Constants.Pathfinding.SearchIncrement, 0)
             : 0;
         

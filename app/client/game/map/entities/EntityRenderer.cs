@@ -317,6 +317,25 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
     /// <summary>The bounds of each sprite image's opaque pixels, by texture.</summary>
     private static readonly Dictionary<Texture2D, Rect2I> UsedRects = [];
 
+    /// <summary>
+    /// A copy of its sprite as it is drawn now, on low ground and fully opaque, for showing it elsewhere (its own material,
+    /// so tinting it changes nothing here). The copy's origin is where the entity's would be.
+    /// </summary>
+    public (Node2D Copy, Sprite2D Sprite) CopySprite()
+    {
+        var copy = (Node2D)_spriteContainer.Duplicate();
+        copy.Position = Vector2.Zero;
+        copy.Modulate = Colors.White;
+        copy.Visible = true;
+        var sprite = copy.GetNode<Sprite2D>(nameof(Sprite2D));
+        sprite.Position = Vector2.Zero;
+        sprite.Material = (Material?)_sprite.Material?.Duplicate();
+        return (copy, sprite);
+    }
+
+    /// <summary>Whether its image is flipped (a structure's side, see <see cref="FlipSprite"/>).</summary>
+    public bool IsFlipped => _sprite.FlipH;
+
     /// <summary>Whether its sprite is mirrored (as drawn, a sprite faces right).</summary>
     public bool FacesLeft => _spriteContainer.Scale.X < 0;
 

@@ -181,7 +181,8 @@
         "unit-surfer",
         "unit-hawk",
         "unit-mortar",
-        "unit-vessel"
+        "unit-vessel",
+        "unit-omen"
       ],
       "bonusStartingResources": [
         {
@@ -2157,7 +2158,8 @@
           "ActorAttribute.Ranged"
         ],
         "abilities": [
-          "ability-shared-unit-in-production"
+          "ability-shared-unit-in-production",
+          "ability-omen-rendition"
         ],
         "displayName": "Omen",
         "description": "An experimental celestial being. Omens create ghostly renditions of enemy units and hurt the originals through them, which is most punishing when enemies stay close together. Their own attacks are most effective against all biological targets."
@@ -4289,14 +4291,14 @@
         "collisionFilters": [],
         "periodicEffect": null,
         "size": 1,
-        "sizeCopiedFromSource": false,
+        "sizeCopiedFromSource": true,
         "canBeAttacked": true,
         "occupiesSpace": true,
         "statsCopiedFromSource": true,
         "alliesCanStack": false,
         "onlyOneCanExist": false,
         "displayName": "Rendition",
-        "description": "50% of all damage done to this rendition will be done as Pure Damage to the original target."
+        "description": "50% of all damage done to this rendition is done as Pure Damage to the unit it is a rendition of."
       }
     ]
   },
@@ -5556,6 +5558,7 @@
         "radius": 6,
         "ignoreRadius": 0
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-fusion-core-defence-protocol-damage",
         "effect-fusion-core-defence-protocol-damage",
@@ -5625,6 +5628,7 @@
         "radius": 8,
         "ignoreRadius": 0
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-celestium-core-defence-protocol-damage",
         "effect-celestium-core-defence-protocol-damage",
@@ -6304,6 +6308,7 @@
         "radius": 2,
         "ignoreRadius": 0
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-leader-one-for-all-apply-behaviour-obelisk"
       ],
@@ -6544,6 +6549,7 @@
         "radius": 2,
         "ignoreRadius": 0
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-slave-repair-apply-behaviour-structure"
       ],
@@ -6567,6 +6573,7 @@
         "radius": 2,
         "ignoreRadius": 0
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-slave-manual-labour-apply-behaviour-hut"
       ],
@@ -6713,6 +6720,7 @@
         "radius": 1,
         "ignoreRadius": 0
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-camou-infiltration-teleport"
       ],
@@ -6757,6 +6765,7 @@
         "radius": 4,
         "ignoreRadius": -1
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-shaman-wondrous-goo-create-entity"
       ],
@@ -6820,6 +6829,7 @@
         "length": 1,
         "ignoreLength": 0
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-big-bad-bull-unleash-the-rage-search"
       ],
@@ -6843,6 +6853,7 @@
         "radius": 1,
         "ignoreRadius": 0
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-mummy-spawn-roach-create-entity"
       ],
@@ -6887,6 +6898,7 @@
         "radius": 4,
         "ignoreRadius": 0
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-mummy-spawn-roach-create-entity"
       ],
@@ -6931,6 +6943,7 @@
         "radius": 4,
         "ignoreRadius": 0
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-roach-corrosive-spit-damage"
       ],
@@ -7123,6 +7136,7 @@
         "radius": 1,
         "ignoreRadius": 0
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-hawk-leadership-apply-behaviour"
       ],
@@ -7285,6 +7299,7 @@
         "$type": "AttackReach",
         "attackType": "AttackType.Melee"
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-engineer-operate-apply-behaviour"
       ],
@@ -7307,6 +7322,7 @@
         "$type": "AttackReach",
         "attackType": "AttackType.Melee"
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-engineer-repair-structure-apply-behaviour",
         "effect-engineer-repair-machine-apply-behaviour",
@@ -7352,6 +7368,7 @@
         "$type": "AttackReach",
         "attackType": "AttackType.Ranged"
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-cannon-heat-up-create-entity"
       ],
@@ -7412,6 +7429,7 @@
         "$type": "AttackReach",
         "attackType": "AttackType.Ranged"
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-ballista-aim-damage",
         "effect-ballista-aim-apply-behaviour"
@@ -7455,6 +7473,7 @@
         "radius": 15,
         "ignoreRadius": -1
       },
+      "pointAreaAfterTarget": null,
       "effects": [
         "effect-radar-resonating-sweep-create-entity"
       ],
@@ -7550,6 +7569,11 @@
         "radius": 7,
         "ignoreRadius": 0
       },
+      "pointAreaAfterTarget": {
+        "$type": "Circle",
+        "radius": 3,
+        "ignoreRadius": 0
+      },
       "effects": [
         "effect-omen-rendition-placement-apply-behaviour"
       ],
@@ -7561,30 +7585,7 @@
       "cooldown": "EndsAt.EndOfSecondActionPhase",
       "cost": [],
       "displayName": "Rendition",
-      "description": "Place a ghostly rendition of a selected enemy unit in 7 Distance to an unoccupied space in a 3 Distance from the selected target. The rendition has the same amount of Health, Melee and Ranged Armour as the selected target, cannot act, can be attacked and stays for 2 action phases or until the selected target is dead. 50% of all damage done to the rendition is done as Pure Damage to the selected target. If the rendition is destroyed before disappearing, the selected target emits a blast which deals 10 Melee Damage and slows all adjacent enemies by 50% until the end of their next action."
-    },
-    {
-      "$type": "Target",
-      "id": "ability-omen-rendition-placement",
-      "turnPhase": "TurnPhase.Action",
-      "researchNeeded": [],
-      "targetArea": {
-        "$type": "Circle",
-        "radius": 3,
-        "ignoreRadius": -1
-      },
-      "effects": [
-        "effect-omen-rendition-placement-create-entity"
-      ],
-      "leashArea": {
-        "$type": "Map"
-      },
-      "hasButton": true,
-      "loops": false,
-      "cooldown": "EndsAt.Instant",
-      "cost": [],
-      "displayName": "Rendition Placement",
-      "description": "Select an unoccupied space in a 3 Distance to place the rendition of the selected target."
+      "description": "Place a ghostly rendition of a selected enemy unit in 7 Distance to an unoccupied space in 3 Distance from it. The rendition has the size and all current stats of the selected unit, provides vision to its owner, cannot act, can be attacked and stays for 2 action phases or until the selected unit is dead. 50% of all damage done to the rendition is done as Pure Damage to the selected unit. If the rendition is destroyed before disappearing, the selected unit emits a blast which deals 10 Melee Damage to all adjacent enemies and slows them by 50% until the end of their next action."
     }
   ],
   "effects": [
@@ -11698,15 +11699,6 @@
       "validators": []
     },
     {
-      "$type": "ExecuteAbility",
-      "id": "effect-omen-rendition-placement-execute-ability",
-      "abilityToExecute": "ability-omen-rendition-placement",
-      "executingPlayer": "Location.Origin",
-      "cancelSynchronised": true,
-      "target": "Location.Origin",
-      "validators": []
-    },
-    {
       "$type": "CreateEntity",
       "id": "effect-omen-rendition-placement-create-entity",
       "entityToCreate": "doodad-omen-rendition",
@@ -11715,7 +11707,7 @@
         "behaviour-omen-rendition-buff-death",
         "behaviour-omen-rendition-buff-timer"
       ],
-      "behaviourOwner": null,
+      "behaviourOwner": "Location.Self",
       "replaces": false,
       "takesOverWork": false,
       "target": "Location.Point",
@@ -11737,7 +11729,7 @@
         "radius": 1,
         "ignoreRadius": -1
       },
-      "height": "SearchHeight.HighestPossible",
+      "height": "SearchHeight.All",
       "filters": [
         {
           "$type": "FilterGroup",
@@ -11757,6 +11749,17 @@
         {
           "$type": "SpecificFlag",
           "value": "FilterFlag.Unit"
+        },
+        {
+          "$type": "FilterGroup",
+          "policy": "Exclude",
+          "quantifier": "Any",
+          "filters": [
+            {
+              "$type": "SpecificFlag",
+              "value": "FilterFlag.Source"
+            }
+          ]
         }
       ],
       "triggerFlags": [],
@@ -11791,6 +11794,19 @@
       "areaOfEffect": true,
       "filters": [],
       "target": "Location.Entity",
+      "validators": []
+    },
+    {
+      "$type": "ApplyBehaviour",
+      "id": "effect-omen-rendition-apply-behaviour-slow",
+      "behavioursToApply": [
+        "behaviour-omen-rendition-buff-slow"
+      ],
+      "filters": [],
+      "behaviourOwner": null,
+      "waitForInitialEffects": false,
+      "areaOfEffect": false,
+      "target": "Location.Inherited",
       "validators": []
     }
   ],
@@ -15591,13 +15607,13 @@
       "modificationFlags": [],
       "initialModifications": [],
       "initialEffects": [
-        "effect-omen-rendition-placement-execute-ability"
+        "effect-omen-rendition-placement-create-entity"
       ],
       "finalModifications": [],
       "finalEffects": [],
       "restoreChangesOnEnd": false,
       "displayName": "Rendition Placement Buff",
-      "description": "This unit is about to have its rendition placed in a 3 Distance.",
+      "description": "This unit is having its rendition placed in 3 Distance.",
       "endsAt": "EndsAt.Instant",
       "alignment": "Alignment.Negative",
       "canStack": true,
@@ -15629,8 +15645,8 @@
       "damageTypeShared": "DamageType.Pure",
       "reduceByTheSharedAmount": false,
       "reduceOnceForAllOwners": false,
-      "displayName": "Rendition Placement Buff",
-      "description": "50% of any damage dealt will be dealt as Pure Damage to the unit that was the target of this rendition.",
+      "displayName": "Rendition Intercept Damage",
+      "description": "50% of any damage done to this rendition is done as Pure Damage to the unit it is a rendition of.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Neutral",
       "canStack": false,
@@ -15638,7 +15654,7 @@
       "triggers": [],
       "removeOnConditionsMet": true,
       "conditionalEffects": [],
-      "ownerAllowed": false,
+      "ownerAllowed": true,
       "hasSameInstanceForAllOwners": false
     },
     {
@@ -15683,7 +15699,7 @@
       ],
       "restoreChangesOnEnd": false,
       "displayName": "Rendition Buff Death",
-      "description": "The unit that was the target of this rendition will emit a blast if this rendition is destroyed. This blast would deal 10 Melee Damage and slow all adjacent enemy units by 50% until the end of their next action.",
+      "description": "If this rendition is destroyed before disappearing, the unit it is a rendition of emits a blast which deals 10 Melee Damage to all adjacent friendly units and slows them by 50% until the end of their next action.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Positive",
       "canStack": false,
@@ -15696,7 +15712,7 @@
     },
     {
       "$type": "Buff",
-      "id": "behaviour-omen-rendition-buff-death",
+      "id": "behaviour-omen-rendition-buff-slow",
       "modificationFlags": [],
       "initialModifications": [
         {
@@ -15710,9 +15726,9 @@
       "finalModifications": [],
       "finalEffects": [],
       "restoreChangesOnEnd": true,
-      "displayName": "Rendition Buff Death",
+      "displayName": "Rendition Buff Slow",
       "description": "This unit is slowed by 50% until the end of its next action.",
-      "endsAt": "EndsAt.EndOfNextAction",
+      "endsAt": "EndsAt.EndOfThisAction",
       "alignment": "Alignment.Negative",
       "canStack": false,
       "canResetDuration": true,

@@ -67,6 +67,7 @@ public static class GameplayTestBlueprint
     public static readonly UnitId Warden = new("test-warden");
     public static readonly UnitId Crusher = new("test-crusher");
     public static readonly UnitId Bannerman = new("test-bannerman");
+    public static readonly UnitId Conjurer = new("test-conjurer");
     public static readonly UnitId Rider = new("test-rider");
     public static readonly UnitId Sapper = new("test-sapper");
     public static readonly UnitId Spotter = new("test-spotter");
@@ -116,6 +117,7 @@ public static class GameplayTestBlueprint
     public static readonly DoodadId Ping = new("test-ping");
     public static readonly DoodadId Echo = new("test-echo");
     public static readonly DoodadId Bulwark = new("test-bulwark");
+    public static readonly DoodadId Image = new("test-image");
 
     public static readonly AbilityId Construct = new("test-construct");
     public static readonly AbilityId Train = new("test-train");
@@ -147,6 +149,7 @@ public static class GameplayTestBlueprint
     public static readonly AbilityId Guard = new("test-guard");
     public static readonly AbilityId Aegis = new("test-aegis");
     public static readonly AbilityId Entrench = new("test-entrench");
+    public static readonly AbilityId Conjure = new("test-conjure");
     public static readonly AbilityId Spikes = new("test-spikes");
     public static readonly AbilityId Rot = new("test-rot");
     public static readonly AbilityId Fury = new("test-fury");
@@ -337,6 +340,11 @@ public static class GameplayTestBlueprint
     public static readonly BehaviourId Shielded = new("test-shielded");
     public static readonly BehaviourId Entrenching = new("test-entrenching");
     public static readonly BehaviourId Entrenched = new("test-entrenched");
+    public static readonly BehaviourId Conjured = new("test-conjured");
+    public static readonly BehaviourId ImageHurt = new("test-image-hurt");
+    public static readonly BehaviourId ImageBurst = new("test-image-burst");
+    public static readonly BehaviourId ImageFading = new("test-image-fading");
+    public static readonly BehaviourId Shaken = new("test-shaken");
     public static readonly BehaviourId StokeIncome = new("test-stoke-income");
     public static readonly BehaviourId StokeArmour = new("test-stoke-armour");
     public static readonly BehaviourId Recharged = new("test-recharged");
@@ -462,6 +470,9 @@ public static class GameplayTestBlueprint
             new CombatStat(5, true, StatType.Initiative), new CombatStat(6, false, StatType.Vision, minAmount: 1),
             new AttackStat("Pole", 1, AttackType.Melee, 1, 1)
         ], FactionId.Uee, [], [InProduction, Entrench]),
+        // Puts an image of an enemy unit near it (like the Omen's Rendition)
+        TestBlueprints.Unit(Conjurer.ToString(), health: 10, movement: 4, initiative: 6, vision: 12, meleeAttack: 8,
+            rangedAttack: 4, rangedDistance: 5, abilities: [InProduction, Conjure]),
         // Hits hard, near and far
         TestBlueprints.Unit(Crusher.ToString(), health: 30, movement: 6, initiative: 6, vision: 10, meleeAttack: 9,
             rangedAttack: 5, rangedDistance: 4, abilities: [InProduction, Smite], faction: FactionId.Revelators),
@@ -662,6 +673,11 @@ public static class GameplayTestBlueprint
         // action or is gone (like the Vessel's Fortification)
         new(Bulwark, "Bulwark", "", periodicEffect: new EffectId("test-bulwark-search"), sizeCopiedFromSource: true,
             alliesCanStack: true),
+        // The enemy unit's it is made of, standing in as it: as large, with its stats, hurting it by half of what it takes, for
+        // two action phases or as long as that unit lives; destroyed before, it bursts around that unit (like the Omen's
+        // Rendition)
+        new(Image, "Image", "", canBeAttacked: true, occupiesSpace: true, statsCopiedFromSource: true,
+            sizeCopiedFromSource: true),
         // One echo of each team per tile, seen only by its side, in the fog
         new(Echo, "Echo", "")
     ];
@@ -763,6 +779,8 @@ public static class GameplayTestBlueprint
         new Data.Target(Tend, TurnPhase.Planning, "Tend", "", new Circle(30), [new EffectId("test-mend")],
             loops: true),
         new Data.Passive(Guard, "Guard", "", periodicSearchEffect: new EffectId("test-guard-search")),
+        new Data.Target(Conjure, TurnPhase.Action, "Conjure", "", new Circle(9, 0),
+            [new EffectId("test-conjured-apply")], pointAreaAfterTarget: new Circle(2, 0)),
         new Data.Instant(Entrench, TurnPhase.Action, "Entrench", "", [new EffectId("test-entrench-create")]),
         new Data.Passive(Aegis, "Aegis", "", periodicSearchEffect: new EffectId("test-aegis-search")),
         new Data.Passive(Formation, "Formation", "", periodicSearchEffect: new EffectId("test-formation-search")),
@@ -974,6 +992,18 @@ public static class GameplayTestBlueprint
             [SearchTriggerFlag.AppliedOnEnter, SearchTriggerFlag.AppliedOnActionPhaseStart, SearchTriggerFlag.RemovedOnExit],
             [new EffectId("test-guarded-apply")], Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-guarded-apply"), [Guarded]),
+        new Data.ApplyBehaviour(new EffectId("test-conjured-apply"), [Conjured], target: Location.Entity,
+            filters: Enemies),
+        new Data.CreateEntity(new EffectId("test-image-create"), Image, [ImageHurt, ImageBurst, ImageFading],
+            behaviourOwner: Location.Self, target: Location.Point),
+        new Data.Destroy(new EffectId("test-image-fade"), target: Location.Self, blocksBehaviours: true),
+        new Data.Search(new EffectId("test-image-burst-search"), new Circle(1), SearchHeight.All,
+            [new FilterGroup(Policy.Include, Quantifier.Any, [new SpecificFlag(FilterFlag.Player),
+                new SpecificFlag(FilterFlag.Ally)]), new SpecificFlag(FilterFlag.Unit),
+                new FilterGroup(Policy.Exclude, Quantifier.Any, [new SpecificFlag(FilterFlag.Source)])],
+            effects: [new EffectId("test-image-burst-damage"), new EffectId("test-shaken-apply")], target: Location.Source),
+        new Data.Damage(new EffectId("test-image-burst-damage"), DamageType.Melee, new Data.Amount(3), areaOfEffect: true),
+        new Data.ApplyBehaviour(new EffectId("test-shaken-apply"), [Shaken]),
         new Data.CreateEntity(new EffectId("test-entrench-create"), Bulwark, [Entrenching]),
         new Data.Destroy(new EffectId("test-bulwark-destroy"), target: Location.Self),
         new Data.Search(new EffectId("test-bulwark-search"), new Circle(2), SearchHeight.All,
@@ -1616,6 +1646,19 @@ public static class GameplayTestBlueprint
         new Data.Income(ChapelMorale, "Morale", "", [new ResourceModification(1, Morale)],
             triggers: [new Trigger(Event.GameEventApplied, [WithoutCurrent()])], removeOnConditionsMet: true,
             conditionalEffects: [new EffectId("test-chapel-silent")]),
+        new Data.Buff(Conjured, "Conjured", "", initialEffects: [new EffectId("test-image-create")], endsAt: EndsAt.Instant,
+            canStack: true),
+        new Data.InterceptDamage(ImageHurt, "Image Hurt", "", EndsAt.Death, shareWith: Location.Source,
+            amountShared: new Data.Amount(0, 0.5f), damageTypeShared: DamageType.Pure, ownerAllowed: true),
+        new Data.Buff(ImageBurst, "Image Burst", "", finalEffects: [new EffectId("test-image-burst-search")],
+            endsAt: EndsAt.Death, canStack: false),
+        new Data.Buff(ImageFading, "Image Fading", "", finalEffects: [new EffectId("test-image-fade")],
+            endsAt: EndsAt.EndOf.Next.ActionPhase, canStack: false, triggers: [new Trigger(Event.SourceIsDestroyed)],
+            removeOnConditionsMet: true, conditionalEffects: [new EffectId("test-image-fade")]),
+        new Data.Buff(Shaken, "Shaken", "",
+            initialModifications: [new StatModification(Change.MultiplyMax, 0.5f, StatType.Movement)],
+            endsAt: EndsAt.EndOf.This.Action, canStack: false, canResetDuration: true, alignment: Alignment.Negative,
+            restoreChangesOnEnd: true),
         new Data.Buff(Entrenching, "Entrenching", "", finalEffects: [new EffectId("test-bulwark-destroy")],
             endsAt: EndsAt.StartOf.Next.Action, canStack: false, triggers: [new Trigger(Event.OriginIsDestroyed)],
             removeOnConditionsMet: true, conditionalEffects: [new EffectId("test-bulwark-destroy")]),

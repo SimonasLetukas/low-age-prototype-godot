@@ -160,6 +160,14 @@ public class RealContentTests
         => LowAgeCore.ContentChecks.LastingAreaProblems(Content).Should().BeEmpty();
 
     [Fact]
+    public void EverySecondAim_ShouldBeOneTheRulesPlay()
+        => LowAgeCore.ContentChecks.SecondAimProblems(Content).Should().BeEmpty();
+
+    [Fact]
+    public void EveryDoodadThatCanBeAttacked_ShouldHaveWhomThatHurts()
+        => LowAgeCore.ContentChecks.AttackableDoodadProblems(Content).Should().BeEmpty();
+
+    [Fact]
     public void AnAttacksReach_ShouldBeUsedOnlyWhereItCanBe()
         => LowAgeCore.ContentChecks.AttackReachProblems(Content).Should().BeEmpty();
 

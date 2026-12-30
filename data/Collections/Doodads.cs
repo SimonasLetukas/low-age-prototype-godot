@@ -84,11 +84,11 @@ namespace LowAgeData.Collections
                     id: DoodadId.OmenRendition,
                     displayName: "Rendition",
                     description:
-                    "50% of all damage done to this rendition will be done as Pure Damage to the original " +
-                    "target.",
+                    "50% of all damage done to this rendition is done as Pure Damage to the unit it is a rendition of.",
                     canBeAttacked: true,
                     occupiesSpace: true,
-                    statsCopiedFromSource: true)
+                    statsCopiedFromSource: true,
+                    sizeCopiedFromSource: true)
             };
         }
     }

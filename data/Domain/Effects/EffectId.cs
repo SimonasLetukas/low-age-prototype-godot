@@ -396,7 +396,6 @@ namespace LowAgeData
         public static class Omen
         {
             public static EffectId RenditionPlacementApplyBehaviour => new EffectId($"{nameof(Omen)}{nameof(RenditionPlacementApplyBehaviour)}".ToKebabCase(), true);
-            public static EffectId RenditionPlacementExecuteAbility => new EffectId($"{nameof(Omen)}{nameof(RenditionPlacementExecuteAbility)}".ToKebabCase(), true);
             public static EffectId RenditionPlacementCreateEntity => new EffectId($"{nameof(Omen)}{nameof(RenditionPlacementCreateEntity)}".ToKebabCase(), true);
             public static EffectId RenditionDestroy => new EffectId($"{nameof(Omen)}{nameof(RenditionDestroy)}".ToKebabCase(), true);
             public static EffectId RenditionSearch => new EffectId($"{nameof(Omen)}{nameof(RenditionSearch)}".ToKebabCase(), true);

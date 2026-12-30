@@ -330,7 +330,6 @@ namespace LowAgeData
         public static class Omen
         {
             public static AbilityId Rendition => new AbilityId($"{nameof(Omen)}{nameof(Rendition)}".ToKebabCase(), true);
-            public static AbilityId RenditionPlacement => new AbilityId($"{nameof(Omen)}{nameof(RenditionPlacement)}".ToKebabCase(), true);
         }
         
         private class AbilityIdJsonConverter : JsonConverter

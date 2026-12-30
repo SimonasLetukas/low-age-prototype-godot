@@ -118,7 +118,7 @@ public class GameMap
             (point, team, passage) => entity.CanBeMovedThroughAt(point, team, passage),
             entity.AllowsConnectionBetweenPoints, entity.CanBeMovedOnAt)
         {
-            OccupiesFootprint = entity is Unit
+            OccupiesFootprint = entity.CountsAsUnit
         };
         Pathfinding.AddOrUpdateEntity(pathfindingEntity);
         Pathfinding.UpdateAround(entity.InstanceId);
@@ -300,6 +300,15 @@ public class GameMap
     }
 
     /// <summary>
+    /// Whether something occupying space could be put on the area at the level right away (where an effect would create it):
+    /// every tile of it is on the map, no mountains, nobody on it and nothing held for an entity coming there.
+    /// </summary>
+    public bool IsFree(Area area, bool isOnHighGround) => area.ToList().All(position =>
+        Grid.GetTile(position, isOnHighGround) is { Reservation: null } tile
+        && tile.Terrain.Equals(Terrain.Mountains) is false
+        && tile.GetOccupants().Any() is false);
+
+    /// <summary>
     /// Whether the unit can stand where it is (e.g. a unit being placed): its point is passable for its team and size,
     /// and nothing on its footprint keeps it from standing there (see <see cref="IPathfinding.CanStandOn"/>).
     /// </summary>
@@ -394,9 +403,8 @@ public class GameMap
             return null;
         }
 
-        if (entity is Actor actor)
-            AddVision(actor, tiles.SelectMany(tile => Grid.GetFootprint(tile, entity.Size))
-                .Select(tile => new VisionSource(tile.Position, tile.IsHighGroundTile)), view);
+        AddVision(entity, tiles.SelectMany(tile => Grid.GetFootprint(tile, entity.Size))
+            .Select(tile => new VisionSource(tile.Position, tile.IsHighGroundTile)), view);
         view.HideOccupation(entity, RemoveOccupation(entity));
         entity.MoveAlong(tiles);
         view.ShowDragged(entity, tiles.ToList());
@@ -411,9 +419,8 @@ public class GameMap
     /// </summary>
     public void PushEntity(Entity entity, IReadOnlyList<Tile> tiles, IMapView view)
     {
-        if (entity is Actor actor)
-            AddVision(actor, tiles.SelectMany(tile => Grid.GetFootprint(tile, entity.Size))
-                .Select(tile => new VisionSource(tile.Position, tile.IsHighGroundTile)), view);
+        AddVision(entity, tiles.SelectMany(tile => Grid.GetFootprint(tile, entity.Size))
+            .Select(tile => new VisionSource(tile.Position, tile.IsHighGroundTile)), view);
         view.HideOccupation(entity, RemoveOccupation(entity));
         entity.MoveAlong(tiles);
         view.ShowPushed(entity, tiles.ToList());

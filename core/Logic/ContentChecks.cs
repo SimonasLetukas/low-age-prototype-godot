@@ -232,6 +232,46 @@ public static class ContentChecks
     }
 
     /// <summary>
+    /// An ability with a second aim (<see cref="Data.Target.PointAreaAfterTarget"/>) is aimed at an entity first, stands in
+    /// for no attack, and its second area is no attack's reach (which is its owner's, not the aimed entity's).
+    /// </summary>
+    public static IEnumerable<string> SecondAimProblems(Blueprint content)
+    {
+        foreach (var target in content.Abilities.OfType<Data.Target>())
+        {
+            if (target.PointAreaAfterTarget is not { } area)
+                continue;
+
+            if (content.Effects.FirstOrDefault(effect => effect.Id.Equals(target.Effects.FirstOrDefault()))
+                    ?.Target.Equals(Location.Point) is true)
+                yield return $"{target.Id}: it is aimed at a tile, around which nothing more can be aimed at";
+            if (area is Data.AttackReach)
+                yield return $"{target.Id}: its second aim is around the entity aimed at, which an attack's reach isn't";
+            if (target is Data.AttackOverride)
+                yield return $"{target.Id}: an attack is aimed once";
+        }
+    }
+
+    /// <summary>
+    /// A doodad that can be attacked (<see cref="Data.Doodad.CanBeAttacked"/>) has whom that hurts: it stands in as its
+    /// source with the stats it copied, or a tether it is created with shares damage or extends selection.
+    /// </summary>
+    public static IEnumerable<string> AttackableDoodadProblems(Blueprint content)
+    {
+        foreach (var doodad in content.Entities.Doodads
+                     .Where(doodad => doodad is { CanBeAttacked: true, StatsCopiedFromSource: false }))
+        {
+            var tethered = content.Effects.OfType<Data.CreateEntity>()
+                .Where(create => create.EntityToCreate.Equals(doodad.Id))
+                .All(create => content.Behaviours.OfType<Data.Tether>()
+                    .Any(tether => create.InitialEntityBehaviours.Contains(tether.Id)
+                                   && (tether.SharedDamage || tether.ExtendsSelection)));
+            if (tethered is false)
+                yield return $"{doodad.Id}: it can be attacked, but has neither stats of its own nor a tether to whom that hurts";
+        }
+    }
+
+    /// <summary>
     /// A mask has no behaviours of its own (they aren't implemented), and each mask provided or asked for by a
     /// condition is defined and created by some provider: one only passed on (<see cref="Data.MaskProvider.Relays"/>)
     /// never comes.

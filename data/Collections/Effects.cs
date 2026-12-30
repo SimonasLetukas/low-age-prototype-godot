@@ -2378,12 +2378,6 @@ namespace LowAgeData.Collections
                     },
                     waitForInitialEffects: true),
 
-                new ExecuteAbility(
-                    id: EffectId.Omen.RenditionPlacementExecuteAbility,
-                    abilityToExecute: AbilityId.Omen.RenditionPlacement,
-                    executingPlayer: Location.Origin,
-                    cancelSynchronised: true),
-
                 new CreateEntity(
                     id: EffectId.Omen.RenditionPlacementCreateEntity,
                     entityToCreate: DoodadId.OmenRendition,
@@ -2395,6 +2389,7 @@ namespace LowAgeData.Collections
                         // the timer check disables any further Behaviours when it goes through the destroy
                         BehaviourId.Omen.RenditionBuffTimer
                     },
+                    behaviourOwner: Location.Self,
                     target: Location.Point),
 
                 new Destroy(
@@ -2406,7 +2401,7 @@ namespace LowAgeData.Collections
                 new Search(
                     id: EffectId.Omen.RenditionSearch,
                     shape: new Circle(radius: 1),
-                    height: SearchHeight.HighestPossible,
+                    height: SearchHeight.All,
                     filters: new List<IFilterItem>
                     {
                         new FilterGroup(
@@ -2417,7 +2412,14 @@ namespace LowAgeData.Collections
                                 new SpecificFlag(value: FilterFlag.Player),
                                 new SpecificFlag(value: FilterFlag.Ally),
                             }),
-                        new SpecificFlag(value: FilterFlag.Unit)
+                        new SpecificFlag(value: FilterFlag.Unit),
+                        new FilterGroup(
+                            policy: Policy.Exclude,
+                            quantifier: Quantifier.Any,
+                            filters: new List<IFilterItem>
+                            {
+                                new SpecificFlag(value: FilterFlag.Source)
+                            })
                     },
                     effects: new List<EffectId>
                     {
@@ -2430,7 +2432,14 @@ namespace LowAgeData.Collections
                     id: EffectId.Omen.RenditionDamage,
                     damageType: DamageType.Melee,
                     amount: new Amount(flat: 10),
-                    areaOfEffect: true)
+                    areaOfEffect: true),
+
+                new ApplyBehaviour(
+                    id: EffectId.Omen.RenditionApplyBehaviourSlow,
+                    behavioursToApply: new List<BehaviourId>
+                    {
+                        BehaviourId.Omen.RenditionBuffSlow
+                    })
 
                 #endregion
             };

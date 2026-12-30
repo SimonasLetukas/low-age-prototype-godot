@@ -506,7 +506,7 @@ public class ValidationHandler
                     : ValidationResult.Invalid("Target has full health."),
             
             _ when conditionFlag.Equals(ConditionFlag.NoActorTargetsFound) 
-                => targetSource.Any(t => t is Entity { AimedAt: Actor }) 
+                => targetSource.Any(t => t is Entity { AimedAt.Vitals: not null }) 
                     ? ValidationResult.Invalid("Found forbidden targets.")
                     : ValidationResult.Valid,
             

@@ -79,6 +79,14 @@ public class GameplayTestBlueprintTests
         => LowAgeCore.ContentChecks.LastingAreaProblems(Content).Should().BeEmpty();
 
     [Fact]
+    public void EverySecondAim_ShouldBeOneTheRulesPlay()
+        => LowAgeCore.ContentChecks.SecondAimProblems(Content).Should().BeEmpty();
+
+    [Fact]
+    public void EveryDoodadThatCanBeAttacked_ShouldHaveWhomThatHurts()
+        => LowAgeCore.ContentChecks.AttackableDoodadProblems(Content).Should().BeEmpty();
+
+    [Fact]
     public void EveryMask_ShouldBeOneTheRulesPlay_CreatedBySomeProvider()
         => LowAgeCore.ContentChecks.MaskProblems(Content).Should().BeEmpty();
 

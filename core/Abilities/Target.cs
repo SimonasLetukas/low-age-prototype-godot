@@ -3,7 +3,8 @@ using LowAgeCommon;
 namespace LowAgeCore;
 
 /// <summary>
-/// An ability aimed at a tile or an entity within its target area: marks its target while a focus is queued and runs
+/// An ability aimed at a tile or an entity within its target area, or at an entity and then a tile around it
+/// (<see cref="Data.Target.PointAreaAfterTarget"/>): marks its target while a focus is queued and runs
 /// its effects on the target when executed.
 /// </summary>
 public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBlueprint<Data.Target>
@@ -33,12 +34,29 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
     /// </summary>
     public IList<Tile>? GetTargetTiles() => ReachedTiles(Blueprint.TargetArea);
 
+    /// <summary>Whether, once an entity is aimed at, a tile around it is aimed at too.</summary>
+    public bool HasSecondAim => Blueprint.PointAreaAfterTarget is not null;
+
+    /// <summary>The positions of the tiles the second aim can select, once the entity is aimed at (none without one).</summary>
+    public IReadOnlyCollection<Vector2Int> GetSecondTargetPositions(Entity aimedAt)
+        => Blueprint.PointAreaAfterTarget?.ToPositions(aimedAt.AimedAt, Services.Effects().MapSize).ToHashSet() ?? [];
+
+    /// <summary>
+    /// Whether its first aim can select the entity: everything activating it requires but what depends on the second aim's
+    /// tile. As activating it for an ability aimed once.
+    /// </summary>
+    public ValidationResult ValidateFirstAim(Entity? entity) => HasSecondAim
+        ? Validate(new TargetRequest { Tile = null, Entity = entity }, isFirstAimOnly: true)
+        : ValidateActivation(new TargetRequest { Tile = null, Entity = entity });
+
     /// <summary>Positions the owner can target from where it is.</summary>
     public IEnumerable<Vector2Int> GetTargetPositions() 
         => GetTargetTiles()?.Select(tile => tile.Position).Distinct()
            ?? Blueprint.TargetArea.ToPositions(Owner, Services.Effects().MapSize);
 
-    public override ValidationResult ValidateActivation(TargetRequest request) => AbilityValidator.With([
+    public override ValidationResult ValidateActivation(TargetRequest request) => Validate(request, false);
+
+    private ValidationResult Validate(TargetRequest request, bool isFirstAimOnly) => AbilityValidator.With([
             new AbilityValidator.EntityCanBeTargeted
             {
                 Entity = request.Entity
@@ -60,7 +78,8 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
             {
                 Cooldown = Cooldown
             },
-            TargetWithinArea(request.Tile, request.Entity),
+            TargetWithinArea(HasSecondAim ? null : request.Tile, request.Entity),
+            SecondAim(request, isFirstAimOnly),
             new AbilityValidator.HasEnoughConsumableResources
             {
                 Resources = Services.Resources,
@@ -74,9 +93,23 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
                 NeedsEntity = TargetsTiles is false,
                 Effects = GetEffects(request.Tile, request.Entity)
             },
-            EffectsPass(GetEffects(request.Tile, request.Entity))
+            EffectsPass(GetEffects(request.Tile, request.Entity)),
+            new AbilityValidator.CreationsPass
+            {
+                Creations = () => HasSecondAim && isFirstAimOnly is false
+                    ? PreviewCreations(request.Tile, request.Entity)
+                    : []
+            }
         ])
         .Validate();
+
+    /// <summary>The tile of the second aim is within its area around the entity aimed at (nothing without one).</summary>
+    private AbilityValidator.SecondTargetWithinArea SecondAim(TargetRequest request, bool isFirstAimOnly) => new()
+    {
+        IsAimed = HasSecondAim && isFirstAimOnly is false,
+        AvailablePositions = () => request.Entity is null ? [] : GetSecondTargetPositions(request.Entity),
+        Tile = request.Tile
+    };
 
     /// <summary>
     /// Whether it is refused when one of its effects doesn't validate; otherwise those that validate are executed.
@@ -109,7 +142,9 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
     /// Whether what is aimed at (a tile, an entity) is within its target area from where its owner stands, as activating
     /// it requires.
     /// </summary>
-    public bool IsWithinTargetArea(Tile? tile, Entity? entity) => TargetWithinArea(tile, entity).Validate().IsValid;
+    public bool IsWithinTargetArea(Tile? tile, Entity? entity)
+        => TargetWithinArea(HasSecondAim ? null : tile, entity).Validate().IsValid
+           && SecondAim(new TargetRequest { Tile = tile, Entity = entity }, false).Validate().IsValid;
 
     private AbilityValidator.IAbilityValidatorItem TargetWithinArea(Tile? tile, Entity? entity)
         => GetTargetTiles() is { } tiles
@@ -287,6 +322,56 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
 
         return dryRun.Damage;
     }
+
+    /// <summary>
+    /// What the ability would create aimed at the targets, as it is now, and whether it could be there: its effects run as a
+    /// dry run, and with them the initial effects of the buffs they would apply, through any chain of them. Changes
+    /// nothing.
+    /// </summary>
+    public IReadOnlyList<(Creation Creation, ValidationResult Result)> PreviewCreations(Tile? tile, Entity? entity)
+    {
+        var creations = new List<(Creation, ValidationResult)>();
+        var dryRun = new DryRun();
+        try
+        {
+            var followed = 0;
+            foreach (var effect in GetEffects(tile, entity))
+                Run(effect);
+
+            // Buffs applying each other would go on for ever
+            for (; followed < dryRun.Applied.Count && followed < MaximumBuffsFollowed; followed++)
+            {
+                var (to, behaviour, by) = dryRun.Applied[followed];
+                if (behaviour is not Data.Buff buff)
+                    continue;
+
+                foreach (var effectId in buff.InitialEffects)
+                    Run(new EffectChain(by, effectId, [to], to.Player, to));
+            }
+        }
+        finally
+        {
+            dryRun.Restore();
+        }
+
+        return creations;
+
+        void Run(EffectChain effect)
+        {
+            effect.DryRun = dryRun;
+            var result = effect.ValidateLast();
+            if (effect.Last is CreateEntity { Planned: { } planned } && result.IsValid is false)
+                creations.Add((planned, result));
+            if (result.IsValid is false)
+                return;
+
+            var before = dryRun.Created.Count;
+            effect.ExecuteLast();
+            creations.AddRange(dryRun.Created.Skip(before).Select(created => (created, ValidationResult.Valid)));
+        }
+    }
+
+    private const int MaximumBuffsFollowed = 50;
 
     /// <summary>
     /// The effect chains of the ability on its targets (the tile first, then the entity).

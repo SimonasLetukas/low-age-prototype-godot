@@ -21,7 +21,8 @@ public class EffectChain : IEffectHistory
 
     /// <summary>
     /// The tile the chain was aimed at (among its first effect's initial targets), if any: e.g. the tile a targeted
-    /// ability was aimed at, also for the effects its search runs on what it found there.
+    /// ability was aimed at, also for the effects its search runs on what it found there. What an effect aimed at a
+    /// <see cref="Location.Point"/> takes when it was given no tile itself.
     /// </summary>
     public Tile? AimedTile => First.InitialTile;
 
@@ -40,12 +41,12 @@ public class EffectChain : IEffectHistory
 
     /// <summary>
     /// The chain was about to execute but its last effect refused (see <see cref="ValidateLast"/>): its player is told
-    /// why when the effect says so (<see cref="Effect.RefusalToTell"/>).
+    /// why when the effect says so (<see cref="Effect.RefusalToTell"/>): the player who started the chain.
     /// </summary>
     public void TellRefusal(ValidationResult refusal)
     {
         if (Last.RefusalToTell(refusal) is { } message)
-            Context.RaiseRefusalTold(Last.InitiatorPlayer, message);
+            Context.RaiseRefusalTold(First.InitiatorPlayer, message);
     }
 
     /// <summary>Of the chains about to execute, each one whose last effect refuses tells its refusal.</summary>
@@ -204,7 +205,7 @@ public class EffectChain : IEffectHistory
             Data.Reload reload => new Reload(reload, this, initialTargets, initiatorPlayer, initiatorEntity),
             Data.Teleport teleport => new Teleport(teleport, this, initialTargets, initiatorPlayer, initiatorEntity),
             null => throw new InvalidOperationException($"There is no effect '{effectId}' in the content."),
-            _ => new NotImplementedEffect(foundEffect, this, initialTargets, initiatorPlayer, initiatorEntity)
+            _ => throw new NotSupportedException($"Effects of the type {foundEffect.GetType().Name} aren't implemented.")
         };
     }
 

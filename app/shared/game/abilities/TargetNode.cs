@@ -42,6 +42,8 @@ public partial class TargetNode : ActiveAbilityNode<TargetRequest, TargetFocus>,
         {
             var (targetTile, targetEntity) = Target.TargetsOf(focus);
             var effects = Target.GetEffects(targetTile, targetEntity);
+            if (Target.HasSecondAim && targetTile is not null)
+                globalPositions.Add(Context.Map.GetGlobalPositionFromMapPosition(targetTile.Position));
             foreach (var effect in effects)
             {
                 var targets = effect.Last.FoundTargets;

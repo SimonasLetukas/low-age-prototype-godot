@@ -40,6 +40,8 @@ public sealed class EffectHost(Blueprint content, SharedRandom random, Func<Game
         return doodad;
     }
 
+    public bool IsFree(LowAgeCommon.Area area, bool isOnHighGround) => map().IsFree(area, isOnHighGround);
+
     public Unit CreateUnit(Data.Unit blueprint, Player player, Tile tile, EffectChain createdBy)
     {
         var token = registry().NextCreationToken();

@@ -13,7 +13,8 @@
             IList<ResearchId>? researchNeeded = null,
             EndsAt? cooldown = null,
             IList<Payment>? cost = null,
-            IShape? leashArea = null)
+            IShape? leashArea = null,
+            IShape? pointAreaAfterTarget = null)
             : base(
                 id,
                 turnPhase,
@@ -28,10 +29,19 @@
             TargetArea = targetArea;
             Effects = effects;
             LeashArea = leashArea ?? new Map();
+            PointAreaAfterTarget = pointAreaAfterTarget;
         }
 
         public IShape TargetArea { get; }
-        
+
+        /// <summary>
+        /// For an ability aimed at an <see cref="Entity"/> (within <see cref="TargetArea"/>): if set, once the entity is
+        /// selected, and only then, a <see cref="Tile"/> within this area around that entity is selected too. All the
+        /// <see cref="Effects"/>, and those they lead to, then have both: the entity as <see cref="Location.Entity"/>, the
+        /// tile as <see cref="Location.Point"/>. Null by default: the ability is aimed once.
+        /// </summary>
+        public IShape? PointAreaAfterTarget { get; }
+
         /// <summary>
         /// If all validators return true, all effects are executed in sequence.
         /// </summary>

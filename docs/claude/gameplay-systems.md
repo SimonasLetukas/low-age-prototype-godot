@@ -24,7 +24,16 @@ the level of the tile they are created on (the goo stays on low ground by its va
 filters decide); they are seen like units (by their player always, by others while one of their tiles is visible),
 drop with the high ground under them, are hovered after the actors over them, drawn by their look (architecture.md,
 "Client composition"), and named without the actor they come from ("Wondrous Goo"). No attack or ability targets one
-but as the actor it stands for (`Tether`, below). Of the data's fields these work:
+but as the actor it stands for (`Tether`, below), or when it stands in as one itself. Of the data's fields these work:
+- **Standing in as a unit or structure** (`CanBeAttacked` with `StatsCopiedFromSource`: `Doodad.StandsIn`; the Omen's
+  rendition, decided): what its creator is, it is taken for wherever the rules look for a unit or structure
+  (`Entity.CountsAsUnit`, `CountsAsStructure`: filters, areas, auras, abilities, forced attacks, pushes, occupation), of
+  its player's side (the creating chain's: the enemy's for a rendition, who sees with it and passes through it). It has
+  the stats of that moment (current Health and Shields, buffs included), its creator's attributes and `Vitals` of its
+  own, so it is hurt, healed, previewed and logged as an actor is. It isn't that very unit (no formation, no Population,
+  no game lost with a Leader's) and no actor (no action, abilities or initiative); damage of its fall is its creator's
+  (`Entity.ActorBehind`). `CanBeAttacked` without copied stats makes it only stand for whom its tether names; one that
+  neither stands in nor shares is refused by a content check.
 - **Stacking** (`AlliesCanStack`, `OnlyOneCanExist`: their summaries; `Doodad.CanShareTile`): only about doodads of
   the same type, different types always share a tile, each doing its part to who is there (decided; scenario I28).
   Checked on the tile's level when one is created (growing over another is fine).
@@ -61,7 +70,7 @@ not-yet-implemented abilities are hidden) → runtime view node (a `switch` in `
 | `Instant` | core `Instant` → `InstantNode` (view) | Executes effects on self immediately (or at phase), validators re-checked at execution |
 | `Passive` | core `Passive` → `PassiveNode` (view) | No button use; periodic `Search`, on-hit effects (requested before the attack itself: when they kill the target, the attack still uses the attacker's action), on-birth effects (an owner born before the research they need gets them when its player gains it: `ResearchState.ResearchGained`), on-build behaviour |
 | `Research` | core `Research` → `ResearchNode` (view) | Selection of researchable items, progress per player |
-| `Target` | core `Target` → `TargetNode` (view) | Target area/entity selection, then effects. Aimed at a tile when its first effect targets `Location.Point` (`Target.TargetsTiles`: the UI shows and focuses the highest tile at each position, `UseTarget` drops the entity), otherwise at an entity |
+| `Target` | core `Target` → `TargetNode` (view) | Target area/entity selection, then effects. Aimed at a tile when its first effect targets `Location.Point` (`Target.TargetsTiles`: the UI shows and focuses the highest tile at each position, `UseTarget` drops the entity), otherwise at an entity; with `PointAreaAfterTarget` at an entity, then at a tile near it ("A second aim", below) |
 | `AttackOverride` | core `AttackOverride : Target` → `AttackOverrideNode` (view) | A targeted ability standing in for one attack type of its actor (its summary), used by attacking |
 | `Toggle` | core `Toggle` → `ToggleNode` (view) | Two modes, off at first (its summary); the mode is in the snapshot and replayed from saves. Replaced (`ModifyAbility`), the new one starts off. The panel shows the mode and the next switch's description |
 | `Produce` | — | **Not implemented** |
@@ -125,6 +134,15 @@ only when it says so (`AttackReach`). All its effects are judged before the firs
 another in: Aim's first use only aims, the next ones only hit. One whose effects aim at a tile (`Target.TargetsTiles`;
 Heat Up) attacks tiles instead of entities (`Combat.RequestAttack` of a tile), empty ones too.
 
+**A second aim** (`Data.Target.PointAreaAfterTarget`, decided: one ability aimed twice rather than one executing
+another; the Omen's Rendition): first an entity within the ability's area, then a tile within the second area around
+that entity's footprint. Both are chosen before anything is sent, so it is one activation, one focus and one event
+(`TargetRequest` has both); the first is judged alone while aiming (`Target.ValidateFirstAim`). The effects are aimed at
+the entity, and a `Location.Point` anywhere in what follows (e.g. a buff's initial effects) is the tile the chain was
+aimed at (`EffectChain.AimedTile`). What the ability would create there is previewed by a dry run
+(`Target.PreviewCreations`: what, on which tiles, or why not), and the same check refuses the activation
+(`AbilityValidator.CreationsPass`), so what was previewed is created, unless its place is taken by the time it executes.
+
 **Aiming into the fog** (decided, one rule for targeted abilities and attack overrides): what is aimed at a tile may be
 aimed at one its player doesn't see; what is aimed at an entity needs it seen (`LocalPlayer`; scenarios H38, H39).
 
@@ -140,7 +158,7 @@ the core entities' events, and found targets map to nodes with `CoreViews.ToNode
 
 | Implemented | Not implemented yet (data exists) |
 |---|---|
-| `ApplyBehaviour`, `CreateEntity` (doodads, units, and structures replacing an entity), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyAbility`, `ModifyCounter`, `ModifyPlayer`, `ModifyResearch`, `Reload`, `RemoveBehaviour` (a removal by default, `TreatAsDeath` as its end), `Search`, `Teleport` | `ExecuteAbility` (an effect of such a type never validates, naming itself: `NotImplementedEffect`) |
+| `ApplyBehaviour`, `CreateEntity` (doodads, units, and structures replacing an entity), `Damage`, `Destroy`, `Force`, `Heal`, `ModifyAbility`, `ModifyCounter`, `ModifyPlayer`, `ModifyResearch`, `Reload`, `RemoveBehaviour` (a removal by default, `TreatAsDeath` as its end), `Search`, `Teleport` | none (an unknown type throws) |
 
 `CreateEntity` (its summary: where a doodad and a unit appear, what it checks) creates a unit placed and born at once:
 its creation token comes after every placed entity's (initiative ties then go by instance id), and created during an
@@ -154,9 +172,10 @@ behaviours end, so one lasting until death can create another where it died (the
 tile is taken, e.g. by a Parasite freed onto it).
 
 A creation that can't happen as it executes tells its player why (decided): an effect type says what its refusal tells
-(`Effect.RefusalToTell`, a creation's when it creates a unit: a doodad left out, as a flame where one burns, is no
-news), the code executing effects tells it (`EffectChain.TellRefusal`, `EffectContext.RefusalTold`, on every peer
-alike, no game event) and the client shows its own player's as a validation error.
+(`Effect.RefusalToTell`, a creation's when it creates a unit or a structure, or a doodad on a place its player chose:
+any other doodad left out, as a flame where one burns, is no news), the code executing effects tells it
+(`EffectChain.TellRefusal`, `EffectContext.RefusalTold`, on every peer alike, no game event) and the client shows its
+own player's, who started the chain, as a validation error.
 
 A replacing creation (`CreateEntity.Replaces`, e.g. the Horrior's Mount, a core's upgrade) puts a unit or a structure
 (turned as the replaced one), fresh (it keeps nothing of the replaced one, decided), in the place of the entity it is
@@ -204,8 +223,8 @@ size.
 **Damage preview of an aimed ability** (`Target.PreviewDamage`, decided): its effect chains run as a dry run
 (`DryRun`, `EffectChain.DryRun`) on the same targets in the same order as the execution, changing nothing: damage is
 simulated through the damage pipeline (interceptions used in turn and given back after), pushes are planned with what the
-run moved so far, the doodads a push enters run their collision searches, and other effect types do nothing (each type
-says whether it acts in a dry run: `Effect.ActsInDryRun`). So the
+run moved so far, the doodads a push enters run their collision searches, creations are planned (`DryRun.Created`), and
+other effect types do nothing (each type says whether it acts in a dry run: `Effect.ActsInDryRun`). So the
 preview is the execution's own code; the client shows it over each actor while aiming (`EntityOverlay`), and the bots
 check it against every executed target ability during which nothing dies (`CommandContracts`; heals aren't previewed,
 so an actor the preview says nothing about may gain). Known limitation
@@ -363,9 +382,11 @@ efficiencies, progress steps).
   tile, so a `Point` effect lands there), `EntityBehaviourEnded` (any behaviour of the entity ended or was taken off,
   once it has left: `Entity.BehaviourEnded`, so a `BehaviourCondition` no longer finds it), ... (see
   `data/Domain/Logic/Event.cs`).
-- Filters (`FilterGroup`, `SpecificEntity`, `SpecificFaction`, `SpecificFlag`, `SpecificCombatAttribute`) →
-  core `FilterEvaluator` with `FilterContext` (initiator, player, chain as `IEffectHistory`). An entity standing for an
-  actor (`Entity.AimedAt`) is judged as that actor (decided: Pyre's cargo is Pyre for all purposes).
+- Filters (`FilterGroup`, `SpecificEntity`, `SpecificFaction`, `SpecificFlag`, `SpecificCombatAttribute`) → core
+  `FilterEvaluator` with `FilterContext` (initiator, player, chain as `IEffectHistory`). An entity standing for an actor
+  (`Entity.AimedAt`) is judged as that actor (decided: Pyre's cargo is Pyre for all purposes). One standing in as a unit
+  or structure passes `Unit` or `Structure` and its creator's attributes, but not `SpecificEntity`, `SpecificFaction` or
+  `Self` as its creator.
 - **When data uses a flag/event/condition not handled by the handlers, it silently does nothing**: check the handler
   `switch`es when implementing content. What is known not to work, or must agree with other data, is refused by the
   content's tests instead: `ContentChecks` (run on the real content by `RealContentTests` and on the test content by
@@ -426,8 +447,9 @@ efficiencies, progress steps).
 ## Known gaps and decided rules
 
 Not implemented yet (content or rules to add when needed):
-- **Doodads beyond the content's needs so far**: being attacked, and
-  `SizeModification` on units and structures (their size is a pathfinding matter).
+- **`SizeModification`** on units and structures (their size is a pathfinding matter).
+- **A second aim beyond the content's needs** (refused by a content check): after an aim at a tile, or in an area that is
+  an attack's reach.
 - **What costs only consumables to build** completes at once, but with the 1 health it started with (health grows with
   the non-consumable part paid, `Buildable.Advance`): only the test content's; everything real costs Celestium too.
 - **Refused by content checks until content needs them:** a counter's changes lasting separately

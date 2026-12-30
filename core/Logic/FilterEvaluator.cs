@@ -7,7 +7,8 @@ namespace LowAgeCore;
 /// <summary>
 /// Applies data filters (groups with include/exclude and all/any, attributes, entity types, factions, flags) to
 /// targets. An entity standing for an actor when aimed at (<see cref="Entity.AimedAt"/>, e.g. Pyre's cargo) is judged as
-/// that actor, so it passes where the actor would (the target found stays the entity itself).
+/// that actor, so it passes where the actor would (the target found stays the entity itself); a doodad standing in as a
+/// unit or structure (<see cref="Doodad.StandsIn"/>) passes as one, with the attributes it copied.
 /// </summary>
 public static class FilterEvaluator
 {
@@ -38,7 +39,7 @@ public static class FilterEvaluator
         FilterContext context) => filter switch
     {
         FilterGroup group => EvaluateGroup(group, item, context),
-        SpecificCombatAttribute attr => item is Actor actor && actor.Attributes.Contains(attr.Value),
+        SpecificCombatAttribute attr => item is Entity { Vitals: { } vitals } && vitals.Attributes.Contains(attr.Value),
         SpecificEntity entityId => item is Entity entity && entity.Blueprint.Id == entityId.Value,
         SpecificFaction factionId => item is Actor actor && actor.Blueprint.OriginalFaction.Equals(factionId.Value),
         SpecificFlag flag => EvaluateFlag(flag.Value, item, context),
@@ -92,9 +93,9 @@ public static class FilterEvaluator
         _ when flag.Equals(FilterFlag.Enemy) => item is Entity entity 
                                                 && entity.Player.Team.IsEnemyTo(context.InitiatorPlayer.Team),
         
-        _ when flag.Equals(FilterFlag.Unit) => item is Unit,
+        _ when flag.Equals(FilterFlag.Unit) => item is Entity { CountsAsUnit: true },
         
-        _ when flag.Equals(FilterFlag.Structure) => item is Structure,
+        _ when flag.Equals(FilterFlag.Structure) => item is Entity { CountsAsStructure: true },
         
         _ => throw new NotSupportedException($"Unknown {nameof(FilterFlag)} type {flag}")
     };
