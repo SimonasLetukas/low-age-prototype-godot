@@ -644,6 +644,31 @@ public class ResourceAndResearchScenarios
     }
 
     [Fact]
+    public void D20_AResearchGivenByAnAbilityPaidOverTurns_ShouldBeInProgress_CountingDown_WhileTheAbilityIs()
+    {
+        var session = Scenario([Reactor], [Fighter]).WithMap(Fortifications.FortField).Start();
+        var peerA = session.Peer(A);
+        var overhaul = (Instant)Play.Own(peerA, Reactor).GetAbility(Overhaul)!;
+        var turnsNeeded = overhaul.TurnsNeeded!.Value;
+        overhaul.Progress.Should().BeNull("not activated");
+        StatusOf(peerA, Masonry).Should().BeNull();
+
+        PlacementAndBuildingScenarios.Overhauled(session, turn =>
+        {
+            var progress = overhaul.Progress!;
+            progress.TurnsLeft.Should().Be(turnsNeeded + 1 - turn, $"turn {turn}");
+            progress.PaidSoFar.Sum(payment => payment.Amount).Should().Be((turn - 1) * 30, $"turn {turn}");
+            var status = StatusOf(peerA, Masonry)!;
+            status.Status.Should().Be(ResearchStatus.State.InProgress);
+            status.TurnsLeft.Should().Be(progress.TurnsLeft);
+            status.ResearchedBy.Should().Equal([overhaul]);
+        });
+
+        foreach (var peer in session.Peers)
+            StatusOf(peer, Masonry)!.Status.Should().Be(ResearchStatus.State.Researched);
+    }
+
+    [Fact]
     public void D16_AResearchGivenByAnEffect_ShouldBeGained_AndRefusedTheSecondTime()
     {
         var session = Scenario([Reactor, Mast], [Fighter]).WithMap(Fortifications.FortField).Start();

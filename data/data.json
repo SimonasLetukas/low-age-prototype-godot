@@ -141,6 +141,9 @@
             "unit-leader",
             "unit-slave",
             "unit-slave",
+            "unit-slave",
+            "unit-slave",
+            "unit-slave",
             "unit-slave"
           ],
           "bonusResources": [
@@ -3299,7 +3302,7 @@
         ],
         "abilities": [
           "ability-collector-building",
-          "ability-shared-scraps-income",
+          "ability-collector-scraps-income",
           "ability-collector-direct-transit-system"
         ],
         "displayName": "Collector",
@@ -4920,7 +4923,7 @@
       "cost": [],
       "allowedAfterMoving": false,
       "displayName": "Executive Stash",
-      "description": "Provides 4 Population and 4 spaces of storage for Weapons."
+      "description": "Provides 7 Population and 4 spaces of storage for Weapons."
     },
     {
       "$type": "Passive",
@@ -5714,7 +5717,7 @@
       "cost": [
         {
           "resource": "resource-scraps",
-          "amount": 10
+          "amount": 30
         },
         {
           "resource": "resource-celestium",
@@ -5800,6 +5803,26 @@
     },
     {
       "$type": "Passive",
+      "id": "ability-collector-scraps-income",
+      "turnPhase": "TurnPhase.Passive",
+      "researchNeeded": [],
+      "periodicSearchEffect": null,
+      "onHitEffects": [],
+      "onHitAttackTypes": [],
+      "onBirthEffects": [
+        "effect-collector-scraps-income-apply-behaviour"
+      ],
+      "onBuildBehaviour": null,
+      "hasButton": true,
+      "loops": false,
+      "cooldown": "EndsAt.Instant",
+      "cost": [],
+      "allowedAfterMoving": false,
+      "displayName": "Scraps Income",
+      "description": "At the start of each planning phase provides 4 Scraps."
+    },
+    {
+      "$type": "Passive",
       "id": "ability-collector-direct-transit-system",
       "turnPhase": "TurnPhase.Passive",
       "researchNeeded": [],
@@ -5816,7 +5839,7 @@
       "cost": [],
       "allowedAfterMoving": false,
       "displayName": "Direct Transit System",
-      "description": "Provides +2 Scraps at the start of each planning phase if connected to Power."
+      "description": "Provides +3 Scraps at the start of each planning phase if connected to Power."
     },
     {
       "$type": "Passive",
@@ -6741,7 +6764,7 @@
       "cost": [],
       "allowedAfterMoving": false,
       "displayName": "Manual Labour",
-      "description": "Select a nearby Hut. At the end of the action phase receive +2 Scraps. Maximum of one Slave per Hut."
+      "description": "Select a nearby Hut. At the end of the action phase receive +3 Scraps. Maximum of one Slave per Hut."
     },
     {
       "$type": "Passive",
@@ -8726,6 +8749,19 @@
     },
     {
       "$type": "ApplyBehaviour",
+      "id": "effect-collector-scraps-income-apply-behaviour",
+      "behavioursToApply": [
+        "behaviour-collector-scraps-income-income"
+      ],
+      "filters": [],
+      "behaviourOwner": null,
+      "waitForInitialEffects": false,
+      "areaOfEffect": false,
+      "target": "Location.Self",
+      "validators": []
+    },
+    {
+      "$type": "ApplyBehaviour",
       "id": "effect-collector-direct-transit-system-apply-behaviour-inactive",
       "behavioursToApply": [
         "behaviour-collector-direct-transit-system-inactive-buff"
@@ -9544,7 +9580,7 @@
         {
           "resource": "resource-scraps",
           "change": "Change.AddCurrent",
-          "amount": 2.0
+          "amount": 3.0
         }
       ],
       "target": "Location.Self",
@@ -12574,7 +12610,7 @@
         {
           "resource": "resource-population",
           "change": "Change.AddCurrent",
-          "amount": 4.0
+          "amount": 7.0
         },
         {
           "resource": "resource-weapon-storage",
@@ -12589,7 +12625,7 @@
       "waitForAvailableStorage": false,
       "payouts": null,
       "displayName": "Executive Stash Income",
-      "description": "Provides 4 Population and 4 spaces of storage for Weapons.",
+      "description": "Provides 7 Population and 4 spaces of storage for Weapons.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Positive",
       "canStack": false,
@@ -13346,6 +13382,34 @@
       "hasSameInstanceForAllOwners": false
     },
     {
+      "$type": "Income",
+      "id": "behaviour-collector-scraps-income-income",
+      "resources": [
+        {
+          "resource": "resource-scraps",
+          "change": "Change.AddCurrent",
+          "amount": 4.0
+        }
+      ],
+      "diminishingReturn": 0,
+      "instantUpdate": false,
+      "cost": [],
+      "overflowPayment": false,
+      "waitForAvailableStorage": false,
+      "payouts": null,
+      "displayName": "Scraps Income Income",
+      "description": "At the start of each planning phase provides 4 Scraps.",
+      "endsAt": "EndsAt.Death",
+      "alignment": "Alignment.Positive",
+      "canStack": false,
+      "canResetDuration": false,
+      "triggers": [],
+      "removeOnConditionsMet": false,
+      "conditionalEffects": [],
+      "ownerAllowed": false,
+      "hasSameInstanceForAllOwners": false
+    },
+    {
       "$type": "Buff",
       "id": "behaviour-collector-direct-transit-system-inactive-buff",
       "modificationFlags": [],
@@ -13355,7 +13419,7 @@
       "finalEffects": [],
       "restoreChangesOnEnd": false,
       "displayName": "Direct Transit System Inactive Buff",
-      "description": "Will provide +2 Scraps at the start of each planning phase when connected to Power.",
+      "description": "Will provide +3 Scraps at the start of each planning phase when connected to Power.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Neutral",
       "canStack": false,
@@ -13391,7 +13455,7 @@
         {
           "resource": "resource-scraps",
           "change": "Change.AddCurrent",
-          "amount": 2.0
+          "amount": 3.0
         }
       ],
       "diminishingReturn": 0,
@@ -13401,7 +13465,7 @@
       "waitForAvailableStorage": false,
       "payouts": null,
       "displayName": "Direct Transit System Active Income",
-      "description": "Provides +2 Scraps at the start of each planning phase because it's connected to Power.",
+      "description": "Provides +3 Scraps at the start of each planning phase because it's connected to Power.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Positive",
       "canStack": false,
@@ -14225,7 +14289,7 @@
       ],
       "restoreChangesOnEnd": false,
       "displayName": "Manual Labour Buff",
-      "description": "Slave is working on this Hut to provide +2 Scraps.",
+      "description": "Slave is working on this Hut to provide +3 Scraps.",
       "endsAt": "EndsAt.EndOfThisActionPhase",
       "alignment": "Alignment.Positive",
       "canStack": false,

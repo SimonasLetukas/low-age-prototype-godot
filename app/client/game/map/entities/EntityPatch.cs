@@ -123,7 +123,8 @@ public partial class EntityPatch : TileMapLayer
 
     /// <summary>The group's shader works in screen pixels: the outline keeps the entities' thickness at any zoom.</summary>
     private void UpdateOutlineWidth()
-        => _outline?.SetShaderParameter("pixel_scale", GetViewport().GetCanvasTransform().Scale.X);
+        => _outline?.SetShaderParameter("pixel_scale",
+            GetViewport().GetCanvasTransform().Scale.X * GetWindow().ContentScaleFactor);
 
     private void Play(Transition? transition, PatchChange change, Action end)
     {

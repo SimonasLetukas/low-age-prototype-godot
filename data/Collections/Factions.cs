@@ -34,6 +34,9 @@ namespace LowAgeData.Collections
                                 UnitId.Leader,
                                 UnitId.Slave,
                                 UnitId.Slave,
+                                UnitId.Slave,
+                                UnitId.Slave,
+                                UnitId.Slave,
                                 UnitId.Slave
                             },
                             bonusResources: new List<Payment>

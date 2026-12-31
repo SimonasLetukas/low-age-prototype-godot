@@ -114,6 +114,12 @@ public class Instant : ActiveAbility<InstantRequest, InstantFocus>, IClassFromBl
         UseConsumableResources = PaysConsumableCost(focus, forRequeue)
     };
 
+    /// <inheritdoc/>
+    public override IEnumerable<ResearchId> ResearchInProgress => Progress is null
+        ? []
+        : GetEffects().Select(chain => chain.Last).OfType<ModifyResearch>()
+            .SelectMany(effect => effect.Blueprint.ResearchToAdd);
+
     private IEnumerable<EffectChain> GetEffects() => Blueprint.Effects
         .Select(effectId => new EffectChain(Services.Effects(), effectId, [Owner], Owner.Player, Owner)
             { Ability = this });

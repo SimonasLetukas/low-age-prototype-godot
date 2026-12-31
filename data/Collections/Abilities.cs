@@ -212,7 +212,7 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Citadel.ExecutiveStash,
                     displayName: nameof(AbilityId.Citadel.ExecutiveStash).CamelCaseToWords(),
-                    description: "Provides 4 Population and 4 spaces of storage for Weapons.",
+                    description: "Provides 7 Population and 4 spaces of storage for Weapons.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {
@@ -632,7 +632,7 @@ namespace LowAgeData.Collections
                     },
                     cost: new List<Payment>
                     {
-                        new Payment(resource: ResourceId.Scraps, amount: 10),
+                        new Payment(resource: ResourceId.Scraps, amount: 30),
                         new Payment(resource: ResourceId.Celestium, amount: 100)
                     }),
                 
@@ -678,9 +678,19 @@ namespace LowAgeData.Collections
                     }),
                 
                 new Passive(
+                    id: AbilityId.Collector.ScrapsIncome,
+                    displayName: nameof(AbilityId.Collector.ScrapsIncome).CamelCaseToWords(),
+                    description: "At the start of each planning phase provides 4 Scraps.",
+                    hasButton: true,
+                    onBirthEffects: new List<EffectId>
+                    {
+                        EffectId.Collector.ScrapsIncomeApplyBehaviour
+                    }),
+
+                new Passive(
                     id: AbilityId.Collector.DirectTransitSystem,
                     displayName: nameof(AbilityId.Collector.DirectTransitSystem).CamelCaseToWords(),
-                    description: "Provides +2 Scraps at the start of each planning phase if connected to Power.",
+                    description: "Provides +3 Scraps at the start of each planning phase if connected to Power.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {
@@ -1148,7 +1158,7 @@ namespace LowAgeData.Collections
                     id: AbilityId.Slave.ManualLabour,
                     turnPhase: TurnPhase.Planning,
                     displayName: nameof(AbilityId.Slave.ManualLabour).CamelCaseToWords(),
-                    description: "Select a nearby Hut. At the end of the action phase receive +2 Scraps. Maximum " +
+                    description: "Select a nearby Hut. At the end of the action phase receive +3 Scraps. Maximum " +
                                  "of one Slave per Hut.",
                     targetArea: new Circle(radius: 2, ignoreRadius: 0),
                     effects: new List<EffectId>

@@ -118,6 +118,7 @@ namespace LowAgeData
         public static class Collector
         {
             public static BehaviourId BuildingBuildable => new BehaviourId($"{nameof(Collector)}{nameof(BuildingBuildable)}".ToKebabCase(), true);
+            public static BehaviourId ScrapsIncomeIncome => new BehaviourId($"{nameof(Collector)}{nameof(ScrapsIncomeIncome)}".ToKebabCase(), true);
             public static BehaviourId DirectTransitSystemInactiveBuff => new BehaviourId($"{nameof(Collector)}{nameof(DirectTransitSystemInactiveBuff)}".ToKebabCase(), true);
             public static BehaviourId DirectTransitSystemActiveIncome => new BehaviourId($"{nameof(Collector)}{nameof(DirectTransitSystemActiveIncome)}".ToKebabCase(), true);
         }

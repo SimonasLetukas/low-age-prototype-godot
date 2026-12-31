@@ -165,20 +165,15 @@ public class Research : ActiveAbility<ResearchRequest, ResearchFocus>, IClassFro
     };
 
     /// <summary>
-    /// The turns the focused research still needs with the player's current stockpile and income
-    /// (<see cref="int.MaxValue"/> when it would never finish).
+    /// The turns the research still needs with the player's current stockpile and income, were it worked on here from
+    /// where it stands (<see cref="int.MaxValue"/> when it would never finish).
     /// </summary>
-    public int TurnsLeft(ResearchFocus focus) => TurnsLeft(focus.ResearchId, focus.NonConsumableResourcesPaidSoFar);
+    public int TurnsLeft(ResearchId researchId) => TurnsToPay(GetCost(researchId), PaidSoFar(researchId));
 
-    /// <summary>As <see cref="TurnsLeft(ResearchFocus)"/>, were the research worked on here from where it stands.</summary>
-    public int TurnsLeft(ResearchId researchId) => TurnsLeft(researchId, PaidSoFar(researchId));
+    protected override IList<Payment> CostOf(ResearchFocus focus) => GetCost(focus.ResearchId);
 
-    private int TurnsLeft(ResearchId researchId, IList<Payment> paidSoFar)
-        => Services.Resources.SimulateProductionLength(
-            GetCost(researchId),
-            Services.Resources.GetCurrentPlayerStockpile(Owner.Player),
-            paidSoFar,
-            1f);
+    /// <inheritdoc/>
+    public override IEnumerable<ResearchId> ResearchInProgress => FocusQueue.Take(1).Select(focus => focus.ResearchId);
 
     private IList<Payment> PaidSoFar(ResearchId researchId)
         => Services.Research.GetPaidSoFar(Owner.Player, researchId) ?? [];

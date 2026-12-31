@@ -47,18 +47,23 @@ public sealed class Areas
     /// Nothing when the effect is no search.
     /// </summary>
     public (IList<Tile> Searched, IList<Entity> Found) OfSearch(EffectId search, Vector2Int centre, Vector2Int size,
-        Player player, Entity? initiator)
+        Player player, Entity? initiator, IsometricRotation rotation = IsometricRotation.BottomRight)
     {
         if (new EffectChain(_world.GetEffects(), search, [], player, initiator).Last is not Search effect)
             return ([], []);
 
-        var (tiles, found) = effect.LookAround(centre, size);
+        var (tiles, found) = effect.LookAround(centre, size, rotation);
         return (tiles.ToList(), found);
     }
 
+    /// <summary>As <see cref="OfSearch"/>, around the entity running the search, turned with it.</summary>
+    public (IList<Tile> Searched, IList<Entity> Found) OfSearchAround(Entity entity, EffectId search)
+        => OfSearch(search, entity.PrimaryPosition, entity.Size, entity.Player, entity,
+            entity is Actor actor ? actor.Rotation : IsometricRotation.BottomRight);
+
     /// <summary>The positions the search effect looks on around the entity running it, at any height.</summary>
     public IReadOnlyCollection<Vector2Int> OfSearchBy(Entity entity, EffectId search)
-        => OfSearch(search, entity.PrimaryPosition, entity.Size, entity.Player, entity).Searched
+        => OfSearchAround(entity, search).Searched
             .Select(tile => tile.Position)
             .ToHashSet();
 

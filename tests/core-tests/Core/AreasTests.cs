@@ -21,6 +21,8 @@ public class AreasTests
         new Line(1, 0), SearchHeight.OnlyLowGround, [new SpecificFlag(FilterFlag.Unit)], target: Location.Point);
     private static readonly Data.Search UnitsAhead = new(new EffectId("test-units-ahead"),
         new Line(1, 0), SearchHeight.OnlyLowGround, [new SpecificFlag(FilterFlag.Unit)], target: Location.Self);
+    private static readonly Data.Search OneSide = new(new EffectId("test-one-side"),
+        new Custom([new Area(1, 0, 1, 1)]), SearchHeight.OnlyLowGround, [], target: Location.Self);
     private static readonly Data.Damage NoSearch = new(new EffectId("test-no-search"), DamageType.Pure,
         new Data.Amount(flat: 1));
 
@@ -28,7 +30,7 @@ public class AreasTests
         .With(Soldier)
         .With(Puddle)
         .With(Growth, Haste)
-        .With(EnemyUnitsNear, NoSearch, UnitsAlongTheSide, UnitsAhead)
+        .With(EnemyUnitsNear, NoSearch, UnitsAlongTheSide, UnitsAhead, OneSide)
         .Build(), [CoreTestData.Uee, CoreTestData.Revelators], CoreTestData.Uee);
 
     public AreasTests()
@@ -89,6 +91,18 @@ public class AreasTests
         _game.Areas.IsLaidFromInitiator(UnitsAhead.Id, CoreTestData.Uee, soldier).Should()
             .BeFalse("a line searched at its initiator goes along their facing");
         _game.Areas.IsLaidFromInitiator(EnemyUnitsNear.Id, CoreTestData.Uee, soldier).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ASearchAroundAnActor_ShouldTurnWithIt()
+    {
+        var soldier = Placed(CoreTestData.Uee, 4, 4);
+        var before = PositionsOf(_game.Areas.OfSearchAround(soldier, OneSide.Id).Searched).Single();
+
+        soldier.RotateClockwise();
+
+        before.Should().Be(new Vector2Int(5, 4));
+        PositionsOf(_game.Areas.OfSearchAround(soldier, OneSide.Id).Searched).Should().Equal(new Vector2Int(4, 5));
     }
 
     [Fact]

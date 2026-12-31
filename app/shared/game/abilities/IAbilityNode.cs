@@ -20,5 +20,8 @@ public interface IAbilityNode
     bool Disabled { get; }
     Core.Ability Ability { get; }
 
+    /// <inheritdoc cref="AbilityNode.GetCostText"/>
+    string GetCostText();
+
     void SetDisabled(bool disabled);
 }

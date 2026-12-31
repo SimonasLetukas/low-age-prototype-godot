@@ -46,6 +46,23 @@ public class Ability : IClassFromBlueprint<Data.Ability>
     public virtual bool IsActivated => false;
 
     /// <summary>
+    /// How far it got with paying its non-consumable cost, while it is activated and not executed yet.
+    /// </summary>
+    public virtual AbilityProgress? Progress => null;
+
+    /// <summary>The research its owner's player gains at once when its activation (<see cref="Progress"/>) executes.</summary>
+    public virtual IEnumerable<ResearchId> ResearchInProgress => [];
+
+    /// <summary>
+    /// The turns its non-consumable cost takes with its player's current income (<see cref="int.MaxValue"/> when it would
+    /// never be paid); none without such a cost.
+    /// </summary>
+    public int? TurnsNeeded => NonConsumableCost.Any() ? TurnsToPay(Blueprint.Cost, []) : null;
+
+    protected int TurnsToPay(IList<Payment> cost, IList<Payment> paidSoFar) => Services.Resources
+        .SimulateProductionLength(cost, Services.Resources.GetCurrentPlayerStockpile(Owner.Player), paidSoFar, 1f);
+
+    /// <summary>
     /// Whether nothing of the ability itself keeps it from being used: it is not disabled, its cooldown is over and
     /// its owner's player has the research it needs.
     /// </summary>

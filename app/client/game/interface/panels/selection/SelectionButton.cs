@@ -58,7 +58,12 @@ public partial class SelectionButton : BaseButton
 
     private void OnPlanningPhaseEndRequested(PlanningPhaseEndedRequestEvent @event) => UpdateDisabled();
 
-    private void OnAfterPhaseStarted(int turn, TurnPhase phase) => UpdateDisabled();
+    /// <summary>Research may have finished, or the turns it takes changed.</summary>
+    private void OnAfterPhaseStarted(int turn, TurnPhase phase)
+    {
+        TooltipText = Ability.GetSelectableItemText(SelectionId);
+        UpdateDisabled();
+    }
 
     /// <summary>Disabled while it can't be selected, or once the player ended the planning phase.</summary>
     private void UpdateDisabled()

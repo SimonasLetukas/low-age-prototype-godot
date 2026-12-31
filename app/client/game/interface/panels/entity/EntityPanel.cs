@@ -152,6 +152,8 @@ public partial class EntityPanel : Control
                 : $"{_selectedAbility.DisplayName} ({(toggle.IsOn ? "on" : "off")})";
             var turnPhase = _selectedAbility.TurnPhase;
             var text = toggle?.NextSwitchDescription ?? _selectedAbility.Description;
+            if (_selectedAbility.GetCostText() is { Length: > 0 } costText)
+                text += $"\n\n{costText}";
             var abilityIsDisabled = _selectedAbility.Disabled;
             var context = _selectedAbility.OwnerActor.Context;
             var research = _selectedAbility.Ability.MissingResearch();

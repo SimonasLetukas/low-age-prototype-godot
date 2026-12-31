@@ -283,7 +283,7 @@ button, behaviours (the log names every one), researches, resources.
   abilities are back at once. What is still being built needs nothing. High ground, paths and locks stay.
 - **Data:** on the 11 structures and the Radar. The two buffs waiting for `EntityMaskChanged` use `GameEventApplied`
   with the mask condition instead (looked at once every event is over), so that event leaves the data types. The
-  Collector's +2 Scraps and the Extractor's +3 Melee Armour switch the same way (decision 13).
+  Collector's +3 Scraps and the Extractor's +3 Melee Armour switch the same way (decision 13).
 - **Visuals:** a structure without Power is drawn darker (a behaviour's tint).
 
 ### 3. The Power Pole and the Temple (data)

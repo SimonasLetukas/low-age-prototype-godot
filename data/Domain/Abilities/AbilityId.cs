@@ -121,6 +121,7 @@ namespace LowAgeData
         public static class Collector
         {
             public static AbilityId Building => new AbilityId($"{nameof(Collector)}{nameof(Building)}".ToKebabCase(), true);
+            public static AbilityId ScrapsIncome => new AbilityId($"{nameof(Collector)}{nameof(ScrapsIncome)}".ToKebabCase(), true);
             public static AbilityId DirectTransitSystem => new AbilityId($"{nameof(Collector)}{nameof(DirectTransitSystem)}".ToKebabCase(), true);
         }
         

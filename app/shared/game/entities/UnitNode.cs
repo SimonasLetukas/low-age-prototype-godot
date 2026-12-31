@@ -110,6 +110,16 @@ public sealed partial class UnitNode : ActorNode, INodeFromBlueprint<Data.Unit>
         UpdateVitalsPosition();
     }
     
+    /// <inheritdoc/>
+    /// <remarks>What it moved onto may be gone since (e.g. high ground), so its height is read anew.</remarks>
+    public override void FinishMove()
+    {
+        if (GetTile(EntityPrimaryPosition, IsPointOnHighGround) is { } point)
+            FinalYSpriteOffset = HeightWithPointOn(point).YSpriteOffset;
+
+        base.FinishMove();
+    }
+
     protected override void MoveToNextTarget()
     {
         var currentTile = CurrentTileDuringMovement.First();

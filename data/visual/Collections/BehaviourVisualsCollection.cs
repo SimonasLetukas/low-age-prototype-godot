@@ -80,6 +80,8 @@ public static class BehaviourVisualsCollection
             new BehaviourVisual(BehaviourId.Wall.BuildingBuildable, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.FusionCore.PowerGridMaskProvider, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.CelestiumCore.PowerGridMaskProvider, Icon.Placeholder),
+            new BehaviourVisual(BehaviourId.Collector.ScrapsIncomeIncome,
+                new Icon("res://assets/icons/icon_resource_scraps.png")),
             new BehaviourVisual(BehaviourId.Collector.DirectTransitSystemInactiveBuff, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Collector.DirectTransitSystemActiveIncome, Icon.Placeholder),
             new BehaviourVisual(BehaviourId.Extractor.ReinforcedInfrastructureInactiveBuff, Icon.Placeholder),

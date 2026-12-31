@@ -73,13 +73,14 @@ public class Search : Effect, IClassFromBlueprint<Data.Search>
 
     /// <summary>
     /// The tiles it looks on around a centre of the size (none for a search of the whole map) and the entities its
-    /// filters accept there, as if it searched from there.
+    /// filters accept there, as if it searched from there, turned as an actor with the rotation there would turn it.
     /// </summary>
-    public (IReadOnlyCollection<Tile> Tiles, IList<Entity> Found) LookAround(Vector2Int centre, Vector2Int size)
+    public (IReadOnlyCollection<Tile> Tiles, IList<Entity> Found) LookAround(Vector2Int centre, Vector2Int size,
+        IsometricRotation rotation = IsometricRotation.BottomRight)
     {
         var targets = LineFromInitiator(centre) is { } line
             ? GetTargetsAt(line)
-            : GetTargetsAround(centre, size, IsometricRotation.BottomRight);
+            : GetTargetsAround(centre, size, rotation);
         return (_searchedTiles ?? [], Filter(targets).OfType<Entity>().ToList());
     }
 

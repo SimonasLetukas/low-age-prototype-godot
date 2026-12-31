@@ -2,6 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Linq;
 using Ability = LowAgeCore.Ability;
 
 /// <summary>
@@ -43,6 +44,41 @@ public abstract partial class AbilityNode : Node2D, INodeFromBlueprint<Data.Abil
         CoreViews.Register(Ability, this);
         RemainingCooldown = EndsAtNode.InstantiateAsChild(Ability.Cooldown, this, OwnerActor);
         HasButton = Blueprint.HasButton;
+    }
+
+    /// <summary>
+    /// What the ability itself costs and how long that takes, or how far it got while it is activated (only its player
+    /// learns that); empty when it costs nothing.
+    /// </summary>
+    public string GetCostText()
+    {
+        if (Blueprint.Cost.Count == 0)
+            return string.Empty;
+
+        var text = $"Cost: {Context.Resources.StringifyResources(Blueprint.Cost)}.";
+        if (OwnerActor.Player.Equals(Players.Instance.Current) is false)
+            return text;
+
+        if (Ability.Progress is { } progress)
+            return progress.Cost.Any() ? $"{text}\n\nIn progress: will finish in {GetProductionText(progress)}." : text;
+
+        return Ability.TurnsNeeded is { } turns
+            ? $"{text} With the current income it will take " +
+              $"{(turns == int.MaxValue ? "too long" : $"{turns} turn(s) to produce")}."
+            : text;
+    }
+
+    /// <summary>The turns left and the production they come from.</summary>
+    protected string GetProductionText(Core.AbilityProgress progress)
+    {
+        var resources = Context.Resources;
+        var income = resources.GetNonConsumableResources(resources.GetActualPlayerIncome(OwnerActor.Player, 1f, 1))
+            .Where(payment => progress.Cost.Any(cost => cost.Resource.Equals(payment.Resource)))
+            .ToList();
+        var remaining = resources.SubtractResources(progress.Cost, progress.PaidSoFar, true);
+        var turns = progress.TurnsLeft == int.MaxValue ? "too many" : progress.TurnsLeft.ToString();
+        return $"{turns} turns (with a combined production of {resources.StringifyResources(income)}, which is used to " +
+               $"cover the remaining {resources.StringifyResources(remaining)} production)";
     }
 
     public virtual void SetDisabled(bool disabled) => Ability.SetDisabled(disabled);

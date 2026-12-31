@@ -293,11 +293,11 @@ namespace LowAgeData.Collections
                 new Income(
                     id: BehaviourId.Citadel.ExecutiveStashIncome,
                     displayName: nameof(BehaviourId.Citadel.ExecutiveStashIncome).CamelCaseToWords(),
-                    description: "Provides 4 Population and 4 spaces of storage for Weapons.",
+                    description: "Provides 7 Population and 4 spaces of storage for Weapons.",
                     resources: new List<ResourceModification>
                     {
                         new ResourceModification(
-                            amount: 4,
+                            amount: 7,
                             resource: ResourceId.Population),
                         new ResourceModification(
                             amount: 4,
@@ -676,10 +676,21 @@ namespace LowAgeData.Collections
                     maskCreated: MaskId.Power, 
                     maskShape: new Circle(radius: 8, ignoreRadius: 0)),
                 
+                new Income(
+                    id: BehaviourId.Collector.ScrapsIncomeIncome,
+                    displayName: nameof(BehaviourId.Collector.ScrapsIncomeIncome).CamelCaseToWords(),
+                    description: "At the start of each planning phase provides 4 Scraps.",
+                    resources: new List<ResourceModification>
+                    {
+                        new ResourceModification(
+                            amount: 4,
+                            resource: ResourceId.Scraps)
+                    }),
+
                 new Buff(
                     id: BehaviourId.Collector.DirectTransitSystemInactiveBuff,
                     displayName: nameof(BehaviourId.Collector.DirectTransitSystemInactiveBuff).CamelCaseToWords(),
-                    description: "Will provide +2 Scraps at the start of each planning phase when connected to Power.",
+                    description: "Will provide +3 Scraps at the start of each planning phase when connected to Power.",
                     endsAt: EndsAt.Death,
                     canStack: false,
                     canResetDuration: false,
@@ -706,12 +717,12 @@ namespace LowAgeData.Collections
                 new Income(
                     id: BehaviourId.Collector.DirectTransitSystemActiveIncome,
                     displayName: nameof(BehaviourId.Collector.DirectTransitSystemActiveIncome).CamelCaseToWords(),
-                    description: "Provides +2 Scraps at the start of each planning phase because it's connected to " +
+                    description: "Provides +3 Scraps at the start of each planning phase because it's connected to " +
                                  "Power.",
                     resources: new List<ResourceModification>
                     {
                         new ResourceModification(
-                            amount: 2,
+                            amount: 3,
                             resource: ResourceId.Scraps),
                     },
                     triggers: new List<Trigger>
@@ -1161,7 +1172,7 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Slave.ManualLabourBuff,
                     displayName: nameof(BehaviourId.Slave.ManualLabourBuff).CamelCaseToWords(),
-                    description: "Slave is working on this Hut to provide +2 Scraps.",
+                    description: "Slave is working on this Hut to provide +3 Scraps.",
                     finalEffects: new List<EffectId>
                     {
                         EffectId.Slave.ManualLabourModifyPlayer

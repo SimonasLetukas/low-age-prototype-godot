@@ -30,7 +30,8 @@ public partial class Camera : Camera2D
 
     public override void _Ready()
     {
-        _viewportSize = DisplayServer.WindowGetSize();
+        _viewportSize = GetViewportRect().Size;
+        GetViewport().SizeChanged += OnViewportSizeChanged;
 
         Position = new Vector2((float)_mapWidthPixels / 2, (float)_mapHeightPixels / 2);
         UpdateZoom(true);
@@ -52,6 +53,7 @@ public partial class Camera : Camera2D
     public override void _ExitTree()
     {
         _turnFlow.WhenInitiativeActionStarted -= OnCoreWhenActionStarted;
+        GetViewport().SizeChanged -= OnViewportSizeChanged;
         
         base._ExitTree();
     }
@@ -135,9 +137,7 @@ public partial class Camera : Camera2D
 
     private void UpdateZoom(bool zoomingIn)
     {
-        var amount = _timesPerZoomLevel[_currentZoomLevel];
-
-        var targetZoom = new Vector2(amount, amount);
+        var targetZoom = GetTargetZoom();
         var zoomTween = CreateTween();
         zoomTween.TweenProperty(this, "zoom", targetZoom, 0.1f)
             .FromCurrent()
@@ -157,9 +157,19 @@ public partial class Camera : Camera2D
             .SetEase(Tween.EaseType.InOut);
     }
 
+    /// <summary>The zoom level's, whatever the size of the interface (see <see cref="InterfaceScaler"/>).</summary>
+    private Vector2 GetTargetZoom() => Vector2.One * _timesPerZoomLevel[_currentZoomLevel] / GetWindow().ContentScaleFactor;
+
+    /// <summary>The window's size changed, or the interface's.</summary>
+    private void OnViewportSizeChanged()
+    {
+        _viewportSize = GetViewportRect().Size;
+        Zoom = GetTargetZoom();
+    }
+
     private void OnZoomTweenCompleted()
     {
-        _viewportSize = DisplayServer.WindowGetSize();
+        _viewportSize = GetViewportRect().Size;
         PositionSmoothingEnabled = true;
     }
 

@@ -69,10 +69,11 @@ public partial class BuildNode : ActiveAbilityNode<BuildRequest, BuildFocus>,
         cost = cost.Remove(cost.Length - 2);
 
         var research = string.Empty;
-        if (item.ResearchNeeded.Any())
+        var missingResearch = Build.MissingResearchFor(item);
+        if (missingResearch.Any())
         {
             research += "\nResearch needed: ";
-            research = item.ResearchNeeded.Aggregate(research, (current, researchId) 
+            research = missingResearch.Aggregate(research, (current, researchId)
                 => current + $"{Context.Research.GetResearchById(researchId).DisplayName}, ");
             research = research.Remove(research.Length - 2);
         }

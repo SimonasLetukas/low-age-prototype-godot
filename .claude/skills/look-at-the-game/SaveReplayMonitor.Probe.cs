@@ -23,10 +23,13 @@ public partial class SaveReplayMonitor
 
     partial void BeforeDelivering(ClientGame game, int delivered)
     {
-        // A replay counts as loading a save to its end, which skips transitions and appearance holds
-        if (delivered >= SetupEvents)
-            typeof(GameEventQueue).GetProperty(nameof(GameEventQueue.LoadingSavedGame))!
-                .SetValue(game.Game.Events, false);
+        // A replay counts as loading a save to its end, which skips moves, transitions and appearance holds
+        if (delivered < SetupEvents || game.LoadingSavedGame is false)
+            return;
+
+        typeof(GameEventQueue).GetProperty(nameof(GameEventQueue.LoadingSavedGame))!
+            .SetValue(game.Game.Events, false);
+        Nodes<Entities>().First().FinishMoves();
     }
 
     partial void Probe()
@@ -34,6 +37,8 @@ public partial class SaveReplayMonitor
         _probeFrame++;
         if (GetTree().CurrentScene is not ClientGame game || _probeFrame % 3 != 0)
             return;
+
+        Nodes<LoadingScreen>().First().Hide(); // Only a server lifts it, once every player has loaded
 
         // Example: follow a unit while it moves, log what matters and shoot the area around it
         var unit = Nodes<UnitNode>().FirstOrDefault(node => node.BlueprintId.ToString().Contains("pyre"));

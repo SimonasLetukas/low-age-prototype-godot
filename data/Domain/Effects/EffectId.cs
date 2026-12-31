@@ -131,6 +131,7 @@ namespace LowAgeData
         
         public static class Collector
         {
+            public static EffectId ScrapsIncomeApplyBehaviour => new EffectId($"{nameof(Collector)}{nameof(ScrapsIncomeApplyBehaviour)}".ToKebabCase(), true);
             public static EffectId DirectTransitSystemApplyBehaviourInactive => new EffectId($"{nameof(Collector)}{nameof(DirectTransitSystemApplyBehaviourInactive)}".ToKebabCase(), true);
             public static EffectId DirectTransitSystemApplyBehaviourActive => new EffectId($"{nameof(Collector)}{nameof(DirectTransitSystemApplyBehaviourActive)}".ToKebabCase(), true);
         }
