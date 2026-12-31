@@ -8,6 +8,8 @@ public partial class Settings : Control
     public static Settings Instance() => CachedResources.Instantiate<Settings>(ScenePath);
     
     public event Action<FactionId> FactionSelected = delegate { };
+
+    private const int DoubleScale = 2;
     
     private FactionSelection _factionSelection = null!;
     private OptionButton _animationSelection = null!;
@@ -77,6 +79,9 @@ public partial class Settings : Control
         }
 
         InitializeGameplaySettings();
+
+        InterfaceScaler.Instance.ScaleChanged += ShowInterfaceScale;
+        ShowInterfaceScale();
     }
 
     /// <summary>The setups a game can start with: every faction has the same ones.</summary>
@@ -85,6 +90,7 @@ public partial class Settings : Control
     public override void _ExitTree()
     {
         _factionSelection.FactionSelected -= OnFactionSelected;
+        InterfaceScaler.Instance.ScaleChanged -= ShowInterfaceScale;
     }
 
     private void InitializeGameplaySettings()
@@ -105,6 +111,17 @@ public partial class Settings : Control
     {
         Config.Instance.InterfaceScale = _interfaceScaleSelection.GetItemId(index);
         InterfaceScaler.Instance.Update();
+        ShowInterfaceScale();
+    }
+
+    /// <summary>The chosen interface size says so when the window only has room for less.</summary>
+    private void ShowInterfaceScale()
+    {
+        var drawn = InterfaceScaler.Instance.Scale;
+        var isLimited = drawn < Config.Instance.InterfaceScale;
+        _interfaceScaleSelection.SetItemText(_interfaceScaleSelection.GetItemIndex(DoubleScale), isLimited
+            ? FormattableString.Invariant($"Double (window fits {drawn}x)")
+            : "Double (2x)");
     }
 
     private void OnCursorSizeToggled() => Config.Instance.LargeCursor = _bigCursorToggle.IsPressed();

@@ -16,7 +16,13 @@ public partial class BaseButton : TextureRect
     protected Color TintColor = new("e0d1bf");
     protected Color AlternativeTintColor = new("c1d7df");
 
+    /// <summary>Of what the player can't pay for.</summary>
+    private static readonly Color UnaffordableTintColor = new("ff5a4a");
+
     protected TextureRect TextureRect = null!;
+
+    private bool _isTinted = true;
+    private bool _isUnaffordable;
     
     public override void _Ready()
     {
@@ -74,7 +80,22 @@ public partial class BaseButton : TextureRect
 
     public void SetTint(bool to)
     {
-        TextureRect.SelfModulate = to ? TintColor : AlternativeTintColor;
+        _isTinted = to;
+        UpdateTint();
+    }
+
+    /// <summary>Red while the player lacks the resources for it, whatever its tint otherwise.</summary>
+    protected void SetUnaffordable(bool to)
+    {
+        _isUnaffordable = to;
+        UpdateTint();
+    }
+
+    private void UpdateTint()
+    {
+        TextureRect.SelfModulate = _isUnaffordable ? UnaffordableTintColor
+            : _isTinted ? TintColor
+            : AlternativeTintColor;
     }
 
     public void SetIcon(Texture2D icon)

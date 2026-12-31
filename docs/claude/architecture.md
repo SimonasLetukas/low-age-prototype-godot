@@ -30,7 +30,7 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `VisualData` | What the game draws for its content, by content id (`Of(id)`), from `res://data/visual.json`; read on first use, so only by clients |
 | `Network` → `Client`, `Server` | RPC plumbing for lobby/registration; `ResetNetwork()` resets players + blueprint |
 | `Config` | User settings persisted to `user://` |
-| `InterfaceScaler` | Clients only: draws the whole interface at the size chosen in the settings (`Config.InterfaceScale`), as far as the window has room for it (2x: from 2560 pixels wide), by the window's content scale; the `Camera` and the patches' outlines undo it for the map |
+| `InterfaceScaler` | Clients only: draws the whole interface at the size chosen in the settings (`Config.InterfaceScale`), by the window's content scale: the game's own window grows to make room for it, one it can't resize (maximized, inside the editor) gets the largest quarter step that fits (2x: 2560x1200), which the settings and the log tell; the `Camera` and the patches' outlines undo it for the map |
 | `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) and the local presentation events (validation messages, tile focus, targeting, z-index, flatten, overlay) |
 | `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction; `IsAi`: an AI seat, whose Id no peer has, see `AiSeats`) |
 | `GameMetrics` | Writes the rows the core `Metrics` publishes (the local player's stats per turn) as CSV; `ClientGame` calls `TrackGame`/`StopTracking` with its context. A file is kept to one client from reading to writing (several on one machine write to the same one); one that can't be read is set aside |
@@ -192,6 +192,10 @@ Panels that show the local player's state at all times:
   executes (a core's upgrade, `Ability.ResearchInProgress`).
 - **An ability's cost** (its own, not a selection's) follows its description in the entity panel, with the turns it takes
   or, while it is activated, how far it got (`AbilityNode.GetCostText`, `Ability.Progress`).
+- **Too expensive is red:** the icon of an ability, building, unit or research whose consumable cost its player can't
+  pay now (`Ability.IsAffordable`, `Build.CanAfford`, `Research.CanAfford`), only for the local player's own actors.
+  What is already paid (activated, a research started before) isn't, nor what only lacks Celestium, which is paid over
+  turns.
 - **Moving a unit larger than a tile:** every tile it could cover is highlighted, and a click on any of them moves it
   where it covers that tile (`Movement.TargetCovering`); its own sprite never hides a tile it can move to.
 - **Notifications** (`NotificationPanel`, left, above the hovering panel): the core `EventLog` (started by

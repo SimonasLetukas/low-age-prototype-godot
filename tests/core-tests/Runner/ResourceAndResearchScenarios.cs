@@ -85,8 +85,11 @@ public class ResourceAndResearchScenarios
             .ToList();
         var construct = constructs[0];
 
+        construct.CanAfford(Hall).Should().BeTrue();
         var hall = PlaceHall(peerA, construct);
         Play.Stockpile(peerA, A, Material).Should().Be(7, "the hall's consumable cost is paid when placed");
+        construct.CanAfford(Hall).Should().BeFalse("7 material is not enough for another hall");
+        construct.IsAffordable.Should().BeTrue("building itself costs nothing");
 
         var secondHall = peerA.LocalPlayer.BeginPlacement(constructs[1], Hall);
         var refused = TryPlace(peerA, secondHall);
@@ -96,6 +99,7 @@ public class ResourceAndResearchScenarios
 
         peerA.LocalPlayer.CancelCandidate(hall);
         Play.Stockpile(peerA, A, Material).Should().Be(17, "cancelling refunds the payment");
+        construct.CanAfford(Hall).Should().BeTrue();
 
         PlaceHall(peerA, construct);
         Play.EndPlanningPhase(session);

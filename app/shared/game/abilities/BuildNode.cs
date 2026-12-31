@@ -97,4 +97,7 @@ public partial class BuildNode : ActiveAbilityNode<BuildRequest, BuildFocus>,
 
     /// <inheritdoc cref="Core.Build.IsSelectable"/>
     public bool IsSelectableItemDisabled(Id selectableItemId) => Build.IsSelectable((EntityId)selectableItemId) is false;
+
+    /// <inheritdoc cref="Core.Build.CanAfford"/>
+    public bool IsSelectableItemAffordable(Id selectableItemId) => Build.CanAfford((EntityId)selectableItemId);
 }

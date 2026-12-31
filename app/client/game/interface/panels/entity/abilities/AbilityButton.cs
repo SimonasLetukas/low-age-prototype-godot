@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Godot;
 
@@ -25,6 +26,7 @@ public partial class AbilityButton : BaseButton
     private Core.ActionEconomy? _actionEconomy;
 
     private TurnFlow<Core.Actor> _turnFlow = null!;
+    private Core.IResourceService _resources = null!;
 
     public override void _Ready()
     {
@@ -34,7 +36,10 @@ public partial class AbilityButton : BaseButton
 
         base.Hovering += OnButtonHovering;
         base.Clicked += OnButtonClicked;
-        _turnFlow = this.GetGameContext().TurnFlow;
+        var context = this.GetGameContext();
+        _resources = context.Resources;
+        _resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
+        _turnFlow = context.TurnFlow;
         _turnFlow.WhenPhaseStarted += OnWhenPhaseStarted;
         _turnFlow.PlanningPhaseEndRequested += OnPlanningPhaseEndRequested;
     }
@@ -48,6 +53,7 @@ public partial class AbilityButton : BaseButton
         
         base.Hovering -= OnButtonHovering;
         base.Clicked -= OnButtonClicked;
+        _resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
         _turnFlow.WhenPhaseStarted -= OnWhenPhaseStarted;
         _turnFlow.PlanningPhaseEndRequested -= OnPlanningPhaseEndRequested;
 
@@ -58,6 +64,15 @@ public partial class AbilityButton : BaseButton
 
     /// <summary>The unit may have moved too far to use it.</summary>
     private void OnActionEconomyUpdated() => DisableVisually(IsUnusable());
+
+    // An activation pays before it is queued, so what is affordable is known only once it is done
+    private void OnPlayerResourcesUpdated(Player player, IList<Payment> stockpile)
+        => Callable.From(UpdateAffordable).CallDeferred();
+
+    /// <summary>Red while the local player can't pay for their own actor's ability.</summary>
+    private void UpdateAffordable() => SetUnaffordable(
+        Ability.OwnerActor.Context.Game.LocalPlayer!.Owns(Ability.OwnerActor.Entity)
+        && Ability.Ability.IsAffordable is false);
 
     private bool IsUnusable() => Ability.Ability.MissingResearch().Count > 0
                                  || (Ability.TurnPhase.Equals(TurnPhase.Passive) is false
@@ -95,6 +110,7 @@ public partial class AbilityButton : BaseButton
         GetNode<TextureRect>("AllowedAfterMoving").Visible = Ability.Ability.IsAllowedAfterMoving is true;
         
         SetTint(Ability.OwnerActor.WorkingOn.Any(w => w.Ability.Equals(Ability.Ability)));
+        UpdateAffordable();
     }
 
     /// <summary>The player ended the planning phase: it looks unusable until the next one.</summary>

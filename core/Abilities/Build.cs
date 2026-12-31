@@ -55,6 +55,9 @@ public class Build : ActiveAbility<BuildRequest, BuildFocus>, IClassFromBlueprin
                && (item.GrayOutIfAlreadyExists is false || PlayerHasOne(entityId) is false);
     }
 
+    /// <summary>Whether the owner's player can pay what placing the selection item takes at once.</summary>
+    public bool CanAfford(EntityId entityId) => CanPay(Selection.First(x => x.Name.Equals(entityId)).Cost);
+
     /// <summary>Whether the owner's player has an entity of the blueprint (a candidate, placed or completed).</summary>
     public bool PlayerHasOne(EntityId entityId) => Services.Effects().Entities.All.Any(entity =>
         entity.Player.Equals(Owner.Player)

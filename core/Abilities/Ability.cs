@@ -59,6 +59,18 @@ public class Ability : IClassFromBlueprint<Data.Ability>
     /// </summary>
     public int? TurnsNeeded => NonConsumableCost.Any() ? TurnsToPay(Blueprint.Cost, []) : null;
 
+    /// <summary>
+    /// Whether its owner's player can pay what a use takes from the stockpile at once; an activated one has been paid.
+    /// </summary>
+    public bool IsAffordable => IsActivated || CanPay(CostOfUse);
+
+    /// <summary>The consumable cost its next use takes: the ability's own by default.</summary>
+    protected virtual IList<Payment> CostOfUse => ConsumableCost;
+
+    /// <summary>Whether the owner's player has the cost's consumable resources (the others are paid over time).</summary>
+    protected bool CanPay(IList<Payment> cost) => Services.Resources
+        .CanSubtractResources(Services.Resources.GetCurrentPlayerStockpile(Owner.Player), cost);
+
     protected int TurnsToPay(IList<Payment> cost, IList<Payment> paidSoFar) => Services.Resources
         .SimulateProductionLength(cost, Services.Resources.GetCurrentPlayerStockpile(Owner.Player), paidSoFar, 1f);
 

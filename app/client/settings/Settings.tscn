@@ -150,8 +150,9 @@ popup/item_3/id = 3
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "How large the menus and panels are.
-Double needs a window
-at least 2560 pixels wide."
+Double enlarges the window when
+it can. In a window under 2560 x 1200
+they are as large as fits."
 alignment = 1
 
 [node name="Title" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/InterfaceScale"]

@@ -9,4 +9,5 @@ public interface IAbilityHasSelection
     IList<Payment> GetSelectableItemCost(Id selectableItemId);
     string GetSelectableItemText(Id selectableItemId);
     bool IsSelectableItemDisabled(Id selectableItemId);
+    bool IsSelectableItemAffordable(Id selectableItemId);
 }

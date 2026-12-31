@@ -102,6 +102,20 @@ public class ResearchTests
         _research.GetResearchByPlayer(CoreTestData.Revelators).Should().Contain(Slits);
     }
 
+    [Fact]
+    public void CanAfford_ShouldNeedTheConsumableCost_UntilItIsStarted()
+    {
+        var sut = Create();
+        sut.CanAfford(Slits).Should().BeFalse("it costs 2 scraps");
+
+        _resources.RequestGain(CoreTestData.Revelators, [new Payment(ResourceId.Scraps, 2)]);
+        sut.CanAfford(Slits).Should().BeTrue();
+
+        _resources.RequestPayment(CoreTestData.Revelators, [new Payment(ResourceId.Scraps, 2)], false);
+        _research.KeepPaidSoFar(CoreTestData.Revelators, Slits, []);
+        sut.CanAfford(Slits).Should().BeTrue("started before, its cost is paid");
+    }
+
     private static ResearchRequest Request(bool useConsumableResources) => new()
     {
         ResearchId = Slits, UseConsumableResources = useConsumableResources

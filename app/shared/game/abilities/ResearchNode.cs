@@ -106,4 +106,7 @@ public partial class ResearchNode : ActiveAbilityNode<ResearchRequest, ResearchF
     /// <inheritdoc cref="Core.Research.IsSelectable"/>
     public bool IsSelectableItemDisabled(Id selectableItemId) 
         => Research.IsSelectable((ResearchId)selectableItemId) is false;
+
+    /// <inheritdoc cref="Core.Research.CanAfford"/>
+    public bool IsSelectableItemAffordable(Id selectableItemId) => Research.CanAfford((ResearchId)selectableItemId);
 }

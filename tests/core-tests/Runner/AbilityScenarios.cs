@@ -2140,9 +2140,11 @@ public class AbilityScenarios
         peerA.LocalPlayer.UseToggle(fury).IsValid.Should().BeFalse("silenced");
         Play.Turn(session);
 
-        var before = Play.Stockpile(peerA, A, Material);
+        foreach (var peer in session.Peers)
+            peer.Game.Resources.RequestPayment(A, [new Payment(Material, Play.Stockpile(peer, A, Material))], false);
+        fury.IsAffordable.Should().BeTrue("switching off costs nothing");
         peerA.LocalPlayer.UseToggle(fury).IsValid.Should().BeTrue("switching off: no cooldown, no cost");
-        Play.Stockpile(peerA, A, Material).Should().Be(before);
+        Play.Stockpile(peerA, A, Material).Should().Be(0);
         Play.EndPlanningPhase(session);
         foreach (var peer in session.Peers)
         {
@@ -2151,6 +2153,9 @@ public class AbilityScenarios
             Has(fighter, Furious).Should().BeFalse();
             Has(fighter, Bound).Should().BeTrue("ended as if its duration ran out: its final effect");
         }
+
+        Play.PlayActionPhase(session);
+        fury.IsAffordable.Should().BeFalse("switching on again costs material, and there is none");
     }
 
     [Fact]

@@ -25,6 +25,12 @@ public class Research : ActiveAbility<ResearchRequest, ResearchFocus>, IClassFro
                && IsResearchedElsewhere(researchId) is false;
     }
 
+    /// <summary>
+    /// Whether the owner's player can pay what choosing the research takes at once: nothing once it is started.
+    /// </summary>
+    public bool CanAfford(ResearchId researchId)
+        => PlayerHas(researchId) || IsStarted(researchId) || CanPay(GetCost(researchId));
+
     /// <summary>Whether the owner's player started it before: its consumable cost is paid, and it goes on.</summary>
     public bool IsStarted(ResearchId researchId)
         => Services.Research.GetPaidSoFar(Owner.Player, researchId) is not null;
