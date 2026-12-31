@@ -29,8 +29,8 @@ stronger than it says.
 | W7 | A Big Bad Bull can walk up and push, but a push is hardly better than a strike | allowed after any move now ([log](../balance/log/2026-12-30-bull-walks-up-and-pushes.md)): it also pushes 2 tiles: 3.8 pushes a fight instead of 2.5, strength +0.02 ±0.12; its gain over the best other thing is about 0 (B8) | 2 | In a playtest: does it feel right? If the push should be a reason to build it, 1 or 2 more damage against a wall |
 | W8 | The Shaman is the answer to shooters | its goo grows to 5×5 now ([log](../balance/log/2026-12-30-goo-grows-twice.md)): +0.17 ±0.14 over 40 pairs of fights, most of it beside other units (B8) | 2 | In a playtest: does it take a place away from Marksmen, or just a turn? |
 | W9 | Counters fade as armies grow | Quickdraw against Horrior: +0.20 with 2 against 1, −0.41 with 7 against 4 (B1) | 2 | Matters for the UEE's ball; Revelators shouldn't fight that way |
-| W10 | The Revelators expand faster | in the user's own games, yes: they take most of the map. Bots with a plan: no, W22 | 4 | W22 | The Revelators lead early, are even until turn 15, then the UEE runs away | bots with a plan at today's incomes: ahead +0.18 in turn 5, even in turns 10 to 15, then the UEE wins all 36 games around turn 32; one lead change a game (B12). In the designer's own game the same: Revelators ahead in turns 5 and 6, the UEE from turn 12 | 4 | Not the opening any more. From turn 15 the Revelators have Scraps left over (70 a turn), but turn them into 4 Bulls while the UEE trains 30 units: W23, W24. And they don't raid yet (plan, step 7) |
-| W23 | The Revelators can't spend what they gain | from turn 10 on 50 to 100 Scraps lie unused: weapons are short until turn 12 or so (a Bull takes 4, 6 Smiths could make 4 to 5 a turn at a rate of 15), then the storage of 4 is full before a Bull comes out (B12) | 4 | The designer's game: is it the same (37 unspent in turn 18, 7 Smiths, 1 Bull)? Then more storage from the start or cheaper weapons, one at a time |
+| W10 | The Revelators expand faster | in the user's own games, yes: they take most of the map. Bots with a plan: no, W22 | 4 | W22 | On a small map the Revelators lead early, are even until turn 15, then the UEE runs away; on Twister it is even until turn 30 | bots with a plan at today's incomes, TwisterSmall: ahead +0.18 in turn 5, even in turns 10 to 15, then the UEE wins all 36 games around turn 32; one lead change a game. On Twister it won 2 of 9, the rest undecided (B12). In the designer's own game the same: Revelators ahead in turns 5 and 6, the UEE from turn 12 | 4 | Not the opening any more. From turn 15 the Revelators have Scraps left over (70 a turn), but turn them into 4 Bulls while the UEE trains 30 units: W23, W24. And they don't raid yet (plan, step 7) |
+| W23 | The Revelators can't spend what they gain | on Twister they gain 71 Scraps a turn in turn 40 against 41, with an army of 162 against 587. On TwisterSmall 50 to 100 Scraps lie unused from turn 10 on: weapons are short until turn 12 or so (a Bull takes 4, 6 Smiths could make 4 to 5 a turn at a rate of 15), then the storage of 4 is full before a Bull comes out (B12) | 4 | The designer's game: is it the same (37 unspent in turn 18, 7 Smiths, 1 Bull)? Then more storage from the start or cheaper weapons, one at a time |
 | W24 | A Hut on the Scraps next to the Citadel closes its door to Bulls | on TwisterSmall the Slaves working there and a Bull or two at home leave no 3×3 free (B12). Blocking the Citadel is meant to be the UEE's way to win, not the Revelators' own doing | 4 | A playtest: does it happen to a person? Otherwise it is the bot's |
 | W12 | The Mummy can besiege | UEE structures are Mechanical and Armoured now ([log](../balance/log/2026-12-30-roaches-besiege-omen-and-mortar-dearer.md)): 7 bites for a Power Pole, 12 for a Battery Core, 3 bites a Roach (B5) | 1 | In a playtest: can the UEE answer several Mummies, or does the core fall too fast? |
 | W13 | The Omen doesn't pay in small skirmishes | costs 35 Scraps and 110 Celestium now, before 30 and 90 | 1 | Is it still built, and for the ball? |
@@ -83,7 +83,19 @@ nearest Scraps in turn 1, two Slaves on each; nobody walks to a site before it c
 | Bots' lead (+ Revelators) | +0.18 | +0.03 | +0.02 | | −0.13 | −0.23 | −0.34 |
 
 (The designer played with the old incomes and hardly any Manual Labour.) The UEE won all 36 games on TwisterSmall, on turn 32 on average, with one lead change a game.
-Twister hasn't been played anew: with scouting bots nine games there take more than five minutes.
+
+**On Twister it is another game** (9 games of 50 turns, one for each pair of plans): the UEE won 2, the other 7 were
+undecided, and it is even until turn 30. The Revelators take the map there, as in the designer's games.
+
+| Twister, turn | 10 | 20 | 25 | 30 | 40 | 50 |
+|---|---|---|---|---|---|---|
+| Revelators' Scraps a turn | 13 | 30 | 38 | 52 | 71 | 61 |
+| UEE's Scraps a turn | 14 | 30 | 34 | 37 | 41 | 40 |
+| Revelators' army | 24 | 65 | 109 | 161 | 162 | 146 |
+| UEE's army | 24 | 59 | 175 | 314 | 587 | 797 |
+| Lead (+ Revelators) | +0.03 | +0.05 | −0.02 | −0.04 | −0.12 | −0.17 |
+
+So with nearly twice the income in turn 40 they still have a quarter of the army (W23).
 
 **How far to believe it:** the opening is a person's now. The UEE's bot still gains only 60% of what the designer does from
 turn 12 on, so a person's UEE is stronger yet. The Revelators' doesn't raid, uses hardly any abilities, and waits at home
