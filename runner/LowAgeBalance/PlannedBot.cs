@@ -21,10 +21,10 @@ public sealed class PlannedBot : IAiDecisions
     public event Action<AiCommand> Issuing = delegate { };
     public event Action<AiCommand, ValidationResult> Issued = delegate { };
 
-    public PlannedBot(Peer me, Plan plan, IReadOnlyDictionary<string, int> prices,
+    public PlannedBot(Peer me, Plan plan, ScrapsWorth worth,
         IReadOnlyDictionary<(string Unit, string Foe), double> values, Random random)
     {
-        _knowledge = new Knowledge(me, prices);
+        _knowledge = new Knowledge(me, worth);
         _economy = new Economy(plan, _knowledge, Give, values);
         _army = new Army(plan, _knowledge, _economy, Give, random);
     }

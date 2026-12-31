@@ -38,7 +38,7 @@ stronger than it says.
 | W19 | No Revelator clearly beats a Surfer | same table: at best even (Parasite, Quickdraw, Slave) | 2 | Fine if a Surfer has to be ignored and its Horrior kited; otherwise the Quickdraw is the one meant to |
 | W20 | Infiltration pays on a Bastion, not on a Watchtower | Leader and 2 Camous against a Ballista: on a Bastion −0.51 without, +0.86 with; on a Watchtower +0.82 and +0.78 (B9). The tower has one tile, the Ballista's; Silent Assassin tears it down (95 Health) but not a Bastion (550) | 2 | As meant |
 | W21 | A Ballista alone doesn't hold a fortification | with a Gate beside it, 53 to 68 Scraps, it loses to every attacker of about 53 but Bulls (B9) | 2 | What does it take: a Horrior on the Gate, two Ballistas on a Bastion? |
-| W22 | The Revelators' economy falls behind from turn 10, and never recovers | bots with a plan: the UEE won 34 of 36 games on TwisterSmall and the other two were undecided; no game swung. At turn 20 it gains 31 Scraps a turn against 22 and has four times the army (B11). Played alone and perfectly it still has twice the army (B1) | 4 | First a Revelator bot that raids and grows better (plan, step 7): it reaches half of what is possible. Then what makes the difference: a Collector gives 7 by itself once powered (4 without), a Hut 5 and 8 only with a Slave on it (since [2026-12-31](../balance/log/2026-12-31-revelators-start-stronger.md), as is a start with 6 Slaves; the numbers here are from before); every Revelator needs half a Shack (7.5 Scraps) and weapons; Slaves have to walk to every site |
+| W22 | The Revelators' economy falls behind from turn 10 to 15, and never recovers | bots with a plan, before the start with 6 Slaves ([2026-12-31](../balance/log/2026-12-31-revelators-start-stronger.md)): the UEE won 34 of 36 games on TwisterSmall and the other two were undecided; no game swung. At turn 20 it gained 27 Scraps a turn against 21 and had nearly three times the army (B11). Played alone and perfectly it had twice the army (B1) | 4 | First a Revelator bot that raids and grows better (plan, step 7): it reached a quarter of what is possible. Then what makes the difference: a Collector gives 7 by itself once powered (4 without), a Hut 5 and 8 only with a Slave on it; every Revelator needs half a Shack (7.5 Scraps) and weapons; Slaves have to walk to every site |
 
 To watch: whether the Citadel is too easy to block. If so, the Leader may bring units out where he stands (the user's
 second choice for the Revelators' dilemma).
@@ -66,23 +66,22 @@ Answered or dropped:
 ### B11. Whole games by bots with a plan (2026-12-31, v0.6.8, data a0adb7b32cb0)
 
 The real start, research played, three plans a side (attack, grow, turtle), every one against every other. **The UEE won
-34 of 36 games on TwisterSmall**, on turn 34 on average, whichever the plans; two were undecided after 40 turns.
-On Twister (18 games of 50 turns) it won 7 and 11 were undecided; there it takes longer to arrive, but the picture is the
-same: at turn 20 an army of 90 against 41 and 37 Scraps a turn against 21, at turn 40 710 against 164. No lead changed
-hands on either map.
+34 of 36 games on TwisterSmall**, on turn 33 on average, whichever the plans; two were undecided after 40 turns.
+On Twister (18 games of 50 turns) it won 13 and 5 were undecided. There both are even until turn 15; then an army of 69
+against 44 and 34 Scraps a turn against 19 at turn 20, 676 against 147 at turn 40. No lead changed hands on either map.
 
 | TwisterSmall, turn | 5 | 10 | 15 | 20 | 25 | 30 |
 |---|---|---|---|---|---|---|
-| Revelators' army, the Leader (18) included | 18 | 18 | 23 | 35 | 50 | 34 |
-| UEE's army | 24 | 24 | 40 | 139 | 273 | 392 |
-| Revelators' Scraps a turn | 3 | 13 | 16 | 22 | 25 | 21 |
-| UEE's Scraps a turn | 3 | 20 | 30 | 31 | 33 | 39 |
-| Lead (+ Revelators) | −0.08 | −0.09 | −0.22 | −0.26 | −0.28 | −0.41 |
+| Revelators' army, the Leader (24) included | 24 | 24 | 29 | 42 | 48 | 32 |
+| UEE's army | 24 | 24 | 24 | 115 | 203 | 314 |
+| Revelators' Scraps a turn | 3 | 13 | 16 | 21 | 24 | 21 |
+| UEE's Scraps a turn | 3 | 19 | 24 | 27 | 29 | 34 |
+| Lead (+ Revelators) | 0.00 | −0.03 | −0.07 | −0.20 | −0.24 | −0.35 |
 
-**How far to believe it:** the UEE's bot has at turn 20 what the economy search finds possible (134 to 176, B1), the
-Revelators' half of it (77 without the Leader). They don't raid, hardly use abilities and fight head-on. So it shows
-that the UEE wins if left to grow, not that Revelators can't stop it. But they have to: what is possible is 77 against
-176 at turn 20 and 154 against 350 at turn 26.
+**How far to believe it:** at turn 20 the UEE's bot has two thirds of what the economy search finds possible (115 of 176,
+B1), the Revelators' a quarter (18 of 77, without the Leader), and it trains 22 Slaves a game, most of them to die. They
+don't raid, hardly use abilities and fight head-on. So it shows that the UEE wins if left to grow, not that Revelators
+can't stop it. But they have to: what is possible is 77 against 176 at turn 20 and 154 against 350 at turn 26.
 
 ### B10. Shooting after a move, and sight (2026-12-31, v0.6.8, data ba4b53409728 and 2992335c6aef)
 

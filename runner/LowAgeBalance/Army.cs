@@ -26,7 +26,7 @@ public sealed class Army(Plan plan, Knowledge knowledge, Economy economy, GiveCo
 
     private LocalPlayer Player => knowledge.Player;
 
-    private List<Actor> Fighters => knowledge.OwnCompleted.Where(actor => Knowledge.IsFighter(actor) && IsKeptHome(actor) is false).ToList();
+    private List<Actor> Fighters => knowledge.OwnCompleted.Where(actor => knowledge.IsFighter(actor) && IsKeptHome(actor) is false).ToList();
 
     private bool IsKeptHome(Actor actor) => plan.KeepsHome.Contains(actor.Blueprint.Id.ToString());
 
@@ -54,17 +54,17 @@ public sealed class Army(Plan plan, Knowledge knowledge, Economy economy, GiveCo
             yield break;
         }
 
-        var needed = Knowledge.IsWorker(unit) || _scouts.Contains(unit.InstanceId) ? float.PositiveInfinity
+        var needed = knowledge.IsWorker(unit) || _scouts.Contains(unit.InstanceId) ? float.PositiveInfinity
             : IsKeptHome(unit) ? theirs * Overwhelming : theirs * 0.7f;
         if (theirs > 0 && ours < needed)
         {
             // Out of reach, or fighting on where there is no way out
-            foreach (var step in Fight(unit, Knowledge.IsWorker(unit) ? null : Manner.Evasive, orFlee: true))
+            foreach (var step in Fight(unit, knowledge.IsWorker(unit) ? null : Manner.Evasive, orFlee: true))
                 yield return step;
             yield break;
         }
 
-        if (Knowledge.IsWorker(unit))
+        if (knowledge.IsWorker(unit))
         {
             if (economy.WayOf(unit) is { } site)
                 foreach (var step in Go(unit, new Area(site, Vector2Int.One)))

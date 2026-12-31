@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using System.Text;
 using Newtonsoft.Json;
@@ -15,6 +14,7 @@ public sealed class LogTool(string root, string page, string version)
     private const int Commits = 30;
 
     private readonly BalanceLog _log = new(Path.Combine(root, "docs", "balance", "log"));
+    private readonly ContentHistory _content = new(root);
 
     private sealed record Written(string Title, string Why, string Change);
 
@@ -55,7 +55,7 @@ public sealed class LogTool(string root, string page, string version)
                 // Another page open in the browser can send things here, too, but not pretend to be this one
                 case ("POST", "/save") when request.Headers["Origin"] == address.TrimEnd('/'):
                     var written = JsonConvert.DeserializeObject<Written>(new StreamReader(request.InputStream, Encoding.UTF8).ReadToEnd())!;
-                    body = _log.Add(DateTime.Today, version, Data.Blueprint.ComputeHash(Content()), written.Title, written.Why, written.Change);
+                    body = _log.Add(DateTime.Today, version, Data.Blueprint.ComputeHash(_content.Current), written.Title, written.Why, written.Change);
                     break;
                 default:
                     status = 404;
@@ -88,28 +88,9 @@ public sealed class LogTool(string root, string page, string version)
     /// </summary>
     private IReadOnlyList<string> ChangesSinceLogged()
     {
-        Run("dotnet", "run", "--project", Path.Combine(root, "data", "generator", "LowAgeDataGenerator.csproj"));
+        _content.Regenerate();
         var logged = _log.Logged;
-        var last = Run("git", "log", $"-{Commits}", "--format=%h", "--", "data/data.json")
-            .Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(ContentAt)
-            .FirstOrDefault(content => logged.Contains(Data.Blueprint.ComputeHash(content)));
-        return ContentChanges.Between(last ?? ContentAt("HEAD"), Content());
-    }
-
-    private string Content() => File.ReadAllText(Path.Combine(root, "data", "data.json"));
-
-    private string ContentAt(string commit) => Run("git", "show", $"{commit}:data/data.json");
-
-    private string Run(string program, params string[] arguments)
-    {
-        using var process = Process.Start(new ProcessStartInfo(program, arguments)
-        {
-            WorkingDirectory = root, RedirectStandardOutput = true, RedirectStandardError = true,
-            StandardOutputEncoding = new UTF8Encoding(false)
-        })!;
-        var error = process.StandardError.ReadToEndAsync();
-        var output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit();
-        return process.ExitCode == 0 ? output : throw new InvalidOperationException($"{program} {arguments[0]}: {error.Result}{output}");
+        var last = _content.Committed.Take(Commits).FirstOrDefault(content => logged.Contains(Data.Blueprint.ComputeHash(content)));
+        return ContentChanges.Between(last ?? _content.At("HEAD"), _content.Current);
     }
 }

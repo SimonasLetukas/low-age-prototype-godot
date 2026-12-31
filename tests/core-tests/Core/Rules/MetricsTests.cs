@@ -6,16 +6,22 @@ namespace LowAgeTests.Core.Rules;
 using Game = LowAgeCore.Game;
 
 /// <summary>
-/// The game's statistics: a row per turn for this peer's player only, published when the next planning phase starts.
+/// The game's statistics: a row per player and turn and what happened, published when the next planning phase starts or
+/// the game is over.
 /// </summary>
 public class MetricsTests : GameTestBed
 {
     private readonly List<MetricsRow> _published = [];
+    private readonly List<MetricsHappening> _happened = [];
 
-    public MetricsTests() => Sut.Metrics.Published += _published.Add;
+    public MetricsTests()
+    {
+        Sut.Metrics.Published += _published.Add;
+        Sut.Metrics.HappeningsPublished += _happened.AddRange;
+    }
 
     [Fact]
-    public void ATurnsRow_ShouldHoldThisPlayersStatistics_AndBePublishedAtTheNextPlanningPhase()
+    public void ATurnsRow_ShouldHoldEachPlayersStatistics_AndBePublishedAtTheNextPlanningPhase()
     {
         Sut.Apply(new ActionPhaseStartedEvent { Turn = 0 }, Host); // turn 0 ends right away: planning phase 1
         var own = PlacedUnit(CoreTestData.Uee, meleeAttack: 3);
@@ -29,12 +35,45 @@ public class MetricsTests : GameTestBed
 
         Sut.Apply(new ActionPhaseStartedEvent { Turn = 1 }, Host); // nobody can act: planning phase 2
 
-        var row = _published.Should().ContainSingle().Subject;
-        row.PlayerStableId.Should().Be(CoreTestData.Uee.StableId);
-        row.Turn.Should().Be(1);
+        _published.Should().HaveCount(2, "one for each player").And.OnlyContain(row => row.Turn == 1);
+        var row = _published.Single(each => each.PlayerStableId == CoreTestData.Uee.StableId);
         row.FinalMeleeDamageDone.Should().Be(3);
         row.MeleeDamageReceived.Should().Be(2);
         row.NumberOfUnits.Should().Be(0, "counted at the turn's start, before the units were placed");
+        var other = _published.Single(each => each.PlayerStableId == CoreTestData.Revelators.StableId);
+        (other.FinalMeleeDamageDone, other.MeleeDamageReceived).Should().Be((2, 3));
+    }
+
+    [Fact]
+    public void WhoHurtWhom_ShouldBeOneHappeningATurn_WithAllItsDamage()
+    {
+        Sut.Apply(new ActionPhaseStartedEvent { Turn = 0 }, Host);
+        var own = PlacedUnit(CoreTestData.Uee, meleeAttack: 3);
+        var enemy = PlacedUnit(CoreTestData.Revelators, meleeAttack: 2, at: new Vector2Int(1, 0));
+
+        for (var i = 0; i < 2; i++)
+            Sut.Apply(new EntityAttackedEvent { SourceId = own.InstanceId, TargetId = enemy.InstanceId, AttackType = AttackType.Melee }, Host);
+        Sut.Apply(new ActionPhaseStartedEvent { Turn = 1 }, Host);
+
+        var hit = _happened.Should().ContainSingle(each => each.Kind == MetricsHappeningKind.Hit).Subject;
+        (hit.PlayerStableId, hit.Turn, hit.InstanceId, hit.OtherInstanceId, hit.Amount, hit.IsAgainstEnemy).Should()
+            .Be((CoreTestData.Uee.StableId, 1, own.InstanceId, enemy.InstanceId, 6, true));
+        (hit.X, hit.Y).Should().Be((1, 0));
+    }
+
+    [Fact]
+    public void ALostGame_ShouldPublishItsLastTurn_TheDefeatedPlayersEntitiesBeingNoLossesOfTheirOwn()
+    {
+        Sut.Apply(new ActionPhaseStartedEvent { Turn = 0 }, Host);
+        PlacedUnit(CoreTestData.Uee, meleeAttack: 3);
+        PlacedUnit(CoreTestData.Revelators, meleeAttack: 2, at: new Vector2Int(1, 0));
+
+        Sut.Apply(new GameLostEvent { PlayerStableId = CoreTestData.Revelators.StableId }, Host);
+
+        _published.Select(row => (row.PlayerStableId, row.Turn)).Should().BeEquivalentTo([(0, 1), (1, 1)]);
+        _happened.Should().ContainSingle(each => each.Kind == MetricsHappeningKind.Defeated)
+            .Which.PlayerStableId.Should().Be(CoreTestData.Revelators.StableId);
+        _happened.Should().NotContain(each => each.Kind == MetricsHappeningKind.Lost);
     }
 
     [Fact]

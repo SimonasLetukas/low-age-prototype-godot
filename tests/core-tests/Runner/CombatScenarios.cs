@@ -468,8 +468,7 @@ public class CombatScenarios
     {
         var session = Scenario([Fighter]).WithMap("01").Start();
         var rows = new List<LowAgeCore.MetricsRow>();
-        foreach (var peer in session.Peers)
-            peer.Game.Metrics.Published += rows.Add;
+        session.Peers[1].Game.Metrics.Published += rows.Add;
         var peerA = session.Peer(A);
         var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
         Play.UntilInAction(session, fighter);
@@ -496,8 +495,7 @@ public class CombatScenarios
             00.11
             """).Start();
         var rows = new List<LowAgeCore.MetricsRow>();
-        foreach (var peer in session.Peers)
-            peer.Game.Metrics.Published += rows.Add;
+        session.Peers[1].Game.Metrics.Published += rows.Add;
         var peerA = session.Peer(A);
         var peerB = session.Peer(B);
         peerB.LocalPlayer.UseInstant((Instant)Play.Own(peerB, Brute).GetAbility(Brace)!).IsValid.Should().BeTrue();

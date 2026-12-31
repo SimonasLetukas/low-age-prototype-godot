@@ -74,7 +74,7 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
     private bool IsMet((string Id, int Count) step)
     {
         if (step.Id == Army)
-            return knowledge.Own.Where(Knowledge.IsFighter).Sum(unit => knowledge.PriceOf(unit.Blueprint.Id) ?? 0) >= step.Count;
+            return knowledge.Own.Where(knowledge.IsFighter).Sum(unit => knowledge.PriceOf(unit.Blueprint.Id) ?? 0) >= step.Count;
         if (AbilityOf(step.Id) is { } ability)
             return ability.Owner.WorkingOn.Any(work => work.Ability.Equals(ability));
         if (step.Id.StartsWith("ability"))
@@ -125,7 +125,7 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
     private Result Train(out bool isGiven)
     {
         isGiven = false;
-        var foes = knowledge.Foes.Where(foe => Knowledge.IsFighter(foe.Actor)).Select(foe => NameOf(foe.Actor.Blueprint.Id)).ToList();
+        var foes = knowledge.Foes.Where(foe => knowledge.IsFighter(foe.Actor)).Select(foe => NameOf(foe.Actor.Blueprint.Id)).ToList();
         // Without anything known about the enemy, the plan's order decides
         var ranked = plan.Army.Select((id, i) => (Id: id, Score: foes.Count == 0
                 ? -i * GoodEnough / 2
@@ -253,7 +253,7 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
     /// </summary>
     private IEnumerable<AiStep> Help()
     {
-        foreach (var worker in knowledge.OwnCompleted.Where(actor => Knowledge.IsWorker(actor) && IsFree(actor)))
+        foreach (var worker in knowledge.OwnCompleted.Where(actor => knowledge.IsWorker(actor) && IsFree(actor)))
             if (HelpsToBuild(worker) || HelpsOtherwise(worker))
                 yield return AiStep.Wait;
     }
@@ -320,7 +320,10 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
             return known;
         var blueprint = Game.Content.Entities.Units.Cast<Data.Entity>().Concat(Game.Content.Entities.Structures)
             .Single(each => each.Id.Equals(item));
-        return _probes[item] = Game.CreateEntity(blueprint, Player.Player, Game.NewEntityId(), []);
+        var probe = _probes[item] = Game.CreateEntity(blueprint, Player.Player, Game.NewEntityId(), []);
+        // It isn't there for anybody, and mustn't see anything either
+        Game.Entities.Remove(probe);
+        return probe;
     }
 
     private bool CanStand(Data.EntityId item, Vector2Int at) => CanStand(Probe(item), at);
@@ -398,7 +401,7 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
                && Trainers.Overlaps(around) is false;
     }
 
-    private bool IsGuarded(Vector2Int at) => knowledge.Foes.Any(foe => Knowledge.IsFighter(foe.Actor)
+    private bool IsGuarded(Vector2Int at) => knowledge.Foes.Any(foe => knowledge.IsFighter(foe.Actor)
         && Side.Gap(foe.At, new Area(at, Vector2Int.One)) <= Side.ReachOf(foe.Actor) + 1);
 
     /// <summary>Everywhere the thing would touch the ability's area.</summary>

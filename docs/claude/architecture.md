@@ -33,7 +33,7 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `InterfaceScaler` | Clients only: draws the whole interface at the size chosen in the settings (`Config.InterfaceScale`), by the window's content scale: the game's own window grows to make room for it, one it can't resize (maximized, inside the editor) gets the largest quarter step that fits (2x: 2560x1200), which the settings and the log tell; the `Camera` and the patches' outlines undo it for the map |
 | `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) and the local presentation events (validation messages, tile focus, targeting, z-index, flatten, overlay) |
 | `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction; `IsAi`: an AI seat, whose Id no peer has, see `AiSeats`) |
-| `GameMetrics` | Writes the rows the core `Metrics` publishes (the local player's stats per turn) as CSV; `ClientGame` calls `TrackGame`/`StopTracking` with its context. A file is kept to one client from reading to writing (several on one machine write to the same one); one that can't be read is set aside |
+| `GameMetrics` | Writes what the core `Metrics` publishes to `user://metrics` (`MetricsFiles`); `ClientGame` calls `TrackGame`/`StopTracking` with its game. A file that can't be read is set aside, so its game goes on in a new one |
 
 `GameContext` (CLAUDE.md, rule 5; `IMapQueries` is `ClientMap`, `IEntityQueries` `Entities`) is created with the core
 `Game` by `GameNode` in `_EnterTree` (before children are readied; client-only services throw on the server) and passed
@@ -92,6 +92,13 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
   client's map, pathfinding and entities initialize over several frames). Tools replaying saves switch off
   `ClientGame.SavingEnabled`. Nothing is animated meanwhile: what moved stands where it went once the save has loaded
   (`EntityNode.FinishMove`). The `LoadingScreen` covers a new or loaded game until every player can play.
+- **Metrics** (`core/Game/Rules/Metrics.cs`) are the one record of what happens in games (decided): a row per player and
+  turn and a list of happenings (placed, upgraded, researched, lost, hits, defeat). Every peer records both players, the
+  same (`MetricsOnEveryPeerTests`), so one client's files tell the whole game, against people and against the AI.
+  `MetricsFiles` writes and reads them (a file is kept to one client from reading to writing, as several on one
+  machine write to the same one) for the client, the headless runner and the dashboard alike; a replayed save
+  leaves the same ones. Something new to know about games becomes a column (at the end) or a happening here, never a
+  second recorder.
 - Event classes live in `core/Events` (`/add-game-event`). `GameEventSerializer` writes them with an **allowlist**
   (`GameEventTypeBinder`: only `IGameEvent` and `IAbilityFocus` types plus `AllowedFrameworkTypes`, since events come
   from other peers and arbitrary type names would let a peer instantiate any .NET type) and **stable names** (the type

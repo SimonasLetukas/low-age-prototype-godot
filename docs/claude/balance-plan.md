@@ -1,6 +1,6 @@
 # Plan: the tools for balancing
 
-Status: **steps 1 to 3, 5 and 6 done**, 4 and 7 under way; the user's notes of 2026-12-30 are in ("Decisions").
+Status: **steps 1 to 3, 5, 6 and 9 done**, 4 and 7 under way; the user's notes of 2026-12-30 are in ("Decisions").
 
 ## Goal
 
@@ -19,7 +19,7 @@ the [watch list](balance-watch-list.md).
 | A headless runner playing the real rules | Nothing compares strength; the random bot is the only player |
 | Bot games that find bugs | They have no plan: no expansion, no production, workers walking into the enemy. They can't say anything about balance |
 | A runner that plays unattended, and copies a running game to try something out | |
-| Metrics: a row per turn, of the local player, on their disk | Who won and why, anything per unit, the other player |
+| Metrics of every game, both players, on their disk | Collected in one place |
 | A save is a whole game | It stays on the players' computers; the server gets every event and drops them when the game ends |
 
 ## Decisions (the user, 2026-12-30)
@@ -92,30 +92,30 @@ the [watch list](balance-watch-list.md).
    why; what changed in the content it finds itself ([the log](../balance/README.md)).
 7. **Bots with a plan.** *Under way.* Done: growing, attacking and turtling for both factions as files
    (`runner/LowAgeBalance/plans`), whole games from the real start with research played, on Twister and TwisterSmall, plan
-   against plan as a table (balance.md, "Whole games"; first results: watch list, B11). Left: Revelators who raid from
-   several sides and grow as fast as the economy allows (they reach half of it), abilities by quick scores fitted to the
+   against plan as a table (balance.md, "Whole games"; first results: watch list, B11). Next: the user records games of
+   each strategy, and the bots are built on them. Left: Revelators who raid from several sides and grow as fast as the
+   economy allows (they reach a quarter of it, and send Slaves to their deaths), abilities by quick scores fitted to the
    arena's tries, the UEE's later units, research and Power Poles. Until then the table says who grows faster, not who
    should win.
 8. **Numbers to trust.** balance.md, "Numbers to trust", unit by unit: first in fights once the arena stands, then with
    time and everything else once whole games are played by bots with a plan. The new costs go through the log. After it,
    leads are drawn in Scraps.
-9. **Game reports with the swing chart.** One report per save, by replaying it: the lead over the turns with its lanes
-   and marks, swings and when it was decided, who won and why, per unit built, lost, damage and strikes per action,
-   unspent Scraps, turns without a decision, losses to unseen enemies. The same for people and bots; `Metrics` grows
-   into it instead of a second system.
+9. **Metrics and the dashboard.** *Done* (the user, 2026-12-31: grow the game's metrics and build a dashboard on them,
+   nothing beside them). The metrics record both players on every client, and what happened; the dashboard over them has
+   the swing chart, fights, purchases and units of each game, and all games together, people's and bots'. A plan can be
+   read out of a game. Left: turns without a decision.
 10. **Resigning.** The game has no way to give up, and that is how most games are expected to end. A command with a
    confirmation; the report says who resigned and what the lead was.
-11. **Every game kept.** The server writes each game as a save to the storage bucket when it ends or breaks off, with
-    the map, options, setup, result and real times, and `data.json` once per hash. Games on a local server land in a
-    folder to send. Players are told.
+11. **Every game kept.** When a game ends or breaks off, its save and its metrics go to the server and into the storage
+    bucket, with `data.json` once per hash, and the dashboard reads them from there (the user). Any client has all of it,
+    so one is enough to send it. Games on a local server land in a folder to send. Players are told.
 
 **Playtest A** starts here. The questionnaire is a form with the game's id; the report fills its last column.
 
 ### While people play
 
-12. **The dashboard.** One static page made from the report rows: swings and win rates with their ranges by faction,
-    map, version, setup, people or bots; game length; seats; what is never built; the watch list's numbers over
-    versions.
+12. **The dashboard over many games.** What step 9's lacks once there are many: seats, ranges by map and setup, the watch
+    list's numbers over versions.
 13. **Maps.** The map measures as a check on every map, and the arena on a map's own ground.
 14. **The lead by playing on.** A saved game played on from any turn many times by bots, to check the cheap lead and to
     look closely at people's games.

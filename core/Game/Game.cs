@@ -237,7 +237,7 @@ public class Game : IGameSession
         Defeat = new Defeat(world);
         Areas = new Areas(world);
         ResearchProgress = new ResearchProgress(world);
-        Metrics = new Metrics(world); // last: it only observes, after the rules
+        Metrics = new Metrics(world, Defeat.IsDefeated, Vision.IsVisibleTo); // last: it only observes, after the rules
         LocalPlayer = perspective is null ? null : new LocalPlayer(perspective, world, Placement,
             Movement, Combat, Defeat, Vision);
 
@@ -405,6 +405,7 @@ public class Game : IGameSession
 
             case GameLostEvent gameLost:
                 Defeat.Apply(gameLost);
+                Metrics.OnGameLost(_world.PlayerOf(gameLost.PlayerStableId), Defeat.IsGameOver);
                 host.OnGameLost(gameLost);
                 return true;
 

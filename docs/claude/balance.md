@@ -171,12 +171,30 @@ dotnet run -c Release --project runner/LowAgeBalance -- game <map> <plan> <plan>
 - **A plan is a file** in `runner/LowAgeBalance/plans`: what to buy in which order, what to fight with, when to attack
   (`Plan.cs`). Only it names units and structures. Who makes them, what they take and where they can stand the bot finds
   in the content, so a changed cost, a new structure or another map needs no code.
-- **The report** has the table, swings, growth of both sides by turn and the units they had. 36 games take about a minute
-  on TwisterSmall.
+- **The report** has the table, swings, growth of both sides by turn and the units they had; the games' metrics and a
+  dashboard over them are next to it. 36 games take about a minute on TwisterSmall.
 - **Its limits**: it knows only what it saw, but in a fight also who stands near in the fog; it uses hardly any abilities;
   it doesn't raid from several sides. So a side that lives by those is stronger than it says.
 - **Before believing it**, compare its growth with what is possible (the power curve): a gap there is the bot's, not the
   faction's.
+
+### The dashboard (levels 4 and 5)
+
+```powershell
+dotnet run -c Release --project runner/LowAgeBalance -- dashboard [--of <folder>]          # all games there are metrics of
+dotnet run -c Release --project runner/LowAgeBalance -- metrics <save>... [--of <folder>]  # an old save's metrics, by replaying it
+dotnet run -c Release --project runner/LowAgeBalance -- plan <game's id> [--of <folder>]   # each side's plan, read out of a game
+```
+
+A page over the games' metrics (architecture.md, "Metrics"), by default those played on this computer: win rates with
+their ranges, length, swings, what is never built, filters by who played, map, version and content; each game opens with
+its lead turn by turn, both sides' army, income, unspent Scraps, sight and damage, its fights, units and purchases.
+
+- It reads metrics only and works on people's and bots' games alike. Games from before both players were recorded are left
+  out, until their save is replayed (`metrics`).
+- A save is replayed right only with the version and content it was played with; the content is looked up in the git
+  history by its hash, otherwise it says so.
+- What somebody thought isn't in a game: ask, turn by turn, next to the page. A plan read from one is a start to work on.
 
 ### Swings (level 4)
 
@@ -184,8 +202,8 @@ The goal is a lead that changes hands as often as possible, so it is drawn for e
 above 0 while the Revelators lead and below while the UEE does, with lanes under it for what it comes from (army,
 income, resource spots, danger to the Leader and the core) and marks for what turned it.
 
-- **Lead**, for every game: the mean of the lanes' differences, each `(R - U) / (R + U)`. Cheap, and only as good as its
-  lanes.
+- **Lead**, for every game: the mean of the lanes' differences, each `(R - U) / (R + U)`; today army, Scraps and Celestium
+  gained (`GameRecord.LeadAt`). Cheap, and only as good as its lanes.
 - **Lead by playing on**, for games worth a closer look: a save is a whole game, so bots play it on from a turn many
   times, and the share each side wins is the lead. It needs no formula, works on people's games and tells whether the
   cheap lead is right.

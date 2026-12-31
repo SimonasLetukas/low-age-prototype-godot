@@ -44,37 +44,26 @@ public class WholeGamesTests
     [Fact]
     public void A_game_between_plans_grows_both_sides_and_plays_the_same_again()
     {
-        PlayedGame Play() => Commands.GamesOn("TwisterSmall").Play(Commands.Plans["revelators-attack"], Commands.Plans["uee-grow"], 1, 22);
+        var folder = Directory.CreateTempSubdirectory("lowage-games");
+        PlayedGame Play() => Commands.GamesOn("TwisterSmall").Play(Commands.Plans["revelators-attack"], Commands.Plans["uee-grow"], 1, 22,
+            new LowAgeCore.MetricsFiles(folder.FullName));
+        static IEnumerable<object> Told(PlayedGame game) => Enumerable.Range(1, game.Record.LastTurn).SelectMany(turn => new[] { 0, 1 }
+            .Select(side => game.Record.At(side, turn)).Select(row => (object)(row.ArmyScraps, row.ResourcesScrapsGained, row.ResourcesScrapsUnspent, row.NumberOfUnits)));
 
         var played = Play();
 
-        Assert.Equal(22, played.Turns.Count);
-        var (first, second) = played.Turns[^1];
-        foreach (var side in new[] { first, second })
+        Assert.Equal(22, played.Record.LastTurn);
+        foreach (var side in new[] { 0, 1 })
         {
-            Assert.True(side.Structures.Values.Sum() >= 4, "it built");
-            Assert.True(side.Income["scraps"] >= 10, "it gains more than at the start (3)");
+            Assert.True(played.Record.At(side, 22).NumberOfStructures >= 4, "it built");
+            Assert.True(played.Record.At(side, 22).ResourcesScrapsGained >= 10, "it gains more than at the start (3)");
         }
 
-        Assert.True(first.Army > played.Turns[0].First.Army, "somebody was trained");
+        Assert.True(played.Record.At(0, 22).ArmyScraps > played.Record.At(0, 1).ArmyScraps, "somebody was trained");
         var again = Play();
-        Assert.Equal(played.Turns.Select(turn => (turn.First.Army, turn.Second.Army, turn.First.Scraps, turn.Second.Scraps)),
-            again.Turns.Select(turn => (turn.First.Army, turn.Second.Army, turn.First.Scraps, turn.Second.Scraps)));
+        Assert.Equal(Told(played), Told(again));
         Assert.Equal(played.Commands, again.Commands);
-    }
-
-    [Fact]
-    public void The_lead_is_who_has_more_and_a_swing_is_when_it_goes_over_clearly()
-    {
-        static Standings Side(float army, int scraps) => new(army, new Dictionary<string, int> { ["scraps"] = scraps }, new Dictionary<string, int>(),
-            new Dictionary<string, int>(), 0);
-        var plan = Commands.Plans["uee-grow"];
-        var game = new PlayedGame(plan, plan, 1, null, 5,
-            [(Side(30, 10), Side(10, 10)), (Side(21, 10), Side(20, 10)), (Side(10, 5), Side(30, 15)), (Side(20, 10), Side(20, 10)), (Side(40, 10), Side(10, 10))], 0, "");
-
-        Assert.Equal(0.25, game.LeadAt(1), 3);
-        Assert.Equal(-0.5, game.LeadAt(3), 3);
-        Assert.Equal([3, 5], game.Swings);
+        folder.Delete(true);
     }
 
     [Fact]
@@ -104,7 +93,7 @@ public class WholeGamesTests
         var session = new ScenarioBuilder(RealContent.Blueprint).WithPlayers(CoreTestData.Revelators,
             CoreTestData.Uee).WithMap(Commands.MapOf("TwisterSmall")).Start();
         var peer = session.Peers[0];
-        var knowledge = new Knowledge(peer, new Dictionary<string, int> { ["marksman"] = 10 });
+        var knowledge = new Knowledge(peer, new LowAgeCore.ScrapsWorth(RealContent.Blueprint));
 
         knowledge.Look();
 
