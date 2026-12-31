@@ -193,6 +193,48 @@ public class AiSeatScenarios
         human.Game.Turns.CurrentPhase.Should().Be(TurnPhase.Planning, "the action phase went on to its end");
     }
 
+    [Fact]
+    public void K7_AnAiSeatThatEndedItsPlanning_ShouldGiveNoMoreOrders_WhileTheHumanStillPlans()
+    {
+        PlanningOn? decisions = null;
+        var session = new ScenarioBuilder(GameplayTestBlueprint.Content())
+            .WithPlayers(Human, Ai)
+            .WithOptions(new GameOptions(UseLineOfSight: false))
+            .WithAiSeatsHostedBy(Human, (_, game) => decisions = new PlanningOn(game))
+            .Start();
+
+        for (var round = 0; round < 5; round++)
+            session.RunWithAiSeats();
+
+        session.Peer(Human).Game.Turns.CurrentPhase.Should().Be(TurnPhase.Planning, "the human still plans");
+        decisions!.StepsAfterTheEnd.Should().Be(0, "the rest of a decision is dropped once its phase was ended");
+        session.AiSeats!.Seats.Single().Controller.IsDeciding.Should().BeFalse();
+    }
+
+    /// <summary>Ends its planning phases at once, but would go on deciding.</summary>
+    private sealed class PlanningOn(Game game) : IAiDecisions
+    {
+        public int StepsAfterTheEnd { get; private set; }
+        public Dictionary<string, int> Accepted { get; } = [];
+        public Dictionary<string, Dictionary<string, int>> Refused { get; } = [];
+        public event Action<AiCommand> Issuing = delegate { };
+        public event Action<AiCommand, ValidationResult> Issued = delegate { };
+
+        public IEnumerable<AiStep> PlanPlanningPhase()
+        {
+            game.LocalPlayer!.EndTurn();
+            yield return AiStep.Wait;
+            for (; StepsAfterTheEnd < 100; StepsAfterTheEnd++)
+                yield return AiStep.Wait;
+        }
+
+        public IEnumerable<AiStep> Act(LowAgeCore.Actor actor)
+        {
+            game.LocalPlayer!.EndTurn();
+            yield break;
+        }
+    }
+
     /// <summary>Ends its planning phases, never an action: it waits through them.</summary>
     private sealed class NeverEndingActions(Game game) : IAiDecisions
     {

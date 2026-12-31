@@ -35,6 +35,7 @@ public partial class AbilityButton : BaseButton
         base.Clicked += OnButtonClicked;
         _turnFlow = this.GetGameContext().TurnFlow;
         _turnFlow.WhenPhaseStarted += OnWhenPhaseStarted;
+        _turnFlow.PlanningPhaseEndRequested += OnPlanningPhaseEndRequested;
     }
 
     public override void _ExitTree()
@@ -45,6 +46,7 @@ public partial class AbilityButton : BaseButton
         base.Hovering -= OnButtonHovering;
         base.Clicked -= OnButtonClicked;
         _turnFlow.WhenPhaseStarted -= OnWhenPhaseStarted;
+        _turnFlow.PlanningPhaseEndRequested -= OnPlanningPhaseEndRequested;
 
         base._ExitTree();
     }
@@ -80,6 +82,16 @@ public partial class AbilityButton : BaseButton
                         || Ability.Ability.Disabled);
         
         SetTint(Ability.OwnerActor.WorkingOn.Any(w => w.Ability.Equals(Ability.Ability)));
+        DisableIfTooLateToPlan();
+    }
+
+    private void OnPlanningPhaseEndRequested(PlanningPhaseEndedRequestEvent @event) => DisableIfTooLateToPlan();
+
+    /// <summary>The player ended the planning phase: it looks unusable until the next one.</summary>
+    private void DisableIfTooLateToPlan()
+    {
+        if (Ability.OwnerActor.Context.Game.LocalPlayer!.IsTooLateToPlan(Ability.Ability))
+            DisableVisually(true);
     }
 
     private void OnRemainingCooldownUpdated(EndsAtNode cooldown)

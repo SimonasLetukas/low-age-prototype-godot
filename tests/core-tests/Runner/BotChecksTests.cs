@@ -391,7 +391,7 @@ public class BotChecksTests
     {
         var session = Start();
         var game = session.Peer(A).Game;
-        const string found = "Turn flow: orders taken between two phases or actions";
+        const string found = "Turn flow: orders taken after the phase or action was ended";
 
         // As if the phase had ended, but its orders were still taken
         new BotChecks(game).After(new PlannedActionsEndedEvent { Turn = 1 }).Select(finding => finding.Kind).Should()

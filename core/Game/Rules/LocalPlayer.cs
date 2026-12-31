@@ -20,8 +20,8 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     public bool Owns(Entity? entity) => entity is null || entity.Player.Equals(Player);
 
     /// <summary>
-    /// The player can only act with their own entities, not once the game is over, nor between two phases or actions
-    /// (<see cref="TurnFlow{TActor}.TakesOrders"/>).
+    /// The player can only act with their own entities, not once the game is over, nor after ending the turn or between
+    /// two phases or actions (<see cref="TurnFlow{TActor}.TakesOrders"/>).
     /// </summary>
     public ValidationResult CanActWith(Entity? entity) => defeat.IsGameOver
         ? GameIsOver
@@ -54,7 +54,9 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     /// only attacking uses. What the ability itself needs (its owner completed, its cost, its cooldown, …) it judges as
     /// it is activated, refusing with the reason.
     /// </summary>
-    /// <remarks>Nor between two phases or actions (<see cref="TurnFlow{TActor}.TakesOrders"/>).</remarks>
+    /// <remarks>
+    /// Nor after ending the turn or between two phases or actions (<see cref="TurnFlow{TActor}.TakesOrders"/>).
+    /// </remarks>
     public bool CanUse(Ability ability)
     {
         if (ability is AttackOverride)
@@ -71,14 +73,23 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     }
 
     /// <summary>
+    /// Whether it is too late to plan with the ability in this planning phase (or to cancel what it plans), as the
+    /// player already ended it. The next planning phase takes orders again.
+    /// </summary>
+    public bool IsTooLateToPlan(Ability ability) => turns.CurrentPhase.Equals(TurnPhase.Planning)
+                                                    && ability.Blueprint.TurnPhase.Equals(TurnPhase.Planning)
+                                                    && turns.TakesOrders is false;
+
+    /// <summary>
     /// In the planning phase, the player's actors that could start something now and work on nothing yet: completed,
     /// with no ability activated nor worked on, and with a planning ability that is ready
     /// (<see cref="Ability.IsReady"/>) and, when it takes the actor's action, an ability action left. Passives are not
-    /// started by the player. Ordered as the game's entities are; none in the action phase or once the game is over.
+    /// started by the player. Ordered as the game's entities are; none in the action phase, after the player ended the
+    /// planning phase or once the game is over.
     /// </summary>
     public IList<Actor> ActorsWithPlanningAbilities()
     {
-        if (defeat.IsGameOver || turns.CurrentPhase.Equals(TurnPhase.Planning) is false)
+        if (defeat.IsGameOver || turns.CurrentPhase.Equals(TurnPhase.Planning) is false || turns.TakesOrders is false)
             return [];
 
         return world.Entities.All
@@ -116,7 +127,22 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     }
 
     /// <inheritdoc cref="Placement.CancelCandidate"/>
-    public void CancelCandidate(Entity entity) => placement.CancelCandidate(Player, entity);
+    /// <remarks>
+    /// Refused once the player ended the planning phase: the server may be placing the candidate already, which would
+    /// be refunded and placed nonetheless.
+    /// </remarks>
+    public ValidationResult CancelCandidate(Entity entity)
+    {
+        var owner = CanActWith(entity);
+        if (owner.IsValid is false)
+            return owner;
+
+        if (entity.Lifecycle.IsCandidate is false)
+            return ValidationResult.Invalid("Only what isn't placed yet can be cancelled.");
+
+        placement.CancelCandidate(Player, entity);
+        return ValidationResult.Valid;
+    }
 
     /// <inheritdoc cref="Movement.GetAvailableMoves"/>
     public IList<MultipurposePathfinding.Point> GetAvailableMoves(Unit unit) => movement.GetAvailableMoves(unit);
@@ -376,16 +402,13 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     /// <summary>
     /// Builds the previewed entity where it stands: the build ability is activated (paying the consumable cost) and
     /// the entity becomes a candidate; when it cannot become one, the activation is cancelled. Refused once the player
-    /// asked to end the planning phase: the server was told then where they place what, to find what overlaps.
+    /// ended the planning phase: the server was told then where they place what, to find what overlaps.
     /// </summary>
     public ValidationResult ConfirmPlacement(PlacementPreview preview)
     {
         var owner = CanActWith(preview.Ability.Owner);
         if (owner.IsValid is false)
             return owner;
-
-        if (turns.CurrentPhase.Equals(TurnPhase.Planning) && turns.IsEndRequested)
-            return ValidationResult.Invalid("Nothing can be placed after ending the turn.");
 
         preview.DetermineValidity();
         var request = new BuildRequest
@@ -412,7 +435,7 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
         ? ValidationResult.Invalid("This ability cannot be used now.")
         : AlreadyEnded;
     private ValidationResult AlreadyEnded => ValidationResult.Invalid(turns.CurrentPhase.Equals(TurnPhase.Planning)
-        ? "The planning phase has already ended."
+        ? "Nothing can be ordered or cancelled after ending the turn."
         : "This action has already ended.");
     private static ValidationResult GameIsOver => ValidationResult.Invalid("The game is over.");
 }

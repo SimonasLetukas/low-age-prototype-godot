@@ -45,6 +45,26 @@ public class LocalPlayerTests : GameTestBed
     }
 
     [Fact]
+    public void EndTurn_ShouldEndAllOrders_UntilTheNextPlanningPhase()
+    {
+        var actor = (LowAgeCore.Actor)Sut.CreateEntity(WithInstant, CoreTestData.Uee, Guid.NewGuid(), []);
+        var instant = (LowAgeCore.Instant)actor.Abilities.Single();
+        Sut.LocalPlayer!.IsTooLateToPlan(instant).Should().BeFalse();
+
+        Sut.LocalPlayer.EndTurn();
+
+        const string refused = "Nothing can be ordered or cancelled after ending the turn.";
+        Sut.LocalPlayer.CanUse(instant).Should().BeFalse();
+        Sut.LocalPlayer.IsTooLateToPlan(instant).Should().BeTrue();
+        Sut.LocalPlayer.UseInstant(instant).Message.Should().Be(refused);
+        Sut.LocalPlayer.CancelActivations(instant).Message.Should().Be(refused);
+        Sut.LocalPlayer.CanActWith(actor).Message.Should().Be(refused);
+
+        StartActionOf(actor);
+        Sut.LocalPlayer.IsTooLateToPlan(instant).Should().BeFalse("it is no longer the planning phase that was ended");
+    }
+
+    [Fact]
     public void EndTurn_ShouldRequestTheEndOfThePlanningPhase()
     {
         var requested = new List<PlanningPhaseEndedRequestEvent>();

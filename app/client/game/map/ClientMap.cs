@@ -69,6 +69,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		_tileMap.FinishedInitialInitializing += OnTileMapFinishedInitialInitializing;
 		Game.Entities.EntityDestroyed += OnCoreEntityDestroyed;
 		Game.Entities.EntityReplaced += OnCoreEntityReplaced;
+		Game.Turns.PlanningPhaseEndRequested += OnPlanningPhaseEndRequested;
 		ClientState.Instance.NewTileFocused += OnNewTileFocused;
 	}
 
@@ -79,6 +80,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		_tileMap.FinishedInitialInitializing -= OnTileMapFinishedInitialInitializing;
 		Game.Entities.EntityDestroyed -= OnCoreEntityDestroyed;
 		Game.Entities.EntityReplaced -= OnCoreEntityReplaced;
+		Game.Turns.PlanningPhaseEndRequested -= OnPlanningPhaseEndRequested;
 		ClientState.Instance.NewTileFocused -= OnNewTileFocused;
 		
 		base._ExitTree();
@@ -923,6 +925,13 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 		_deselectedAsDestroyed = null;
 		ExecuteEntitySelection(by.ToNode());
+	}
+
+	/// <summary>The player ended the planning phase: what they were aiming or placing can't be ordered any more.</summary>
+	private void OnPlanningPhaseEndRequested(PlanningPhaseEndedRequestEvent @event)
+	{
+		if (_selectionOverlay is SelectionOverlay.Target or SelectionOverlay.Placement)
+			ExecuteCancellation();
 	}
 
 	internal void OnMouseLeftReleasedWithoutDrag()

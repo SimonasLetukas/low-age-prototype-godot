@@ -10,8 +10,8 @@ namespace LowAgeAI;
 /// <para>
 /// It reacts to its game's turn flow, as its player sees it: it plans once in each planning phase and acts once in
 /// each action of its player's actors. A decision ends with the phase or action it was made for: once that is over
-/// (e.g. its actor was destroyed during its action, which ends the action), the rest of it is dropped. It does nothing
-/// while its game loads a save or once the game is over.
+/// (e.g. its actor was destroyed during its action, which ends the action), or once its player ended it, the rest of it
+/// is dropped. It does nothing while its game loads a save or once the game is over.
 /// </para>
 /// </summary>
 public sealed class AiController : IDisposable
@@ -103,7 +103,8 @@ public sealed class AiController : IDisposable
                 return null;
 
             var turn = _plannedTurn = turns.CurrentTurn;
-            _decisionIsCurrent = () => turns.CurrentPhase.Equals(Data.TurnPhase.Planning) && turns.CurrentTurn == turn;
+            _decisionIsCurrent = () => turns.CurrentPhase.Equals(Data.TurnPhase.Planning) && turns.CurrentTurn == turn
+                                       && turns.IsEndRequested is false;
             return Bot.PlanPlanningPhase().GetEnumerator();
         }
 
