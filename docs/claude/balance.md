@@ -165,6 +165,7 @@ Two plans play from the real start, with research, on one of the game's maps:
 
 ```powershell
 dotnet run -c Release --project runner/LowAgeBalance -- games <map> [--times <n>] [--turns <n>]   # every plan against every other
+dotnet run -c Release --project runner/LowAgeBalance -- games <map> --with <file>                 # the same games with each variant of the content
 dotnet run -c Release --project runner/LowAgeBalance -- game <map> <plan> <plan> [--seed <n>]     # one, turn by turn
 ```
 
@@ -173,6 +174,9 @@ dotnet run -c Release --project runner/LowAgeBalance -- game <map> <plan> <plan>
   in the content, so a changed cost, a new structure or another map needs no code.
 - **The report** has the table, swings, growth of both sides by turn and the units they had; the games' metrics and a
   dashboard over them are next to it. 36 games take about a minute on TwisterSmall.
+- **A changed number is tried** as in the arena: a file in `fights` with `variants`; the report has each next to the first
+  one, the same games compared pair by pair (`revelator-army.json`). When something cheaper makes a side worse, the bot
+  can't use it: its plan holds it back, not the price.
 - **Its limits**: it knows only what it saw, but in a fight also who stands near in the fog; it uses hardly any abilities;
   it doesn't raid from several sides. So a side that lives by those is stronger than it says.
 - **Before believing it**, compare its growth with what is possible (the power curve) and with a person's game

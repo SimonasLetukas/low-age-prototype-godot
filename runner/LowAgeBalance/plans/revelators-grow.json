@@ -3,18 +3,18 @@
   "faction": "faction-revelators",
   "steps": [
     "structure-hut 3", "structure-obelisk 1", "structure-shack 1", "structure-hut 4",
-    "unit-slave 8", "structure-smith 2", "structure-shack 2", "structure-obelisk 2",
-    "unit-slave 10", "structure-hut 5", "structure-smith 4", "army 16",
-    "structure-shack 4", "structure-hut 6", "structure-smith 6", "army 48",
-    "unit-slave 12", "structure-shack 6", "structure-depot 1", "structure-hut 8",
-    "structure-smith 9", "structure-obelisk 3", "army 112", "structure-shack 10",
-    "structure-hut 11", "structure-smith 12", "structure-depot 2", "army 200",
-    "structure-alchemy 1", "structure-shack 16", "structure-hut 14", "structure-smith 16",
-    "army 999"
+    "structure-smith 1", "structure-shack 2", "army 16", "unit-slave 8",
+    "structure-smith 3", "structure-obelisk 2", "structure-depot 1", "army 48",
+    "structure-shack 4", "structure-smith 6", "structure-hut 6", "unit-slave 10",
+    "army 96", "structure-shack 7", "structure-depot 2", "structure-smith 9",
+    "structure-hut 8", "army 160", "structure-shack 11", "unit-slave 12",
+    "structure-obelisk 3", "structure-depot 3", "structure-smith 13", "structure-hut 11",
+    "army 260", "structure-shack 17", "structure-depot 4", "structure-smith 17",
+    "structure-alchemy 1", "structure-hut 14", "army 999"
   ],
   "army": ["unit-big-bad-bull", "unit-camou", "unit-gorger", "unit-quickdraw", "unit-pyre"],
   "keepsHome": ["unit-leader"],
-  "attacksWith": 80,
-  "attacksWhenAhead": 1.2,
+  "attacksWith": 40,
+  "attacksWhenAhead": 1.0,
   "attacksFrom": 45
 }

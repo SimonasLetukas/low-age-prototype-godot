@@ -1,0 +1,16 @@
+{
+  "question": "What lets the Revelators turn their income into an army?",
+  "variants": [
+    { "name": "today" },
+    { "name": "Smith: 15 Celestium a weapon (20)", "content": [
+      { "path": "$.behaviours[?(@.id=='behaviour-smith-melee-weapon-production-income')].cost[0].amount", "set": 15 } ] },
+    { "name": "Shack 11 Scraps (15), Smith 8 (11)", "content": [
+      { "path": "$.abilities[?(@.id=='ability-slave-build')].selection[?(@.name=='structure-shack')].cost[?(@.resource=='resource-scraps')].amount", "set": 11 },
+      { "path": "$.abilities[?(@.id=='ability-slave-build')].selection[?(@.name=='structure-smith')].cost[?(@.resource=='resource-scraps')].amount", "set": 8 } ] },
+    { "name": "Shack 30 Celestium (40), Smith 38 (50)", "content": [
+      { "path": "$.abilities[?(@.id=='ability-slave-build')].selection[?(@.name=='structure-shack')].cost[?(@.resource=='resource-celestium')].amount", "set": 30 },
+      { "path": "$.abilities[?(@.id=='ability-slave-build')].selection[?(@.name=='structure-smith')].cost[?(@.resource=='resource-celestium')].amount", "set": 38 } ] },
+    { "name": "UEE: Military Base 18 Scraps (14)", "content": [
+      { "path": "$.abilities[?(@.id=='ability-shared-uee-build')].selection[?(@.name=='structure-military-base')].cost[?(@.resource=='resource-scraps')].amount", "set": 18 } ] }
+  ]
+}
