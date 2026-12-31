@@ -1,0 +1,12 @@
+{
+  "leader": { "horrior": -0.14, "surfer": -0.03, "marksman": 0.57, "mortar": 0.46, "hawk": 0.49, "engineer": 0.22, "vessel": 0.08, "cannon": -0.16, "ballista": -0.78, "omen": 0.08 },
+  "slave": { "horrior": -0.61, "surfer": -0.08, "marksman": -0.24, "mortar": -0.25, "hawk": 0.75, "engineer": 0.05, "vessel": 0.67, "cannon": 1, "ballista": 0.25, "omen": 0.26 },
+  "quickdraw": { "horrior": 0.07, "surfer": -0.06, "marksman": -0.23, "mortar": -0.36, "hawk": 0.27, "engineer": 0.3, "vessel": 0.35, "cannon": -0.09, "ballista": 1, "omen": -0.06 },
+  "gorger": { "horrior": -0.73, "surfer": -0.8, "marksman": -0.18, "mortar": -0.57, "hawk": -0.1, "engineer": -0.63, "vessel": -0.93, "cannon": -0.76, "ballista": -0.56, "omen": -0.42 },
+  "camou": { "horrior": 0.06, "surfer": -0.15, "marksman": 0.62, "mortar": 0.75, "hawk": 0.5, "engineer": 0.59, "vessel": 0.91, "cannon": 1, "ballista": 0.79, "omen": 0 },
+  "shaman": { "horrior": -0.25, "surfer": -0.24, "marksman": 0.02, "mortar": 0.18, "hawk": 0, "engineer": -0.04, "vessel": 0.61, "cannon": 1, "ballista": 1, "omen": 0.42 },
+  "pyre": { "horrior": 0, "surfer": -0.53, "marksman": -0.23, "mortar": 0.15, "hawk": 0.31, "engineer": -0.77, "vessel": -0.35, "cannon": 0.95, "ballista": 0.58, "omen": -0.59 },
+  "big-bad-bull": { "horrior": -0.02, "surfer": -0.1, "marksman": 0.91, "mortar": 0.6, "hawk": 0.98, "engineer": 0.64, "vessel": 0.98, "cannon": 0.96, "ballista": -1, "omen": 0.72 },
+  "mummy": { "horrior": -0.66, "surfer": -0.7, "marksman": 0.7, "mortar": -0.34, "hawk": 0.89, "engineer": 0.74, "vessel": 0.88, "cannon": 0.28, "ballista": -0.07, "omen": -0.04 },
+  "parasite": { "horrior": 0.07, "surfer": 0, "marksman": 0.25, "mortar": 0.34, "hawk": 0.01, "engineer": 0.07, "vessel": 0.01, "cannon": -0.43, "ballista": -1, "omen": 0.03 }
+}

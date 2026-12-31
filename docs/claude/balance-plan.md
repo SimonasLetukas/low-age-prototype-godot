@@ -1,6 +1,6 @@
 # Plan: the tools for balancing
 
-Status: **steps 1 to 3 and 6 done**, 4 and 5 under way; the user's notes of 2026-12-30 are in ("Decisions").
+Status: **steps 1 to 3, 5 and 6 done**, 4 and 7 under way; the user's notes of 2026-12-30 are in ("Decisions").
 
 ## Goal
 
@@ -86,14 +86,16 @@ the [watch list](balance-watch-list.md).
    - *The Omen costs much more* (35 Scraps and 110 Celestium, before 30 and 90), so that building it for fights
      one against one doesn't pay.
    - *The Mortar is slow to build* (100 Celestium, before 60, as a Marksman).
-5. **What may follow a move.** *Under way:* seven abilities may follow any move now, decided one by one (below). Then who may
-   shoot after moving, and the first rounds of the loop.
+5. **What may follow a move.** *Done.* Seven abilities may follow any move, decided one by one (below). Shooting stays as it
+   was, after a step at most (the user, 2026-12-31).
 6. **A tool for the log.** *Done* (the user, 2026-12-31): a page to write an entry in, without asking Claude: a title and
    why; what changed in the content it finds itself ([the log](../balance/README.md)).
-7. **Bots with a plan.** Growing, attacking and turtling for both factions, on Twister from the real start with research
-   played: workers sent to resources, hubs, production lines, units trained against what is seen, Revelators raiding
-   from several sides, the UEE moving as a ball. In fights they use the quick scores fitted to the arena's tries. Plan
-   against plan as a table: is it rock, paper, scissors? Only now can anything be said about whether growing first wins.
+7. **Bots with a plan.** *Under way.* Done: growing, attacking and turtling for both factions as files
+   (`runner/LowAgeBalance/plans`), whole games from the real start with research played, on Twister and TwisterSmall, plan
+   against plan as a table (balance.md, "Whole games"; first results: watch list, B11). Left: Revelators who raid from
+   several sides and grow as fast as the economy allows (they reach half of it), abilities by quick scores fitted to the
+   arena's tries, the UEE's later units, research and Power Poles. Until then the table says who grows faster, not who
+   should win.
 8. **Numbers to trust.** balance.md, "Numbers to trust", unit by unit: first in fights once the arena stands, then with
    time and everything else once whole games are played by bots with a plan. The new costs go through the log. After it,
    leads are drawn in Scraps.
@@ -201,12 +203,11 @@ new Target(
   rule.
 - **It can't:** allow only part of the movement, or let the unit move on afterwards.
 
-### The same for shots
+### The same for shots: no (decided by the user, 2026-12-31)
 
-Who may shoot after moving could be written the same way, on the ranged attack: yes for a Quickdraw, who only draws
-against a lone Horrior today and would win untouched; no for Marksman and Mortar, who are meant to stand in the ball. (A
-Pyre needs nothing: its flames alone kill a Horrior that chases it.) It would give both sides a different kind of
-shooter. To be tried in the arena first (watch list, W11).
+A ranged attack stays possible after a single step only, and the Quickdraw keeps 5 Vision. Measured (watch list, B10):
+shooting after any move changed nothing for either side, as a Quickdraw then still has to come within 5 tiles to see a
+Horrior, which strikes from 5. Seeing 6 helped it; the user keeps it as it is.
 
 ### Alternatives
 

@@ -159,6 +159,25 @@ What the numbers mean:
   games.
 - **Payback**: cost / income gained per turn, plus the build time. Below a few turns, expanding isn't a decision.
 
+### Whole games (level 4)
+
+Two plans play from the real start, with research, on one of the game's maps:
+
+```powershell
+dotnet run -c Release --project runner/LowAgeBalance -- games <map> [--times <n>] [--turns <n>]   # every plan against every other
+dotnet run -c Release --project runner/LowAgeBalance -- game <map> <plan> <plan> [--seed <n>]     # one, turn by turn
+```
+
+- **A plan is a file** in `runner/LowAgeBalance/plans`: what to buy in which order, what to fight with, when to attack
+  (`Plan.cs`). Only it names units and structures. Who makes them, what they take and where they can stand the bot finds
+  in the content, so a changed cost, a new structure or another map needs no code.
+- **The report** has the table, swings, growth of both sides by turn and the units they had. 36 games take about a minute
+  on TwisterSmall.
+- **Its limits**: it knows only what it saw, but in a fight also who stands near in the fog; it uses hardly any abilities;
+  it doesn't raid from several sides. So a side that lives by those is stronger than it says.
+- **Before believing it**, compare its growth with what is possible (the power curve): a gap there is the bot's, not the
+  faction's.
+
 ### Swings (level 4)
 
 The goal is a lead that changes hands as often as possible, so it is drawn for every game: one line over the turns,
