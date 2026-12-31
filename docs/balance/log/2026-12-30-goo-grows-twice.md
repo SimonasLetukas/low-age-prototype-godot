@@ -14,5 +14,3 @@ every third action phase.
 arena (`goo.json`), +0.23 with a Camou and a Quickdraw against 3 Marksmen, +0.24 for 2 Shamans and a Camou against a
 Horrior and 2 Marksmen. It hurts friends as before, so a Shaman takes a larger place away from its own side, too. To watch: a
 Shaman can now cover a passage almost all the time.
-
-**Result:** open until the first playtest.

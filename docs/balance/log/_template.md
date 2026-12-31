@@ -1,11 +1,9 @@
 # <What changed>
 
-**Date:** <date> · **Game version:** <version> · **Content:** <data hash before> to <after>
+**Date:** <date> · **Game version:** <version> · **Content:** <data hash after the change>
 
 **Why:** what was wrong, and how we knew: a playtest, a measurement, a design goal.
 
-**Change:** what it was, what it is.
+**Change:**
 
-**Expected:** what should be different in play, and which number should show it.
-
-**Result:** what happened, filled in after playing. Kept, adjusted or reverted.
+- <what it is, before what it was>

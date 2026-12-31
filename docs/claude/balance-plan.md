@@ -1,7 +1,6 @@
 # Plan: the tools for balancing
 
-Status: **steps 1 and 2 done**; the user's notes of 2026-12-30 are in ("Decisions"). Open: what may follow a move (the
-design below), which is a new field in the data.
+Status: **steps 1 to 3 and 6 done**, 4 and 5 under way; the user's notes of 2026-12-30 are in ("Decisions").
 
 ## Goal
 
@@ -33,7 +32,7 @@ the [watch list](balance-watch-list.md).
 - **The goal for the rhythm** is a lead that changes hands as often as possible, not an early and a late side.
 - **The UEE's lever**: less strength in the unit, more in what connects units.
 - **No number in the content is calculated yet**, neither costs nor stats nor abilities. Arriving at numbers that can be
-  trusted, and calculated with, is part of this work (step 7).
+  trusted, and calculated with, is part of this work (step 8).
 - **Identities** (`docs/balance/identities.md`): head-on the UEE has the edge, but good play can turn it; Revelators can
   fight side by side, with a higher chance of mistakes; a lone Horrior has no chance against a unit that can run circles
   around it; the UEE wins by taking the hubs, hunting the Leader and standing around the Citadel, and the starved player
@@ -89,20 +88,22 @@ the [watch list](balance-watch-list.md).
    - *The Mortar is slow to build* (100 Celestium, before 60, as a Marksman).
 5. **What may follow a move.** *Under way:* seven abilities may follow any move now, decided one by one (below). Then who may
    shoot after moving, and the first rounds of the loop.
-6. **Bots with a plan.** Growing, attacking and turtling for both factions, on Twister from the real start with research
+6. **A tool for the log.** *Done* (the user, 2026-12-31): a page to write an entry in, without asking Claude: a title and
+   why; what changed in the content it finds itself ([the log](../balance/README.md)).
+7. **Bots with a plan.** Growing, attacking and turtling for both factions, on Twister from the real start with research
    played: workers sent to resources, hubs, production lines, units trained against what is seen, Revelators raiding
    from several sides, the UEE moving as a ball. In fights they use the quick scores fitted to the arena's tries. Plan
    against plan as a table: is it rock, paper, scissors? Only now can anything be said about whether growing first wins.
-7. **Numbers to trust.** balance.md, "Numbers to trust", unit by unit: first in fights once the arena stands, then with
+8. **Numbers to trust.** balance.md, "Numbers to trust", unit by unit: first in fights once the arena stands, then with
    time and everything else once whole games are played by bots with a plan. The new costs go through the log. After it,
    leads are drawn in Scraps.
-8. **Game reports with the swing chart.** One report per save, by replaying it: the lead over the turns with its lanes
+9. **Game reports with the swing chart.** One report per save, by replaying it: the lead over the turns with its lanes
    and marks, swings and when it was decided, who won and why, per unit built, lost, damage and strikes per action,
    unspent Scraps, turns without a decision, losses to unseen enemies. The same for people and bots; `Metrics` grows
    into it instead of a second system.
-9. **Resigning.** The game has no way to give up, and that is how most games are expected to end. A command with a
+10. **Resigning.** The game has no way to give up, and that is how most games are expected to end. A command with a
    confirmation; the report says who resigned and what the lead was.
-10. **Every game kept.** The server writes each game as a save to the storage bucket when it ends or breaks off, with
+11. **Every game kept.** The server writes each game as a save to the storage bucket when it ends or breaks off, with
     the map, options, setup, result and real times, and `data.json` once per hash. Games on a local server land in a
     folder to send. Players are told.
 
@@ -110,17 +111,17 @@ the [watch list](balance-watch-list.md).
 
 ### While people play
 
-11. **The dashboard.** One static page made from the report rows: swings and win rates with their ranges by faction,
+12. **The dashboard.** One static page made from the report rows: swings and win rates with their ranges by faction,
     map, version, setup, people or bots; game length; seats; what is never built; the watch list's numbers over
     versions.
-12. **Maps.** The map measures as a check on every map, and the arena on a map's own ground.
-13. **The lead by playing on.** A saved game played on from any turn many times by bots, to check the cheap lead and to
+13. **Maps.** The map measures as a check on every map, and the arena on a map's own ground.
+14. **The lead by playing on.** A saved game played on from any turn many times by bots, to check the cheap lead and to
     look closely at people's games.
 
 **Playtest B**, then:
 
-14. **Review** of the whole change for hard-coded solutions.
-15. **Clean-up**: what lasts into balance.md and testing.md, this plan deleted.
+15. **Review** of the whole change for hard-coded solutions.
+16. **Clean-up**: what lasts into balance.md and testing.md, this plan deleted.
 
 ## Experiments to try
 

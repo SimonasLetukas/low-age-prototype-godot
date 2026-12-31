@@ -31,5 +31,3 @@ The designer decided what should change; the four new costs are a first guess, t
 - Camous break the supply line a third faster, where it is Light today. In a game of UEE against UEE, Vessels and
   Engineers can attack structures, which they couldn't in earnest.
 - With 12 Celestium a turn a Mortar takes 10 turns instead of 5, an Omen 13 instead of 8.
-
-**Result:** open until the first playtest. A siege hasn't been played by a bot yet: the arena has no structures.
