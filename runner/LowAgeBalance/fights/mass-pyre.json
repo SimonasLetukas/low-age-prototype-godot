@@ -1,0 +1,16 @@
+{
+  "question": "What stops an army of Pyres?",
+  "extends": "arena.json",
+  "turns": 12,
+  "times": 6,
+  "thoroughness": { "turns": 3, "places": 4 },
+  "fights": [
+    {"name": "3 Pyres, 3 Horriors", "first": {"pyre": 3}, "second": {"horrior": 3}},
+    {"name": "3 Pyres, 4 Marksmen", "first": {"pyre": 3}, "second": {"marksman": 4}},
+    {"name": "3 Pyres, 2 Surfers", "first": {"pyre": 3}, "second": {"surfer": 2}},
+    {"name": "3 Pyres, 3 Mortars", "first": {"pyre": 3}, "second": {"mortar": 3}},
+    {"name": "3 Pyres, 2 Vessels", "first": {"pyre": 3}, "second": {"vessel": 2}},
+    {"name": "3 Pyres, Horrior and 3 Marksmen", "first": {"pyre": 3}, "second": {"horrior": 1, "marksman": 3}},
+    {"name": "3 Pyres, 2 Horriors and 2 Marksmen", "first": {"pyre": 3}, "second": {"horrior": 2, "marksman": 2}}
+  ]
+}

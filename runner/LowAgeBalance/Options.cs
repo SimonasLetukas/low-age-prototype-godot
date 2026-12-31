@@ -20,6 +20,10 @@ public sealed class Options(Random random, int places)
             if (me.LocalPlayer.ValidateAttack(actor, foe, type).IsValid)
                 orders.Add(Order.Of(new Order.Attack(foe.InstanceId, type)));
 
+        // Where someone may be by the time it hits
+        foreach (var aiming in actor.Abilities.OfType<AttackOverride>().Where(each => each.TargetsTiles && actor.CanAttack(each.AttackType)))
+            orders.AddRange(Some(side, aiming.GetTargetPositions()).Select(at => Order.Of(new Order.AttackTile(at, aiming.AttackType))));
+
         var abilities = Abilities(side, actor).ToList();
         orders.AddRange(abilities);
         if (actor is Unit { ActionEconomy.CanMove: true } unit)
@@ -118,6 +122,22 @@ public sealed class Options(Random random, int places)
                 yield return Order.Of(To(point), use);
         }
 
+        // To where most foes are near, next to most friends, and where it is safest next to a foe, then an ability that may follow any move
+        var arriving = unit.Abilities.Where(each => each.Blueprint.AllowedAfterMoving && each.Disabled is false
+                                                                                      && side.Player.CanUse(each)).ToList();
+        if (arriving.Count > 0)
+        {
+            int FoesNextTo(Point at) => side.Foes.Count(foe => Near(unit, at, foe) <= 1);
+            var next = points.Where(each => FoesNextTo(each) > 0).ToList();
+            var beside = points.OrderByDescending(at => side.Friends.Count(friend => friend.Equals(unit) is false && Near(unit, at, friend) == 1))
+                .ThenBy(at => side.Danger(unit, at.Position)).Take(1);
+            foreach (var point in next.OrderByDescending(FoesNextTo).Take(places / 2).Concat(beside)
+                         .Concat(next.OrderBy(each => side.Danger(unit, each.Position)).Take(places / 3)).Distinct())
+            foreach (var ability in arriving)
+            foreach (var use in AfterAStep(side, ability, unit, point))
+                yield return Order.Of(To(point), use);
+        }
+
         // Anywhere: places far from each other, and the nearest and farthest from the foes
         var spread = new List<Point> { points.MinBy(each => Nearest(side, unit, each))!, points.MaxBy(each => Nearest(side, unit, each))! };
         while (spread.Count < Math.Min(places, points.Count))
@@ -129,13 +149,17 @@ public sealed class Options(Random random, int places)
     /// <summary>As the ability's uses from here, moved by the step; whether one is possible from there shows when tried.</summary>
     private IEnumerable<Order.Use> AfterAStep(Side side, Ability ability, Unit unit, Point to)
     {
+        if (ability is Instant && ability is not AttackOverride)
+            yield return new Order.Use(ability.Blueprint.Id);
+
         if (ability is not Target { HasSecondAim: false } target || ability is AttackOverride)
             yield break;
 
         if (target.TargetsTiles is false)
         {
-            foreach (var foe in side.Foes.OrderBy(each => Near(unit, to, each)).Take(1))
-                yield return new Order.Use(target.Blueprint.Id, foe.InstanceId);
+            foreach (var aim in side.Foes.OrderBy(each => Near(unit, to, each)).Take(1)
+                         .Concat(side.Friends.Where(each => each.Equals(unit) is false).OrderBy(each => Near(unit, to, each)).Take(1)))
+                yield return new Order.Use(target.Blueprint.Id, aim.InstanceId);
             yield break;
         }
 

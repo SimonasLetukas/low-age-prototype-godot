@@ -1,0 +1,17 @@
+{
+  "question": "Does goo that grows once more, and stays a turn longer, make the Shaman the answer to shooters?",
+  "extends": "arena.json",
+  "turns": 14,
+  "times": 10,
+  "thoroughness": { "turns": 3, "places": 4 },
+  "variants": [
+    {"name": "before (gone after 3 by 3)", "content": [{"path": "$.behaviours[?(@.id=='behaviour-shaman-wondrous-goo-feature-buff')].finalEffects", "set": ["effect-shaman-wondrous-goo-destroy"]}]},
+    {"name": "now (grows to 5 by 5)"}
+  ],
+  "fights": [
+    {"first": {"shaman": 2}, "second": {"marksman": 3}},
+    {"first": {"shaman": 3}, "second": {"marksman": 4}},
+    {"first": {"shaman": 1, "camou": 1, "quickdraw": 1}, "second": {"marksman": 3}},
+    {"first": {"shaman": 2, "camou": 1}, "second": {"horrior": 1, "marksman": 2}}
+  ]
+}

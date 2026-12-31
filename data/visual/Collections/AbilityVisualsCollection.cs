@@ -115,7 +115,8 @@ public static class AbilityVisualsCollection
                 Preview:
                 [
                     new EntityArea(DoodadId.ShamanWondrousGoo),
-                    new EntityArea(DoodadId.ShamanWondrousGoo, With: BehaviourId.Shaman.WondrousGooFeatureBuff)
+                    new EntityArea(DoodadId.ShamanWondrousGoo, With: BehaviourId.Shaman.WondrousGooFeatureBuff),
+                    new EntityArea(DoodadId.ShamanWondrousGoo, With: BehaviourId.Shaman.WondrousGooFeatureSpreadBuff)
                 ]),
             new AbilityVisual(AbilityId.Pyre.WallOfFlames,
                 new Icon("res://assets/icons/icon_ability_wall_of_flames.png")),

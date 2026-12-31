@@ -11,7 +11,8 @@
             bool? loops = null,
             EndsAt? cooldown = null,
             IList<ResearchId>? researchNeeded = null,
-            IList<Payment>? cost = null)
+            IList<Payment>? cost = null,
+            bool? allowedAfterMoving = null)
             : base(
                 id,
                 turnPhase,
@@ -21,7 +22,8 @@
                 displayName,
                 description,
                 cooldown,
-                cost)
+                cost,
+                allowedAfterMoving)
         {
             Effects = effects;
         }

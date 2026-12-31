@@ -208,6 +208,7 @@ namespace LowAgeData
         {
             public static BehaviourId WondrousGooFeatureWait => new BehaviourId($"{nameof(Shaman)}{nameof(WondrousGooFeatureWait)}".ToKebabCase(), true);
             public static BehaviourId WondrousGooFeatureBuff => new BehaviourId($"{nameof(Shaman)}{nameof(WondrousGooFeatureBuff)}".ToKebabCase(), true);
+            public static BehaviourId WondrousGooFeatureSpreadBuff => new BehaviourId($"{nameof(Shaman)}{nameof(WondrousGooFeatureSpreadBuff)}".ToKebabCase(), true);
             public static BehaviourId WondrousGooBuff => new BehaviourId($"{nameof(Shaman)}{nameof(WondrousGooBuff)}".ToKebabCase(), true);
         }
 

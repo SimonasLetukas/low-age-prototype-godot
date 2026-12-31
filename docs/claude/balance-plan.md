@@ -73,7 +73,7 @@ the [watch list](balance-watch-list.md).
    sizes and mixes, together or apart, the meta unit, mirrors, with ranges and the health checks, and for each ability
    how often it was the best thing to do and what it gained. What it plays is a file, not code.
 4. **The intent into the data, for every unit and structure.** *Under way:* the three changes below are made; the table
-   ([intent.md](../balance/intent.md)) waits for the user on Pyre, Shaman, Big Bad Bull and Mummy, and lacks Parasite,
+   ([intent.md](../balance/intent.md)) has the user's answers on the first units, and lacks Parasite,
    Hawk, Vessel, Engineer, the machines and the structures. One table, unit by unit: what it is for and its traps
    ([tricks.md](../balance/tricks.md)), its traits, whom it should beat and who should beat it, how costly and how slow
    to build it should be, how strong alone and in company; next to it what the data says. The user decides each
@@ -84,11 +84,11 @@ the [watch list](balance-watch-list.md).
      Collector and the Power Pole were Light. Bites to destroy a Power Pole: 11 to 7, a Military Base: 19 to 11, a Wall:
      55 to 19. It also saves a lone Camou an action on a Power Pole or a Collector, and in UEE mirror games Vessels and
      Engineers hit structures harder.
-   - *The Omen costs much more* (45 Scraps and 150 Celestium, before 30 and 90), so that building it for fights
+   - *The Omen costs much more* (35 Scraps and 110 Celestium, before 30 and 90), so that building it for fights
      one against one doesn't pay.
-   - *The Mortar is slow to build* (120 Celestium, before 60, as a Marksman).
-5. **What may follow a move.** As designed below once decided, and rule variants the arena plays side by side. Then the
-   first rounds of the loop.
+   - *The Mortar is slow to build* (100 Celestium, before 60, as a Marksman).
+5. **What may follow a move.** *Under way:* seven abilities may follow any move now, decided one by one (below). Then who may
+   shoot after moving, and the first rounds of the loop.
 6. **Bots with a plan.** Growing, attacking and turtling for both factions, on Twister from the real start with research
    played: workers sent to resources, hubs, production lines, units trained against what is seen, Revelators raiding
    from several sides, the UEE moving as a ball. In fights they use the quick scores fitted to the arena's tries. Plan
@@ -145,13 +145,30 @@ So it starts lower than today and passes it with the first Extractor, and every 
 would heal 2 each turn. It has to happen as often as it is paid for: a weapon building gives one weapon a turn at most,
 which makes no difference there while the highest rate (17) is below its price.
 
-## What may follow a move (to decide)
+## What may follow a move
 
-Today it is one rule for every unit, written in C# (`ActionEconomy.Configuration`): a melee attack may follow any move;
-a ranged attack or an ability only a single step; after an attack or an ability nothing follows, not even a move. So a
-Big Bad Bull can't walk up and push, and a Shaman can't walk up and throw its goo. Measured (watch list, B2): allowed
-after a move, the push is used three to four times as often at the same strength, and three Shamans go from losing to
-four Marksmen to beating them.
+A melee attack may follow any move; a ranged attack or an ability only a single step; after an attack or an ability
+nothing follows, not even a move. *Decided and done (the user, 2026-12-30):* an ability can say that it may follow any
+move (`Data.Ability.AllowedAfterMoving`), and the Big Bad Bull's push does. The player sees the
+movement icon on the ability's button, and an ability greys out once its unit moved too far for it. The rules themselves
+are told where the available actions are: hovering an action's icon says when it can still be taken (`ActionHints`, from
+the action economy).
+
+**All of them (decided by the user, 2026-12-30):**
+
+| Ability | After any move? | Why |
+|---|---|---|
+| Bull, Unleash the Rage | yes | it is for arriving |
+| Hawk, Leadership | yes | it has to stand next to a friend; the ball holds together better |
+| Engineer, Operate | yes | walking to a machine and then waiting a turn is only a wait |
+| Camou, Infiltration | yes | walk to the wall and climb it: raiding is what it is for |
+| Gorger, Fanatic Detonation | yes | its strike does the same after any move, so the old rule was only a trap |
+| Omen, Rendition | yes | the user |
+| Roach, Corrosive Spit | yes | the user; it now reaches 14 tiles, 14 damage to anything Mechanical |
+| Vessel, Fortify | not yet | to be measured: the ball could keep moving, but the UEE's push gets stronger |
+| Shaman, Wondrous Goo | no | it lasts longer and grows larger instead |
+| Mortar, Reload | no | the moment in which it needs protection |
+| Cannon, Ballista, Radar | – | they hardly move |
 
 ### Abilities after a move: a field of the ability
 
@@ -182,9 +199,6 @@ new Target(
   where it means nothing (planning abilities, passives) and on one standing in for an attack, which follows the attack's
   rule.
 - **It can't:** allow only part of the movement, or let the unit move on afterwards.
-- **Which ones** (the 13 of the action phase): for arriving, Unleash the Rage, Wondrous Goo, Fanatic Detonation,
-  Corrosive Spit, Infiltration, Leadership, Operate, Rendition; costing the walk, the Mortar's Reload; to decide,
-  Fortify. The Cannon's, the Ballista's and the Radar's owners hardly move.
 
 ### The same for shots
 

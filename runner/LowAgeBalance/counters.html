@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Low Age counters</title>
+<meta name="claude:search" content="Counters of The Low Age, a turn-based war game: pick the unit you are facing and see which units answer it, how the fight ends for the same price, what each answer really costs, what it needs first and how many turns it takes. Pixel units on olive ground, a table of all matchups below. Also: counter table, unit matchups, balance reference.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f3ea,#1b1c17);--panel:light-dark(#ffffff,#26271f);--ink:light-dark(#1f2018,#edecdf);--soft:light-dark(#5d5e4e,#a9aa96);
+  --line:light-dark(#d9d8c6,#3b3c31);--ground:#5c5d44;--groundink:#f6f5e6;--tile:#6d6e52;
+  --good:light-dark(#1d7f62,#5cc9a0);--goodbg:light-dark(#d3ebe0,#1f4a3b);--bad:light-dark(#b8450f,#f08a52);--badbg:light-dark(#f8dccc,#58290f);--even:light-dark(#e9e8dc,#33342a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Karla,system-ui,sans-serif;overflow-x:clip}
+.band{padding:24px max(5vw,16px)}.in{max-width:1080px;margin:auto}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 4px;font-weight:800}
+h2{font-size:24px;line-height:1.15;margin:0 0 8px;font-weight:800}
+p{margin:0 0 12px;max-width:68ch}
+.soft{color:var(--soft)}small{font-size:14px}
+img.px{image-rendering:pixelated;display:block}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--good);outline-offset:2px}
+header{background:var(--ground);color:var(--groundink)}
+header .side{font-weight:600;margin:14px 0 6px}
+.pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}
+.pick button{background:none;border:0;padding:4px 2px 6px;min-height:92px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font-size:13px;line-height:1.15;color:var(--groundink)}
+.pick .stand{width:72px;height:60px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:13px;margin-bottom:3px;
+  background:linear-gradient(to top right,transparent 50%,var(--tile) 50%) left 0 bottom 14px/36px 18px,linear-gradient(to top left,transparent 50%,var(--tile) 50%) right 0 bottom 14px/36px 18px,linear-gradient(to bottom right,transparent 50%,var(--tile) 50%) left 0 bottom 0/36px 18px,linear-gradient(to bottom left,transparent 50%,var(--tile) 50%) right 0 bottom 0/36px 18px;background-repeat:no-repeat;
+  background:conic-gradient(from 0deg at 50% 50%,transparent 0 100%)}
+.pick .stand{position:relative;background:none}
+.pick .stand::before{content:"";position:absolute;left:4px;right:4px;bottom:0;height:32px;background:var(--tile);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.pick .stand img{position:relative}
+.pick button[aria-pressed=true] .stand::before{background:#d9e8a0}
+.pick button[aria-pressed=true]{font-weight:800}
+.face{display:flex;gap:18px;align-items:flex-start;margin-bottom:14px;scroll-margin-top:16px}.face img{flex:none}
+.face p{margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0 0 14px}
+fieldset{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+legend{float:left;margin-right:6px;padding:0;color:var(--soft)}
+.opt{border:1px solid var(--line);background:var(--panel);border-radius:4px;padding:0 14px;min-height:44px}
+.opt[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+ol{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line)}
+li{display:grid;grid-template-columns:170px 110px minmax(0,1fr);gap:6px 22px;padding:14px 16px;border-top:1px solid var(--line);align-items:center}
+li:first-child{border-top:0}
+.who{display:flex;gap:12px;align-items:center}.who .s{width:44px;display:flex;justify-content:center;flex:none}
+.who b{display:block;line-height:1.15}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.track{position:relative;height:16px;background:var(--even)}
+.track i{position:absolute;top:0;bottom:0;background:var(--good)}.track i.n{background:var(--bad)}
+.track u{position:absolute;top:7px;height:2px;background:var(--ink)}
+.track s{position:absolute;left:50%;top:-4px;bottom:-4px;width:1px;background:var(--soft)}
+.nums{display:flex;flex-wrap:wrap;gap:6px 22px;margin:0}.nums dt{color:var(--soft);font-size:13px;line-height:1.2}.nums dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.nums small{font-weight:400;color:var(--soft)}
+.big{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px 12px}.big dd{font-size:20px;line-height:1.25}details .nums{padding:4px 0 8px}
+details{grid-column:1/-1}summary{cursor:pointer;color:var(--soft);min-height:32px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
+details ul{list-style:disc;margin:4px 0 6px;padding-left:20px}details ul li{display:list-item;border:0;padding:1px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:separate;border-spacing:2px;font-size:14px}
+th{font-weight:600;text-align:left;padding:4px 8px 4px 0;background:var(--bg);white-space:nowrap}
+thead th{padding:4px 2px;text-align:center;font-size:13px}
+td{padding:0}td button{width:100%;min-width:64px;min-height:44px;border:0;background:var(--even);font-variant-numeric:tabular-nums}
+td button.g1{background:var(--goodbg)}td button.g2{background:var(--good);color:var(--bg);font-weight:600}
+td button.b1{background:var(--badbg)}td button.b2{background:var(--bad);color:var(--bg);font-weight:600}
+td.sel button{outline:2px solid var(--ink);outline-offset:-2px}
+.name{position:sticky;left:0}
+.gaps{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px 32px}
+.gaps ul{margin:0;padding-left:20px}.gaps li{display:list-item;border:0;padding:3px 0}
+footer{color:var(--soft);font-size:14px}
+@media(max-width:760px){li{grid-template-columns:minmax(0,1fr) 110px;padding:14px 16px}.big{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}.pick{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}}
+</style>
+</head>
+<body>
+<header class="band"><div class="in">
+  <h1>What are you facing?</h1>
+  
+  <div class="side">UEE</div><div class="pick" id="pick-second"></div>
+  <div class="side">Revelators</div><div class="pick" id="pick-first"></div>
+</div></header>
+<main>
+<section class="band"><div class="in">
+  <div class="face" id="face" aria-live="polite"></div>
+  <div class="bar">
+    <fieldset id="sort"><legend>Sort by</legend></fieldset>
+    <fieldset id="rate"><legend>Celestium a turn</legend></fieldset>
+  </div>
+  <ol id="answers"></ol>
+</div></section>
+<section class="band"><div class="in">
+  <h2>All matchups</h2>
+  <div class="bar"><fieldset id="shown"><legend>Show</legend></fieldset></div>
+  <div class="scroll"><table id="all"></table></div>
+</div></section>
+<section class="band"><div class="in">
+  <h2>Where an answer is missing</h2>
+  <div class="gaps" id="gaps"></div>
+</div></section>
+</main>
+<footer class="band"><div class="in">
+  <h2>How to read it</h2>
+  <p><b>Scraps × 2.4</b>: breaks even against an enemy who spent 2.4 times the Scraps. Below 1: needs more than the enemy. &gt; at least, &lt; at most, ~ no clear winner, – nobody dared.</p>
+  <p><b>Celestium ×</b>: the same in Celestium, which is time in production.</p>
+  <p><b>Fight</b>: at the same price, +1 wins unhurt, −1 loses everything.</p>
+  <p><b>Price</b>: Scraps +Celestium, with weapons, Engineers and tower. <b>Turns</b>: until it is 25 tiles away; small: from stock. <b>Beats</b>: clearly, of all enemies.</p>
+  <p>Open ground, no research, played by a bot that doesn't know the Pyre's flames, the Mortar's reload and the Vessel's Fortify. The Leader counts as 28 Scraps. No Radar.</p>
+  <p id="about"></p>
+</div></footer>
+<script>
+{
+const D=/*DATA*/null;
+const $=id=>document.getElementById(id),esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const WALK=25,CLEAR=.15,U=D.units,foes=u=>D.first.includes(u)?D.second:D.first;
+const num=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2);
+const s=n=>n===1?'':'s';
+let facing='horrior',sort='s',rate=12,shown='s';
+// One matchup as the unit sees it
+const fight=(u,foe)=>{
+  const mine=D.first.includes(u),f=D.fights.find(x=>mine?x.first===u&&x.second===foe:x.first===foe&&x.second===u);
+  if(!f)return null;
+  const [a,b]=f.strikes.split(' / ');
+  return mine?{v:f.value,off:f.off,n:f.firstCount,m:f.secondCount,lost:f.lostFirst,killed:f.lostSecond,strikes:a,back:b,times:f.times,undecided:f.undecided,made:f.madeToCome,e:f.efficiency,k:f.known}
+    :{v:-f.value,off:f.off,n:f.secondCount,m:f.firstCount,lost:f.lostSecond,killed:f.lostFirst,strikes:b,back:a,times:f.times,undecided:f.undecided,made:f.madeToCome,e:f.efficiency&&1/f.efficiency,k:({AtLeast:'AtMost',AtMost:'AtLeast'})[f.known]??f.known};
+};
+const clear=f=>Math.abs(f.v)>Math.max(f.off,CLEAR);
+const holds=u=>D.holding.includes(u);
+// Celestium for each Scrap: a Scrap's worth of one unit takes longer to make than of another
+const pace=u=>{const t=take(u);return t?t.celestium/t.scraps:null};
+const worth=(u,foe,f)=>({s:f.e??null,c:f.e&&pace(u)&&pace(foe)?f.e*pace(foe)/pace(u):null});
+const times=(x,k)=>x==null?'–':(({AtLeast:'>',AtMost:'<',About:'~'})[k]??'')+(x>=10?x.toFixed(0):x>=.95?x.toFixed(1):x.toFixed(2));
+// "At most" is a loss and "at least" a win, whatever the number
+const tone=(x,k)=>x==null||k==='About'?'':k==='AtMost'?'bad':k==='AtLeast'?'good':x>=1.25?'good':x<=.8?'bad':'';
+const turns=c=>Math.ceil(c/rate);
+const take=u=>{
+  const p=U[u].practice;if(!p)return null;
+  const sum=k=>p.ingredients.reduce((t,i)=>t+i.amount*i[k],0);
+  const made=Math.max(0,...p.ingredients.map(i=>turns(i.amount*i.celestiumEach))),own=turns(p.celestium);
+  const at={};
+  const ready=n=>at[n]??=(x=>x?Math.max(0,...x.after.map(ready))+turns(x.celestium):0)(p.needs.find(x=>x.name===n));
+  const stands=Math.max(0,...p.needs.map(n=>ready(n.name)));
+  return{scraps:p.scraps+sum('scrapsEach'),celestium:p.celestium+sum('celestiumEach'),stock:own,ready:own+made,
+    walk:p.movement>1?Math.ceil(WALK/p.movement):0,first:stands+made+own,
+    before:p.needs.reduce((t,n)=>[t[0]+n.scraps,t[1]+n.celestium],[0,0])};
+};
+const beats=u=>foes(u).filter(f=>{const x=fight(u,f);return x&&clear(x)&&x.v>0});
+const loses=u=>foes(u).filter(f=>{const x=fight(u,f);return x&&clear(x)&&x.v<0});
+const img=(u,z)=>`<img class="px" src="${U[u].sprite}" alt="" data-z="${z}">`;
+const size=()=>document.querySelectorAll('img[data-z]').forEach(i=>{const f=()=>{i.style.width=i.naturalWidth*i.dataset.z+'px'};i.complete&&i.naturalWidth?f():i.onload=f});
+const names=l=>l.length?l.map(u=>esc(U[u].name)).join(', '):'nobody';
+
+const pick=(id,list)=>{$(id).innerHTML=list.map(u=>`<button id="u-${u}" data-u="${u}" aria-pressed="${u===facing}"><span class="stand">${img(u,2)}</span>${esc(U[u].name)}</button>`).join('')};
+const options=(id,list,now)=>{const f=$(id);f.querySelectorAll('button').forEach(b=>b.remove());
+  f.insertAdjacentHTML('beforeend',list.map(([v,t])=>`<button class="opt" id="${id}-${v}" data-v="${v}" aria-pressed="${v==now}">${t}</button>`).join(''))};
+
+function draw(){
+  document.querySelectorAll('.pick button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===facing));
+  const rows=foes(facing).map(u=>({u,f:fight(u,facing),t:take(u)})).filter(r=>r.f);
+  rows.forEach(x=>x.w=worth(x.u,facing,x.f));
+  const num0=x=>x==null?-1:x,down=k=>(a,b)=>num0(k(b))-num0(k(a))||b.f.v-a.f.v,up=k=>(a,b)=>(a.t?k(a.t):0)-(b.t?k(b.t):0)||b.f.v-a.f.v;
+  const by={s:down(x=>x.w.s),c:down(x=>x.w.c),fight:(a,b)=>b.f.v-a.f.v,soon:up(t=>t.ready+t.walk),price:up(t=>t.scraps)};
+  rows.sort(by[sort]);
+  const good=rows.filter(r=>clear(r.f)&&r.f.v>0),me=take(facing);
+  const cell=(k,v,tone='')=>`<div><dt>${k}</dt><dd class="${tone}">${v}</dd></div>`;
+  $('face').innerHTML=`${img(facing,3)}<div><h2>${esc(U[facing].name)}</h2>
+    <p class="soft">${U[facing].traits.map(esc).join(', ')}</p><dl class="nums">
+    ${cell('Scraps',me?me.scraps:'–')}${cell('Celestium',me?me.celestium:'–')}${cell('Answers',`${good.length}/${rows.length}`)}${cell('Beats',`${beats(facing).length}/${rows.length}`)}</dl></div>`;
+  $('answers').innerHTML=rows.map(({u,f,t,w})=>{
+    const p=U[u].practice,l=x=>Math.max(-1,Math.min(1,Math.log2(x)/2))*50,b=beats(u),bar=w.s==null?0:l(w.s);
+    return `<li><div class="who"><span class="s">${img(u,2)}</span><b>${esc(U[u].name)}</b></div>
+    <div class="track" aria-hidden="true"><i class="${bar<0?'n':''}" style="${bar<0?'right':'left'}:50%;width:${Math.abs(bar)}%"></i><s></s></div>
+    <dl class="nums big">
+      ${cell('Scraps ×',times(w.s,f.k),tone(w.s,f.k))}${cell('Celestium ×',times(w.c,f.k),tone(w.c,f.k))}${cell('Fight',num(f.v),clear(f)?(f.v>0?'good':'bad'):'')}
+      ${cell('Price',p?`${t.scraps} <small>+${t.celestium}</small>`:'–')}${cell('Turns',t?`${t.ready+t.walk}${t.stock<t.ready?` <small>${t.stock+t.walk}</small>`:''}`:'0')}${cell('Beats',`${b.length}/${foes(u).length}`)}
+    </dl>
+    <details><summary>More</summary><dl class="nums">
+      ${cell('Armies',`${f.n} : ${f.m}`)}${cell('Lost : killed',`${f.lost} : ${f.killed}`)}${cell('Strikes to kill : die',`${f.strikes} : ${f.back}`)}${cell('Range of fight','±'+f.off.toFixed(2))}${cell('Undecided',`${f.undecided}/${f.times}`)}${f.made?cell('Made to come',`${f.made}/${f.times}`):''}
+      ${t?cell('Make',t.ready)+(t.stock<t.ready?cell('Make, from stock',t.stock):'')+cell('Walk 25',holds(u)?'–':t.walk)+cell('First ever',t.first):''}</dl>
+      ${p?`<p class="soft"><small>${p.ingredients.map(i=>`${i.amount} ${esc(i.name)}`).concat(p.needs.map(n=>`${esc(n.name)} ${n.scraps} <span>+${n.celestium}</span>`)).join(' · ')}</small></p>`:''}
+      <p><small class="good">${names(b)}</small><br><small class="bad">${names(loses(u))}</small></p></details></li>`}).join('');
+  document.querySelectorAll('#all td').forEach(c=>c.classList.toggle('sel',c.dataset.a===facing||c.dataset.b===facing));
+  size();
+}
+function table(){
+  $('all').innerHTML=`<thead><tr><th class="name"></th>${D.second.map(u=>`<th scope="col">${esc(U[u].name)}</th>`).join('')}</tr></thead><tbody>`+D.first.map(a=>`<tr><th scope="row" class="name">${esc(U[a].name)}</th>${D.second.map(b=>{
+    const f=fight(a,b);if(!f)return'<td></td>';
+    const x=shown==='v'?null:worth(a,b,f)[shown],t=shown==='v'?num(f.v):times(x,f.k);
+    const c=shown==='v'?(clear(f)?(f.v>0?'g2':'b2'):f.v>=CLEAR?'g1':f.v<=-CLEAR?'b1':''):({good:x>=2?'g2':'g1',bad:x<=.5?'b2':'b1'})[tone(x,f.k)]??'';
+    return `<td data-a="${a}" data-b="${b}"><button class="${c}" data-u="${facing===a?a:b}" aria-label="${esc(U[a].name)} against ${esc(U[b].name)}: ${t}">${t}</button></td>`}).join('')}</tr>`).join('')+'</tbody>';
+}
+function gaps(){
+  const answers=u=>foes(u).filter(f=>{const x=fight(f,u);return x&&clear(x)&&x.v>0}),none=l=>l.filter(u=>!answers(u).some(f=>!holds(f)));
+  const few=D.second.filter(u=>beats(u).length<=1);
+  const list=(l,why)=>l.length?`<ul>${l.map(u=>`<li><b>${esc(U[u].name)}</b>${why(u)}</li>`).join('')}</ul>`:'<p>None.</p>';
+  const best=u=>{const r=foes(u).filter(f=>!holds(f)).map(f=>[f,fight(f,u)]).filter(x=>x[1]).sort((a,b)=>b[1].v-a[1].v)[0];const held=answers(u);return `: closest is ${esc(U[r[0]].name)} (${num(r[1].v)})${held.length?`. ${names(held)} holds`:''}`};
+  $('gaps').innerHTML=`<div><h3>UEE, beaten by nobody</h3>${list(none(D.second),best)}</div>
+    <div><h3>Revelators, beaten by nothing that moves</h3>${list(none(D.first),best)}</div>
+    <div><h3>UEE, beats 0 or 1</h3>${list(few,u=>`: ${names(beats(u))}`)}</div>`;
+}
+const go=u=>{facing=u;draw()};
+addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.u){const jump=b.closest('#all')||innerWidth<=760;go(b.dataset.u);try{history.replaceState(null,'','#'+facing)}catch{}
+    if(jump)$('face').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+  else if(b.closest('#sort')){sort=b.dataset.v;controls();draw()}
+  else if(b.closest('#shown')){shown=b.dataset.v;controls();table();draw()}
+  else if(b.closest('#rate')){rate=+b.dataset.v;controls();draw()}});
+const controls=()=>{options('shown',[['s','Scraps ×'],['c','Celestium ×'],['v','Fight']],shown);options('sort',[['s','Scraps ×'],['c','Celestium ×'],['fight','Fight'],['soon','Turns'],['price','Price']],sort);options('rate',[[7,'7'],[12,'12'],[15,'15']],rate)};
+const fromHash=()=>{const u=location.hash.slice(1);if(U[u])facing=u};
+addEventListener('hashchange',()=>{fromHash();draw()});
+fromHash();pick('pick-second',D.second);pick('pick-first',D.first);controls();table();gaps();draw();
+$('about').textContent=`Measured ${D.about}. Made by the arena (runner/LowAgeBalance), again after every round of changes.`;
+}
+</script>
+</body>
+</html>

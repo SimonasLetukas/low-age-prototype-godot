@@ -11,8 +11,8 @@ namespace LowAgeData.Collections
                 new Doodad(
                     id: DoodadId.ShamanWondrousGoo,
                     displayName: "Wondrous Goo",
-                    description: "Any unit in or passing through this area is contaminated: has its Vision and attack " +
-                                 "Distance reduced by 4 (up to a minimum) until the end of its next action and " +
+                    description: "Any unit in or passing through this area, friend or foe, is contaminated: has its " +
+                                 "Vision and attack Distance reduced by 4 (down to a minimum) until the end of its next action and " +
                                  "receives 3 Pure Damage at the start of it.",
                     onCollisionEffect: EffectId.Shaman.WondrousGooSearch,
                     collisionFilters: new List<IFilterItem>

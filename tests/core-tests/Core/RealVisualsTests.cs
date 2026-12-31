@@ -385,4 +385,14 @@ public class RealVisualsTests
 
         return true;
     }
+
+    [Fact]
+    public void WhatIsDrawnAboveTheMapsOverlays_ShouldBeADoodadLyingOnTheGround()
+    {
+        var lying = RealContent.Blueprint.Entities.Doodads.Where(doodad => doodad.OccupiesSpace is false)
+            .Select(doodad => doodad.Id.ToString());
+
+        Visuals.Entities.Where(visual => visual.AboveMapOverlays).Select(visual => visual.Id.ToString())
+            .Should().NotBeEmpty().And.BeSubsetOf(lying, "anything standing on its tile is sorted with the units");
+    }
 }

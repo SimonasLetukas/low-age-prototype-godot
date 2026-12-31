@@ -211,6 +211,10 @@ public sealed class AbilityValidator
     public sealed class ActorHasEnoughAction : IAbilityValidatorItem
     {
         public required ActionEconomy ActionEconomy { get; init; }
+
+        /// <inheritdoc cref="Data.Ability.AllowedAfterMoving"/>
+        public required bool AllowedAfterMoving { get; init; }
+
         public required bool ActionNeeded { get; init; }
         public required bool IsRequeued { get; init; }
 
@@ -222,9 +226,13 @@ public sealed class AbilityValidator
             if (ActionNeeded is false)
                 return ValidationResult.Valid;
 
-            return ActionEconomy.CanUseAbilityAction
-                ? ValidationResult.Valid
-                : ValidationResult.Invalid("Ability action is not available.");
+            if (ActionEconomy.CanUseAbility(AllowedAfterMoving))
+                return ValidationResult.Valid;
+
+            return ValidationResult.Invalid(ActionEconomy.MovedTooFarForAbilities
+                ? "This ability can't be used after moving more than " +
+                  $"{ActionEconomy.Config.MinimumAllowedMovement} tile."
+                : "Ability action is not available.");
         }
     }
 

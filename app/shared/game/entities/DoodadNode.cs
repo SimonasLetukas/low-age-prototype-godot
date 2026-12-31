@@ -84,7 +84,7 @@ public sealed partial class DoodadNode : EntityNode, INodeFromBlueprint<Data.Doo
     {
         Renderer.Initialize(this, isDynamic: Entity.OccupiesSpace);
         if (Entity.OccupiesSpace is false)
-            Renderer.LieOnGround();
+            Renderer.LieOnGround(Visual.AboveMapOverlays);
     }
 
     /// <summary>Its player always sees it; other players while they see one of its tiles.</summary>

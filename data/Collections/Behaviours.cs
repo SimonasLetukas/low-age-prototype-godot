@@ -1293,20 +1293,39 @@ namespace LowAgeData.Collections
                 new Wait(
                     id: BehaviourId.Shaman.WondrousGooFeatureWait,
                     displayName: nameof(BehaviourId.Shaman.WondrousGooFeatureWait).CamelCaseToWords(),
-                    description: "Effect area will expand at the end of this action phase.",
+                    description: "Grows to 3x3 tiles at the end of this action phase.",
                     endsAt: EndsAt.EndOf.This.ActionPhase,
                     nextBehaviour: BehaviourId.Shaman.WondrousGooFeatureBuff),
 
                 new Buff(
                     id: BehaviourId.Shaman.WondrousGooFeatureBuff,
                     displayName: nameof(BehaviourId.Shaman.WondrousGooFeatureBuff).CamelCaseToWords(),
-                    description: "Effect area will disappear at the end of this action phase.",
+                    description: "Grows to 5x5 tiles at the end of this action phase.",
                     modificationFlags: null,
                     initialModifications: new List<Modification>
                     {
                         new SizeModification(
                             change: Change.SetMax,
                             amount: 3)
+                    },
+                    initialEffects: null,
+                    finalModifications: null,
+                    finalEffects: new List<EffectId>
+                    {
+                        EffectId.Shaman.WondrousGooSpread
+                    },
+                    endsAt: EndsAt.EndOf.This.ActionPhase),
+
+                new Buff(
+                    id: BehaviourId.Shaman.WondrousGooFeatureSpreadBuff,
+                    displayName: nameof(BehaviourId.Shaman.WondrousGooFeatureSpreadBuff).CamelCaseToWords(),
+                    description: "Disappears at the end of this action phase.",
+                    modificationFlags: null,
+                    initialModifications: new List<Modification>
+                    {
+                        new SizeModification(
+                            change: Change.SetMax,
+                            amount: 5)
                     },
                     initialEffects: null,
                     finalModifications: null,
@@ -1319,7 +1338,7 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Shaman.WondrousGooBuff,
                     displayName: nameof(BehaviourId.Shaman.WondrousGooBuff).CamelCaseToWords(),
-                    description: "Unit has its Vision and attack Distance reduced by 4 (up to a minimum) " +
+                    description: "Unit has its Vision and attack Distance reduced by 4 (down to a minimum) " +
                                  "until the end of its next action and receives 3 Pure Damage at the start of it.",
                     modificationFlags: null,
                     initialModifications: new List<Modification>

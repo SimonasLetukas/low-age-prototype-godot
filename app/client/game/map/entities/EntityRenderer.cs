@@ -47,6 +47,7 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
     private bool _spriteShown;
     private bool _highlighted;
     private bool _liesOnGround;
+    private bool _isAboveOverlays;
     private FrameLoop? _frames;
     private float _opacity = 1;
     private FrameLoop? _overlayFrames;
@@ -143,13 +144,28 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
 
     /// <summary>
     /// It lies on the ground, like a patch: outlined only while highlighted (hovered or selected,
-    /// <see cref="SetOutline"/>), and on low ground drawn below an entity standing over its tile (e.g. a structure
-    /// around it, see <see cref="CompareRenderers"/>).
+    /// <see cref="SetOutline"/>), and on low ground drawn on the terrain, below everything the map lays over it and every
+    /// entity; on high ground above what provides it.
     /// </summary>
-    public void LieOnGround()
+    /// <param name="isAboveOverlays">Whether it is drawn above all of them instead
+    /// (<see cref="EntityVisual.AboveMapOverlays"/>).</param>
+    public void LieOnGround(bool isAboveOverlays)
     {
         _liesOnGround = true;
+        _isAboveOverlays = isAboveOverlays;
         UpdateOutlineDrawn();
+        UpdateGroundZIndex();
+    }
+
+    private void UpdateGroundZIndex()
+    {
+        if (_liesOnGround is false)
+            return;
+
+        _spriteContainer.ZAsRelative = _isAboveOverlays is false && _isOnHighGround;
+        _spriteContainer.ZIndex = _isAboveOverlays ? Constants.OnTopZIndex
+            : _isOnHighGround ? 0
+            : Constants.GroundZIndex;
     }
 
     private void UpdateOutlineDrawn() => (_sprite.Material as ShaderMaterial)?.SetShaderParameter("draw_outline",
@@ -181,9 +197,6 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
             _spriteContainer.Modulate = new Color(Colors.White, _opacity);
         _sprite.Texture = _frames.Current;
         _icon.Texture = _frames.Current;
-
-        _spriteContainer.ZAsRelative = sprite.OnTop is false;
-        _spriteContainer.ZIndex = sprite.OnTop ? Constants.OnTopZIndex : 0;
 
         _sprite.RegionRect = new Rect2(_padding * -1, SpriteSize + (_padding * 2));
         
@@ -494,6 +507,7 @@ public partial class EntityRenderer : Node2D, IEquatable<EntityRenderer>
         _isOnHighGround = isOnHighGround;
         YHighGroundOffset = yHighGroundOffset ?? 0;
         _entityBelow = entityBelow;
+        UpdateGroundZIndex();
     }
     
     public void ResetElevationOffset()

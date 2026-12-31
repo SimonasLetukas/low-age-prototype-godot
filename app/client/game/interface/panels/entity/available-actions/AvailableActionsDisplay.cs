@@ -27,7 +27,7 @@ public partial class AvailableActionsDisplay : VFlowContainer
 			{
 				icon = Icons.Values.First();
 			}
-			item.Set(icon, "Melee attack action is available!");
+			item.Set(icon, ActionHints.Attack(actionEconomy, AttackType.Melee));
 			AddChild(item);
 		}
 		
@@ -38,7 +38,7 @@ public partial class AvailableActionsDisplay : VFlowContainer
 			{
 				icon = Icons.Values.First();
 			}
-			item.Set(icon, "Ranged attack action is available!");
+			item.Set(icon, ActionHints.Attack(actionEconomy, AttackType.Ranged));
 			AddChild(item);
 		}
 		
@@ -49,7 +49,7 @@ public partial class AvailableActionsDisplay : VFlowContainer
 			{
 				icon = Icons.Values.First();
 			}
-			item.Set(icon, "Ability action is available!");
+			item.Set(icon, ActionHints.Ability(actionEconomy));
 			AddChild(item);
 		}
 
@@ -60,7 +60,7 @@ public partial class AvailableActionsDisplay : VFlowContainer
 			{
 				icon = Icons.Values.First();
 			}
-			item.Set(icon, "Movement action is available!");
+			item.Set(icon, ActionHints.Movement(actionEconomy));
 			AddChild(item);
 		}
 	}

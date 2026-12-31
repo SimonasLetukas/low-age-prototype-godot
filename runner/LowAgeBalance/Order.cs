@@ -13,6 +13,9 @@ public sealed record Order(string Name, IReadOnlyList<Order.Step> Steps)
 
     public sealed record Attack(Guid Target, Data.AttackType Type) : Step;
 
+    /// <summary>An attack at a tile, where an ability standing in for it aims at one.</summary>
+    public sealed record AttackTile(Vector2Int At, Data.AttackType Type) : Step;
+
     /// <param name="Tile">The tile aimed at, or the second aim after the target.</param>
     public sealed record Use(Data.AbilityId Ability, Guid? Target = null, Vector2Int? Tile = null) : Step;
 
@@ -27,6 +30,7 @@ public sealed record Order(string Name, IReadOnlyList<Order.Step> Steps)
     {
         MoveTo => "move",
         Attack attack => attack.Type.Equals(Data.AttackType.Melee) ? "strike" : "shoot",
+        AttackTile => "shoot at a tile",
         Use use => use.Ability.ToString(),
         _ => throw new ArgumentOutOfRangeException(nameof(step))
     };
@@ -58,6 +62,10 @@ public sealed record Order(string Name, IReadOnlyList<Order.Step> Steps)
                     is { } to
                     ? player.RequestMove(unit, to)
                     : ValidationResult.Invalid("It can't go there.");
+            case AttackTile shot:
+                return game.Map!.Grid.GetHighestTile(shot.At) is { } tile
+                    ? player.RequestAttack(actor, tile, shot.Type)
+                    : ValidationResult.Invalid("There is no such tile.");
             case Attack attack when game.Entities.GetById(attack.Target) is { } target:
                 return player.RequestAttack(actor, target, attack.Type);
             case Use use when actor.Abilities.FirstOrDefault(each => each.Blueprint.Id.Equals(use.Ability)) is { } ability:

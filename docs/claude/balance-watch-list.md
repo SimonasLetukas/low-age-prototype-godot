@@ -7,7 +7,7 @@ version and content it names.
 ## Watch list
 
 Claims, each of which can turn out wrong. "Level" is the highest level of evidence so far (balance.md, "Evidence"); B1
-to B7 are the measurements below. **Nothing in the content is calculated yet**: costs, stats and abilities are intuition
+to B9 are the measurements below. **Nothing in the content is calculated yet**: costs, stats and abilities are intuition
 (the user, 2026-12-30). So a claim marked *price* only says that strength and price don't fit, not which of them is
 wrong.
 
@@ -26,16 +26,20 @@ stronger than it says.
 | W4 | The UEE has no meta unit yet (*price*) | the same: a Vessel, a Hawk, Marksmen or Mortars make the army worse (B2) | 2 | The same mixes at equal worth, with a bot that uses supporters well |
 | W5 | Only Camou rewards the Revelators for splitting up | together or apart: Camou +0.30, Big Bad Bull −0.22 to 0 (B2) | 2 | What should make a Bull want to be alone? |
 | W6 | The UEE has too little to do with more Celestium | the third structure makes 4 of its 32 builds faster and nothing else; the Revelators' weapon buildings gain 7% each, which is fine (the user) (B2) | 3 | Something that runs on Celestium all the time: shields (the plan, "Experiments to try") |
-| W7 | A Big Bad Bull can't do its job | it can't walk up and push: 0.8 pushes a fight, 3.3 when allowed, at the same strength (B2) | 2 | The plan's "What may follow a move" |
-| W8 | A Shaman can't do its job | three lose to four Marksmen (−0.47), and win (+0.10) when the goo may follow a move (B2) | 2 | The same |
+| W7 | A Big Bad Bull can walk up and push, but a push is hardly better than a strike | allowed after any move now ([log](../balance/log/2026-12-30-bull-walks-up-and-pushes.md)): it also pushes 2 tiles: 3.8 pushes a fight instead of 2.5, strength +0.02 ±0.12; its gain over the best other thing is about 0 (B8) | 2 | In a playtest: does it feel right? If the push should be a reason to build it, 1 or 2 more damage against a wall |
+| W8 | The Shaman is the answer to shooters | its goo grows to 5×5 now ([log](../balance/log/2026-12-30-goo-grows-twice.md)): +0.17 ±0.14 over 40 pairs of fights, most of it beside other units (B8) | 2 | In a playtest: does it take a place away from Marksmen, or just a turn? |
 | W9 | Counters fade as armies grow | Quickdraw against Horrior: +0.20 with 2 against 1, −0.41 with 7 against 4 (B1) | 2 | Matters for the UEE's ball; Revelators shouldn't fight that way |
 | W10 | The Revelators expand faster | sketch bots, greedy against greedy: 10 resource spots to 6 by turn 24, as in the user's own games (B2) | 4 | Bots with a plan (plan, step 6) |
 | W11 | A Quickdraw can't circle a lone Horrior | one against one: a draw; if it may shoot after moving, it wins untouched (B3) | 2 | Shooting after a move for the Revelators' shooters only? |
 | W12 | The Mummy can besiege | UEE structures are Mechanical and Armoured now ([log](../balance/log/2026-12-30-roaches-besiege-omen-and-mortar-dearer.md)): 7 bites for a Power Pole, 12 for a Battery Core, 3 bites a Roach (B5) | 1 | In a playtest: can the UEE answer several Mummies, or does the core fall too fast? |
-| W13 | The Omen doesn't pay in small skirmishes | costs 45 Scraps and 150 Celestium now, before 30 and 90 (same entry) | 1 | Is it still built, and for the ball? |
-| W14 | Mortars are hard to mass | take 120 Celestium now, twice a Marksman (same entry) | 1 | How many are there in a playtest's late ball? |
+| W13 | The Omen doesn't pay in small skirmishes | costs 35 Scraps and 110 Celestium now, before 30 and 90 | 1 | Is it still built, and for the ball? |
+| W14 | Mortars are hard to mass | take 100 Celestium now, a Marksman 60 | 1 | How many are there in a playtest's late ball? |
 | W15 | Everyone seeing 6 instead of 5 helps shooters, against slow enemies only | +0.13 ±0.10 over 6 fights, nearly all of it 2 Quickdraws against a Horrior (+0.48 ±0.23); nothing against Camou and Gorgers, who cross the difference in one move, and nothing for Marksmen, Pyre and Shaman (B6) | 2 | The user decides. It makes the Quickdraw what it is meant to be against a lone Horrior, but doesn't mend shooters in general |
-| W16 | Two Gorgers for a group of Marksmen is a fair trade | yes when the group is caught together: 13 to 14 Scraps for 18 to 24; no when it stands apart: 13 for 9 (B6). Against Horriors they die for nothing: 12 to 23 for 0 | 2 | Keep the numbers. Whether Revelators lack an answer to Horriors: Pyre and two Camous beat one, so no gap for the Gorger to fill |
+| W16 | Two Gorgers for a group of Marksmen is a fair trade | yes when the group is caught together: 13 to 14 Scraps for 18 to 24; no when it stands apart: 13 for 9 (B6). Against Horriors they die for nothing: 12 to 23 for 0 | 2 | Keep the numbers. Whether Revelators lack an answer to Horriors: a Pyre beats a marching one; for the same price Camous are only even ([counters](../balance/counters.md)). Not the Gorger's job either way |
+| W18 | The UEE can't bring an answer to a Big Bad Bull along | of what moves, a Horrior holds it (−0.02) and a Surfer comes closest (−0.14); the rest loses clearly. A Ballista on its tower stops it: thinking Bulls stay away, charging ones die. The Bull is there in turn 13, the first Ballista in turn 31 ([counters](../balance/counters.md)) | 2 | Is holding a place enough of an answer (the user)? What holds the UEE's side until the first Ballista? |
+| W19 | No Revelator clearly beats a Surfer | same table: at best even (Parasite, Quickdraw, Slave) | 2 | Fine if a Surfer has to be ignored and its Horrior kited; otherwise the Quickdraw is the one meant to |
+| W20 | Infiltration pays on a Bastion, not on a Watchtower | Leader and 2 Camous against a Ballista: on a Bastion −0.51 without, +0.86 with; on a Watchtower +0.82 and +0.78 (B9). The tower has one tile, the Ballista's; Silent Assassin tears it down (95 Health) but not a Bastion (550) | 2 | As meant |
+| W21 | A Ballista alone doesn't hold a fortification | with a Gate beside it, 53 to 68 Scraps, it loses to every attacker of about 53 but Bulls (B9) | 2 | What does it take: a Horrior on the Gate, two Ballistas on a Bastion? |
 
 To watch: whether the Citadel is too easy to block. If so, the Leader may bring units out where he stands (the user's
 second choice for the Revelators' dilemma).
@@ -55,6 +59,48 @@ Answered or dropped:
 - *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 12).
 
 ## Baselines
+
+### B9. A Ballista on fortifications (2026-12-30, v0.6.8, data f45aaef0fb21)
+
+`forts.json`, 4 fights each: a Gate across the way, a Watchtower or a Bastion at its end with one Ballista on it (53 and
+68 Scraps with the Engineer); the attackers cost 45 to 56. Value for the attackers, without and with Infiltration.
+
+| Attackers | Watchtower | with Infiltration | Bastion | with Infiltration |
+|---|---|---|---|---|
+| 6 Quickdraws | +1.00 | +1.00 | +0.94 | +0.94 |
+| 5 Shamans | +0.95 | +0.95 | +0.93 | +0.93 |
+| 5 Camous | +0.93 | +0.88 | +0.79 | +0.92 |
+| 3 Camous, 2 Shamans | +0.90 | +0.90 | +0.96 | +0.96 |
+| 3 Pyres | +0.83 | +0.83 | +0.72 | +0.72 |
+| Leader, 2 Camous | +0.82 | +0.78 | **−0.51** | **+0.86** |
+| 2 Bulls, 2 Pyres | +0.85 | +0.85 | +0.46 ±0.74 | +0.46 ±0.74 |
+| 4 Bulls | +0.31 ±0.84 | +0.31 ±0.84 | **−0.89** | **−0.89** |
+
+### B8. Push, goo and Pyres (2026-12-30, v0.6.8, data 1c24318090cb)
+
+`push.json`, `goo.json` (10 pairs of fights each), `mass-pyre.json` (6 fights each, data 0deaf4120994). The counters
+table: [counters.md](../balance/counters.md).
+
+**The Bull's push**, all fights together, against one tile after a step only: one tile after any move −0.01 ±0.10 (3.6
+uses a fight instead of 2.5), two tiles after any move +0.02 ±0.12 (3.8).
+
+| **The goo** grows to 5×5 | Before | Now | Change |
+|---|---|---|---|
+| 2 Shamans, 3 Marksmen | +0.02 | +0.14 | +0.12 ±0.33 |
+| 3 Shamans, 4 Marksmen | +0.05 | +0.13 | +0.08 ±0.41 |
+| Shaman, Camou, Quickdraw, 3 Marksmen | +0.48 | +0.71 | +0.23 ±0.15 |
+| 2 Shamans, Camou, Horrior and 2 Marksmen | −0.27 | −0.03 | +0.24 ±0.18 |
+| all | | | **+0.17 ±0.14** |
+
+| **3 Pyres** (45 Scraps) against | Value | Lost by them / the UEE |
+|---|---|---|
+| 2 Surfers | −0.53 ±0.34 | 30 / 9 |
+| Horrior and 3 Marksmen | −0.48 ±0.22 | 23 / 7 |
+| 2 Horriors and 2 Marksmen | −0.33 ±0.20 | 10 / 0 |
+| 2 Vessels | −0.33 ±0.20 | 0 / 0 |
+| 4 Marksmen | −0.23 ±0.22 | 13 / 8 |
+| 3 Horriors | −0.18 ±0.34 | 13 / 9 |
+| 3 Mortars | −0.12 ±0.15 | 8 / 8 |
 
 ### B7. Camou, small and large (2026-12-30, v0.6.8, data 67286fa8cca8 and cca63c109787)
 

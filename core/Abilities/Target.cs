@@ -131,6 +131,7 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
         => new AbilityValidator.ActorHasEnoughAction
         {
             ActionEconomy = Owner.ActionEconomy,
+            AllowedAfterMoving = Blueprint.AllowedAfterMoving,
             ActionNeeded = CasterConsumesAction,
             IsRequeued = isRequeued
         };

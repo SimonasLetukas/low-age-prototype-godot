@@ -73,11 +73,14 @@ nothing about units or abilities:
 dotnet run -c Release --project runner/LowAgeBalance -- run <file> [--times <n>] [--minutes <m>] [--only <text>]
 dotnet run -c Release --project runner/LowAgeBalance -- puzzles [--only <text>]
 dotnet run -c Release --project runner/LowAgeBalance -- watch <file> <part of a fight's title> [--seed <n>]
+dotnet run -c Release --project runner/LowAgeBalance -- strikes
+dotnet run -c Release --project runner/LowAgeBalance -- page <fights.json of a run of counters.json>
 ```
 
 - **A question is a file** in `runner/LowAgeBalance/fights`: the fights (armies, how far apart they start, `together` or
-  `apart` from three sides), how often, and *variants* of the content to fight them with. A variant changes `data.json`
-  by JSON path (`set`, `add`, `without`), so a new number or a removed ability can be tried without touching the content.
+  `apart` from three sides, or a fort: `secondFort`), how often, and *variants* of the content to fight them with. A
+  variant changes `data.json` by JSON path (`set`, `add`, `without`), so a new number or a removed ability can be tried
+  without touching the content.
   `arena.json` holds what every fight leaves out (what needs a base). The fields are explained in `Experiment.cs`.
 - **The report** (Markdown, its path is printed) has each fight's value with its range, what each side lost in Scraps,
   the difference each variant makes in the same fights, the uses and gains of abilities, worths and counters if asked
@@ -114,6 +117,17 @@ What the numbers mean:
 - **A counter is three numbers**: its *power* (value at equal cost), its *access* (strikes per action: how often it gets
   to attack at all) and its *scale* (value in large armies minus value in small ones). A counter can fail by any of
   them.
+- **Efficiency** (`Efficiency.cs`): what one Scrap of a unit is worth in Scraps of its enemy, 2.4 meaning that it breaks
+  even against an enemy who spent 2.4 times as much. A fight at equal price can't show it, since most clear winners lose
+  nothing there; so the winner fights enemies about 2 and 4 times as dear (`scales`), and where the value crosses 0 is the
+  number. The same in Celestium, which is production time rather than money: everything in production gets all of it.
+- **A counter has to be had, too.** Winning the fight isn't enough: its *full cost* (weapons and operators included), what
+  it *needs first*, how soon it is *in the fight* after deciding, and how many other things it is *good against*, which is
+  its opportunity cost (`Practice.cs` traces them from the content). Read them by faction: Revelators bank weapons and
+  decide late, so a specialist is fine; the UEE decides turns ahead, so a unit good against one thing is a warning. What a
+  purchase kept from being bought needs whole games (bots with a plan); whether a player sees it coming, playtests.
+- **The counters page** ([counters.md](../balance/counters.md), to look things up: counters.html next to it) has all of it for
+  every Revelator fighter against every UEE unit. Made anew after a round of changes (`run counters.json`, then `page`).
 - **Army mix**: every army of equal cost against every other, solved for the mix nobody can beat. A unit in no such mix
   at any budget is too weak, one in all of them too strong. Shares jump when two armies are nearly equal, so resample
   the fights and give the range.
@@ -187,6 +201,24 @@ income, resource spots, danger to the Leader and the core) and marks for what tu
 
 The goals are agreed; numbers in *italic* are proposals for them.
 
+## What a turn is worth
+
+Reference points for "is six turns long?". Celestium pays what is built over time: 7 a turn at first, 12 with one
+Extractor or Obelisk, 15 with two, 17 with four.
+
+| In | with 7 | with 12 | with 15 |
+|---|---|---|---|
+| 38 to 40: Power Pole, Collector, Hut | 6 turns | 4 | 3 |
+| 50 to 60: Horrior, Marksman, Military Base, Smith | 8 to 9 | 5 | 4 |
+| 100 to 110: Mortar, Vessel, Omen, Alchemy | 15 to 16 | 9 to 10 | 7 to 8 |
+
+- **Walking** from one start to the other on TwisterSmall (55 Movement): Horrior and Mummy 14 turns, Pyre, Surfer,
+  Marksman and Camou 5 to 6, Slave 4. Twister is twice as wide.
+- **One Mummy's siege** (a Roach every second turn, each biting in 3): a Power Pole falls in turn 5, a Collector or a
+  Military Base's 11 bites in turns 6 and 8, a Battery Core in turn 9. Two Mummies: turns 3, 3, 5 and 5.
+- So in the time one Mummy takes for a Power Pole, a UEE with 12 Celestium trains one more unit, its Marksmen come from
+  anywhere on the small map and its Horriors from 20 tiles away, and it needs 4 turns to build the pole again.
+
 ## Numbers to trust
 
 The aim is numbers one can calculate with again, so that "20 Scraps ahead" means something. They are earned in this
@@ -224,6 +256,9 @@ check the measures before believing them:
 - **Paper against arena**: the share of winners the matchup strength picks. Under 65%, stop using it.
 
 ## Changing numbers
+
+**Small steps (decided by the user):** a number moves by a little, about 10 to 25%, unless a measurement shows that much
+more is needed, which should be rare. Then the entry in the log says which one.
 
 | What is off | Look first at |
 |---|---|

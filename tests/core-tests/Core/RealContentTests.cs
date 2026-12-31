@@ -154,6 +154,10 @@ public class RealContentTests
         => LowAgeCore.ContentChecks.AttackOverrideProblems(Content).Should().BeEmpty();
 
     [Fact]
+    public void EveryAbilityAllowedAfterMoving_ShouldTakeTheAbilityActionOfAnActionPhase()
+        => LowAgeCore.ContentChecks.AllowedAfterMovingProblems(Content).Should().BeEmpty();
+
+    [Fact]
     public void EveryCreationAndResearchGiven_ShouldBeOneTheRulesPlay()
         => LowAgeCore.ContentChecks.CreationProblems(Content).Should().BeEmpty();
 

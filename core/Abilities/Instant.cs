@@ -32,6 +32,7 @@ public class Instant : ActiveAbility<InstantRequest, InstantFocus>, IClassFromBl
             new AbilityValidator.ActorHasEnoughAction
             {
                 ActionEconomy = Owner.ActionEconomy,
+                AllowedAfterMoving = Blueprint.AllowedAfterMoving,
                 ActionNeeded = CasterConsumesAction,
                 IsRequeued = request.IsRequeued
             },

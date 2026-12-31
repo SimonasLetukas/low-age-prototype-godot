@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3 uid="uid://ba8roqfkqi5rh"]
+[gd_scene load_steps=10 format=3 uid="uid://ba8roqfkqi5rh"]
 
 [ext_resource type="PackedScene" uid="uid://b2me7lpqetnom" path="res://app/client/game/interface/shared/BaseButton.tscn" id="1"]
 [ext_resource type="Texture2D" uid="uid://cowuxof271j4d" path="res://assets/icons/icon_ability_build.png" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" uid="uid://b1tiga6d3y0ru" path="res://assets/sprites/interface/small-panel-borderless-inverted-x4.png" id="5"]
 [ext_resource type="Texture2D" uid="uid://b03h6jrccyqp0" path="res://assets/sprites/interface/small-panel-borderless-x4.png" id="6"]
 [ext_resource type="PackedScene" uid="uid://dax8eksfbotqw" path="res://app/client/game/interface/shared/Text.tscn" id="7_7a1pl"]
+[ext_resource type="Texture2D" uid="uid://cs3u660upkhcp" path="res://assets/icons/icon_movement_big.png" id="8_moved"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_o2at3"]
 resource_local_to_scene = true
@@ -37,3 +38,15 @@ horizontal_alignment = 1
 vertical_alignment = 1
 HasOutline = true
 IsBlue = true
+
+[node name="AllowedAfterMoving" type="TextureRect" parent="." index="2"]
+visible = false
+layout_mode = 0
+offset_left = 21.0
+offset_top = 21.0
+offset_right = 39.0
+offset_bottom = 39.0
+mouse_filter = 2
+texture = ExtResource("8_moved")
+expand_mode = 1
+stretch_mode = 5

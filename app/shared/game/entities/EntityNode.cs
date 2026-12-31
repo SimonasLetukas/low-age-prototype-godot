@@ -545,7 +545,8 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         {
             case Patch patch:
                 Renderer.Visible = false;
-                _patch ??= EntityPatch.InstantiateAsChild(patch, this, () => Context.Session.LoadingSavedGame);
+                _patch ??= EntityPatch.InstantiateAsChild(patch, this, Visual.AboveMapOverlays,
+                    () => Context.Session.LoadingSavedGame);
                 break;
             case Likeness:
                 break; // Drawn once it is known whose

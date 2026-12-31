@@ -13,7 +13,8 @@ namespace LowAgeData
             string displayName,
             string description, 
             EndsAt? cooldown = null,
-            IList<Payment>? cost = null)
+            IList<Payment>? cost = null,
+            bool? allowedAfterMoving = null)
         {
             Id = id;
             TurnPhase = turnPhase;
@@ -22,6 +23,7 @@ namespace LowAgeData
             Loops = loops;
             Cooldown = cooldown ?? EndsAt.Instant;
             Cost = cost ?? new List<Payment>();
+            AllowedAfterMoving = allowedAfterMoving ?? false;
             DisplayName = displayName;
             Description = description;
         }
@@ -63,6 +65,14 @@ namespace LowAgeData
         /// <see cref="Common.TurnPhase.Passive"/> - cost is not used.
         /// </summary>
         public IList<Payment> Cost { get; }
+
+        /// <summary>
+        /// If true, it can be used however far its <see cref="Actor"/> moved in the same action, otherwise (by default)
+        /// after a single step at most, as a ranged attack: for abilities meant for arriving, not for those meant to cost
+        /// the walk. Only for abilities of <see cref="Common.TurnPhase.Action"/> that take the actor's ability action (an
+        /// <see cref="AttackOverride"/> follows its attack's rule). Its button then shows the movement icon.
+        /// </summary>
+        public bool AllowedAfterMoving { get; }
         
         public string DisplayName { get; }
         public string Description { get; }

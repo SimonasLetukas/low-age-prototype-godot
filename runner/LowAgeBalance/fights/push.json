@@ -1,0 +1,18 @@
+{
+  "question": "What do walking up and pushing, and pushing farther, change for the Big Bad Bull?",
+  "extends": "arena.json",
+  "turns": 14,
+  "times": 10,
+  "thoroughness": { "turns": 3 },
+  "variants": [
+    {"name": "1 tile, after a step only", "content": [{"path": "$.abilities[?(@.id=='ability-big-bad-bull-unleash-the-rage')].allowedAfterMoving", "set": false}, {"path": "$.effects[?(@.id=='effect-big-bad-bull-unleash-the-rage-force')].amount", "set": 1}]},
+    {"name": "1 tile, after any move", "content": [{"path": "$.effects[?(@.id=='effect-big-bad-bull-unleash-the-rage-force')].amount", "set": 1}]},
+    {"name": "2 tiles, after any move"}
+  ],
+  "fights": [
+    {"first": {"big-bad-bull": 1}, "second": {"horrior": 1}},
+    {"first": {"big-bad-bull": 1}, "second": {"marksman": 2}},
+    {"first": {"big-bad-bull": 2}, "second": {"horrior": 1, "marksman": 2}},
+    {"first": {"big-bad-bull": 2}, "second": {"horrior": 2}}
+  ]
+}
