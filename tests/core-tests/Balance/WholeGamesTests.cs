@@ -44,11 +44,11 @@ public class WholeGamesTests
     [Fact]
     public void A_game_between_plans_grows_both_sides_and_plays_the_same_again()
     {
-        PlayedGame Play() => Commands.GamesOn("TwisterSmall").Play(Commands.Plans["revelators-attack"], Commands.Plans["uee-grow"], 1, 14);
+        PlayedGame Play() => Commands.GamesOn("TwisterSmall").Play(Commands.Plans["revelators-attack"], Commands.Plans["uee-grow"], 1, 22);
 
         var played = Play();
 
-        Assert.Equal(14, played.Turns.Count);
+        Assert.Equal(22, played.Turns.Count);
         var (first, second) = played.Turns[^1];
         foreach (var side in new[] { first, second })
         {

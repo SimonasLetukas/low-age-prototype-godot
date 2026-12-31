@@ -395,9 +395,24 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
     /// <summary>
     /// Animates a move along the path (the core entity already moved). A move shown while one is still shown continues
     /// it (a move made in parts, see <see cref="Core.Movement.Apply"/>): the path starts where the one before ends.
+    /// While a save loads nothing is animated: it waits at the end of its path until everything has loaded
+    /// (<see cref="FinishMove"/>).
     /// </summary>
     public virtual void MoveUntilFinished(IList<Vector2> globalPositionPath, IList<Tiles.TileInstance> path)
     {
+        if (Context.Session.LoadingSavedGame)
+        {
+            IsShownMoving = true;
+            Renderer.ResetElevationOffset();
+            if (globalPositionPath.Count > 1)
+                GlobalPosition = globalPositionPath[^2];
+            Renderer.AimSprite(globalPositionPath[^1]);
+            GlobalPosition = globalPositionPath[^1];
+            _moveGlobalPositionPath = [];
+            CurrentTileDuringMovement = [path[^1]];
+            return;
+        }
+
         if (IsShownMoving)
         {
             _moveGlobalPositionPath = _moveGlobalPositionPath.Concat(globalPositionPath.Skip(1)).ToList();
@@ -414,6 +429,19 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         CurrentTileDuringMovement = path;
         
         MoveToNextTarget();
+    }
+
+    /// <summary>Its moves made while a save loaded end: it stands where they led.</summary>
+    public virtual void FinishMove()
+    {
+        if (IsShownMoving is false)
+            return;
+
+        Renderer.UpdateOrigins();
+        Renderer.UpdateSpriteBounds();
+        CurrentTileDuringMovement = [];
+        IsShownMoving = false;
+        FinishedMoving(this);
     }
 
     /// <inheritdoc cref="Core.Entity.CanBeMovedOnAt"/>

@@ -6,8 +6,9 @@ using LowAgeVisualData;
 /// <summary>
 /// Draws the previews of the visual data: an ability's at the hovered tile while the local player aims it, then at its
 /// target until it executes or is cancelled, and while its owner is selected as long as the target is queued (like the
-/// arrows to its targets), only for that player; and a behaviour's on its entity while the entity is selected. Each
-/// sits on its tile as <see cref="PreviewAnchoring"/> says. The core computes each layer's area
+/// arrows to its targets), only for that player; that of an ability without an aim around its owner while the ability is
+/// shown in the panel; and a behaviour's on its entity while the entity is selected. The aimed and lasting ones each sit
+/// on their tile as <see cref="PreviewAnchoring"/> says. The core computes each layer's area
 /// (<see cref="Core.Areas"/>) from the rules objects the visual data names. Below them, the masks that matter for what
 /// the local player places or has selected (<see cref="Core.Masks.AreasFor"/>).
 /// </summary>
@@ -49,9 +50,13 @@ public class MapPreviews
     /// <param name="selected">
     /// The selected entity, whose queued targets and behaviours show their previews.
     /// </param>
-    public void Update(Core.Entity? selected)
+    /// <param name="shownAbility">Its ability shown in the panel: without an aim, its preview is around its owner.</param>
+    public void Update(Core.Entity? selected, Core.Ability? shownAbility)
     {
-        var lasting = PreviewsAtTargets(selected).Concat(PreviewsOfBehaviours(selected)).ToList();
+        var lasting = PreviewsAtTargets(selected)
+            .Concat(PreviewsOfBehaviours(selected))
+            .Concat(PreviewAroundOwner(shownAbility))
+            .ToList();
         var shown = lasting.Select(preview => (preview.Source, preview.Anchor)).ToList();
         var events = _game.Events.Events.Count;
         if (events == _eventsWhenShown && shown.SequenceEqual(_lastingShown))
@@ -96,8 +101,19 @@ public class MapPreviews
     /// <param name="Anchor">The tile its first layer's top-most tile is on.</param>
     /// <param name="Size">The size of what is aimed at (for searches around it).</param>
     /// <param name="Initiator">The actor using the ability or the behaviour's entity (whose searches they would be).</param>
+    /// <param name="IsAroundInitiator">Whether it is around the initiator itself, rather than placed on the anchor.</param>
     private sealed record PreviewAt(object Source, IList<PreviewArea> Preview, Core.Tile Anchor, Vector2Int Size,
-        Core.Entity Initiator);
+        Core.Entity Initiator, bool IsAroundInitiator = false);
+
+    private IEnumerable<PreviewAt> PreviewAroundOwner(Core.Ability? ability)
+    {
+        if (ability is null or Core.Target || VisualData.Instance.Of(ability.Blueprint.Id)?.Preview is not { } preview
+            || _game.Areas.PrimaryTileOf(ability.Owner) is not { } primary)
+            yield break;
+
+        yield return new PreviewAt(ability, preview, primary, ability.Owner.Size, ability.Owner,
+            IsAroundInitiator: true);
+    }
 
     private IEnumerable<PreviewAt> PreviewsOfBehaviours(Core.Entity? selected)
     {
@@ -159,10 +175,14 @@ public class MapPreviews
     /// <summary>
     /// Where the areas are computed around so that the first one's top-most tile is on the anchor (see
     /// <see cref="PreviewAnchoring"/>), with the first area computed around the map's centre to place it; the anchor
-    /// itself when the first area is a search laid from whoever aims it (its place is where it looks).
+    /// itself when it is around its initiator, or the first area is a search laid from whoever aims it (its place is where
+    /// it looks).
     /// </summary>
     private Vector2Int CentreOf(PreviewAt preview)
     {
+        if (preview.IsAroundInitiator)
+            return preview.Anchor.Position;
+
         if (preview.Preview.FirstOrDefault() is SearchArea search
             && _game.Areas.IsLaidFromInitiator(search.Search, preview.Initiator.Player, preview.Initiator))
             return preview.Anchor.Position;
@@ -188,8 +208,10 @@ public class MapPreviews
             case ShapeArea shapeArea:
                 return areas.OfShape(shapeArea.Shape, centre, onHighGround);
             case SearchArea searchArea:
-                var (searched, found) = areas.OfSearch(searchArea.Search, centre, preview.Size,
-                    preview.Initiator.Player, preview.Initiator);
+                var (searched, found) = preview.IsAroundInitiator
+                    ? areas.OfSearchAround(preview.Initiator, searchArea.Search)
+                    : areas.OfSearch(searchArea.Search, centre, preview.Size, preview.Initiator.Player,
+                        preview.Initiator);
                 return searchArea.OnlyFound && anchoring is false ? found.SelectMany(areas.Of).Distinct() : searched;
             default:
                 return [];

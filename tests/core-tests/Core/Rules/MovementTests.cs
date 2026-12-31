@@ -129,4 +129,21 @@ public class MovementTests : GameTestBed
         Sut.LocalPlayer.RequestMove(unit, occupied).Message.Should()
             .Be("The target tile is outside of the available movement range.");
     }
+
+    [Theory]
+    [InlineData(1, 1, 1, 1)] // Its own move target, although it covers it already
+    [InlineData(3, 3, 2, 2)] // Next to the enemy: only its other tiles can get there
+    [InlineData(4, 0, 3, 0)] // As far as it gets
+    [InlineData(4, 4, null, null)] // The enemy's tile
+    [InlineData(0, 0, null, null)] // Its own tile
+    public void TargetCovering_ShouldTakeALargeUnit_WhereItCoversTheTileChosen(int x, int y, int? toX, int? toY)
+    {
+        var unit = LargeUnit(at: new Vector2Int(0, 0));
+        PlacedUnit(CoreTestData.Revelators, at: new Vector2Int(4, 4));
+
+        var target = Sut.Movement.TargetCovering(unit, LowGroundPoint(new Vector2Int(x, y)),
+            Sut.Movement.GetMoveTargets(unit));
+
+        (target?.Position.X, target?.Position.Y).Should().Be((toX, toY));
+    }
 }

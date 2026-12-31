@@ -18,6 +18,23 @@ public abstract class ActiveAbility<TRequest, TFocus> : Ability, IActiveAbilityH
     public IList<TFocus> FocusQueue { get; } = new List<TFocus>();
     public override bool IsActivated => FocusQueue.Any();
 
+    /// <inheritdoc/>
+    public override AbilityProgress? Progress
+    {
+        get
+        {
+            if (FocusQueue.FirstOrDefault(focus => HasExecuted(focus) is false) is not { } focus)
+                return null;
+
+            var cost = CostOf(focus);
+            return new AbilityProgress(TurnsToPay(cost, focus.NonConsumableResourcesPaidSoFar),
+                Services.Resources.GetNonConsumableResources(cost), focus.NonConsumableResourcesPaidSoFar);
+        }
+    }
+
+    /// <summary>What the focus costs in all: the ability's own cost by default.</summary>
+    protected virtual IList<Payment> CostOf(TFocus focus) => Blueprint.Cost;
+
     public override bool HoldsSharedFoci => FocusQueue.Any(IsPaidByEveryPeer);
 
     /// <summary>Its activations not sent yet are cancelled (refunded), then it stops listening.</summary>

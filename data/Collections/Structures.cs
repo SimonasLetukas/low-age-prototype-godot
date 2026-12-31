@@ -408,7 +408,7 @@ namespace LowAgeData.Collections
                     abilities: new List<AbilityId>
                     {
                         AbilityId.Collector.Building,
-                        AbilityId.Shared.ScrapsIncome,
+                        AbilityId.Collector.ScrapsIncome,
                         AbilityId.Collector.DirectTransitSystem
                     },
                     size: new Vector2Int(x: 2, y: 2)),

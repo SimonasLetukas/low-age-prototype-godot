@@ -19,24 +19,30 @@ layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="MarginContainer" type="MarginContainer" parent="."]
+[node name="ScrollContainer" type="ScrollContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/margin_left = 100
-theme_override_constants/margin_top = 100
-theme_override_constants/margin_right = 100
-theme_override_constants/margin_bottom = 100
+horizontal_scroll_mode = 0
 
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer"]
+[node name="MarginContainer" type="MarginContainer" parent="ScrollContainer"]
 layout_mode = 2
-theme_override_constants/separation = 75
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="VBoxContainer" type="VBoxContainer" parent="ScrollContainer/MarginContainer"]
+layout_mode = 2
+theme_override_constants/separation = 25
 alignment = 1
 
-[node name="SettingsTitle" type="Label" parent="MarginContainer/VBoxContainer"]
+[node name="SettingsTitle" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 1
@@ -44,60 +50,61 @@ theme_override_font_sizes/font_size = 20
 text = "Settings"
 horizontal_alignment = 1
 
-[node name="SettingGroups" type="VBoxContainer" parent="MarginContainer/VBoxContainer"]
+[node name="SettingGroups" type="VBoxContainer" parent="ScrollContainer/MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_constants/separation = 25
 
-[node name="General" type="VBoxContainer" parent="MarginContainer/VBoxContainer/SettingGroups"]
+[node name="General" type="VBoxContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups"]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/SettingGroups/General"]
+[node name="Title" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 1
 text = "Preferences"
 horizontal_alignment = 1
 
-[node name="GridContainer" type="GridContainer" parent="MarginContainer/VBoxContainer/SettingGroups/General"]
+[node name="GridContainer" type="GridContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General"]
 layout_mode = 2
-theme_override_constants/h_separation = 150
+theme_override_constants/h_separation = 60
 theme_override_constants/v_separation = 10
 columns = 2
 
-[node name="StartingFaction" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer"]
+[node name="StartingFaction" type="HBoxContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Preferred starting faction."
 alignment = 1
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/StartingFaction"]
+[node name="Title" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/StartingFaction"]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 size_flags_horizontal = 2
 mouse_filter = 1
 text = "Starting Faction:"
 
-[node name="Faction" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/StartingFaction" instance=ExtResource("3")]
+[node name="Faction" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/StartingFaction" instance=ExtResource("3")]
+custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 size_flags_horizontal = 2
 
-[node name="AnimationSpeed" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer"]
+[node name="AnimationSpeed" type="HBoxContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "Determines how fast all
 animations play out."
 alignment = 1
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/AnimationSpeed"]
+[node name="Title" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/AnimationSpeed"]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 size_flags_horizontal = 2
 mouse_filter = 1
 text = "Animation Speed:"
 
-[node name="Animation" type="OptionButton" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/AnimationSpeed"]
-custom_minimum_size = Vector2(300, 40)
+[node name="Animation" type="OptionButton" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/AnimationSpeed"]
+custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 size_flags_horizontal = 2
 size_flags_vertical = 4
@@ -109,7 +116,7 @@ popup/item_1/id = 1
 popup/item_2/text = "Fast"
 popup/item_2/id = 2
 
-[node name="AiSpeed" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer"]
+[node name="AiSpeed" type="HBoxContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
 tooltip_text = "How long the AI players you host wait
@@ -117,15 +124,15 @@ between their moves in the action phase,
 so you can follow them."
 alignment = 1
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/AiSpeed"]
+[node name="Title" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/AiSpeed"]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 size_flags_horizontal = 2
 mouse_filter = 1
 text = "AI Speed:"
 
-[node name="Ai" type="OptionButton" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/AiSpeed"]
-custom_minimum_size = Vector2(300, 40)
+[node name="Ai" type="OptionButton" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/AiSpeed"]
+custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 size_flags_horizontal = 2
 size_flags_vertical = 4
@@ -139,187 +146,216 @@ popup/item_2/id = 2
 popup/item_3/text = "Instant"
 popup/item_3/id = 3
 
-[node name="CursorSize" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer"]
+[node name="InterfaceScale" type="HBoxContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "How large the menus and panels are.
+Double enlarges the window when
+it can. In a window under 2560 x 1200
+they are as large as fits."
+alignment = 1
+
+[node name="Title" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/InterfaceScale"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+size_flags_horizontal = 2
+mouse_filter = 1
+text = "Interface Size:"
+
+[node name="Scale" type="OptionButton" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/InterfaceScale"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+size_flags_horizontal = 2
+size_flags_vertical = 4
+item_count = 2
+popup/item_0/text = "Normal"
+popup/item_0/id = 1
+popup/item_1/text = "Double (2x)"
+popup/item_1/id = 2
+
+[node name="CursorSize" type="HBoxContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer"]
 layout_mode = 2
 tooltip_text = "If checked, cursor becomes
 larger in-game. This is useful
 for screens with big resolution."
 alignment = 1
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/CursorSize"]
+[node name="Title" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/CursorSize"]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 size_flags_horizontal = 2
 mouse_filter = 1
 text = "Large Cursor:"
 
-[node name="BigCursor" type="CheckBox" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/CursorSize"]
-custom_minimum_size = Vector2(300, 40)
+[node name="BigCursor" type="CheckBox" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/CursorSize"]
+custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 size_flags_horizontal = 2
 size_flags_vertical = 4
 
-[node name="Hints" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer"]
+[node name="Hints" type="HBoxContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer"]
 layout_mode = 2
 tooltip_text = "If checked, hints about controls will follow the mouse during the game."
 alignment = 1
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/Hints"]
+[node name="Title" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/Hints"]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 size_flags_horizontal = 2
 mouse_filter = 1
 text = "Show Hints:"
 
-[node name="ShowHints" type="CheckBox" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/Hints"]
-custom_minimum_size = Vector2(300, 40)
+[node name="ShowHints" type="CheckBox" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/Hints"]
+custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 size_flags_horizontal = 2
 size_flags_vertical = 4
 
-[node name="BeautifulTerrain" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer"]
+[node name="BeautifulTerrain" type="HBoxContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer"]
 layout_mode = 2
 tooltip_text = "If checked, the terrain tiles will get more variability, but the game will load much slower."
 alignment = 1
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/BeautifulTerrain"]
+[node name="Title" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/BeautifulTerrain"]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 size_flags_horizontal = 2
 mouse_filter = 1
 text = "Beautiful Terrain:"
 
-[node name="ConnectTerrain" type="CheckBox" parent="MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/BeautifulTerrain"]
-custom_minimum_size = Vector2(300, 40)
+[node name="ConnectTerrain" type="CheckBox" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General/GridContainer/BeautifulTerrain"]
+custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 size_flags_horizontal = 2
 size_flags_vertical = 4
 
-[node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer/SettingGroups/General"]
+[node name="HSeparator" type="HSeparator" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/General"]
 layout_mode = 2
 
-[node name="Debug" type="VBoxContainer" parent="MarginContainer/VBoxContainer/SettingGroups"]
+[node name="Debug" type="VBoxContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups"]
 layout_mode = 2
 tooltip_text = "Warning: these settings must stay the same between all players. Make sure to click on \"Set to Default Gameplay\" before starting a multiplayer game."
 theme_override_constants/separation = 20
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/SettingGroups/Debug"]
+[node name="Title" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 1
 text = "Gameplay"
 horizontal_alignment = 1
 
-[node name="GridContainer" type="GridContainer" parent="MarginContainer/VBoxContainer/SettingGroups/Debug"]
+[node name="GridContainer" type="GridContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug"]
 layout_mode = 2
-theme_override_constants/h_separation = 150
+theme_override_constants/h_separation = 60
 theme_override_constants/v_separation = 10
 columns = 2
 
-[node name="ResearchEnabled" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer"]
+[node name="ResearchEnabled" type="HBoxContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer"]
 layout_mode = 2
+size_flags_horizontal = 3
 tooltip_text = "If checked, research becomes
 required to unlock various
 abilities. Useful to disable
 during testing."
 alignment = 1
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/ResearchEnabled"]
+[node name="Title" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/ResearchEnabled"]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 size_flags_horizontal = 2
 mouse_filter = 1
 text = "Research Enabled:"
 
-[node name="Research" type="CheckBox" parent="MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/ResearchEnabled"]
-custom_minimum_size = Vector2(300, 40)
+[node name="Research" type="CheckBox" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/ResearchEnabled"]
+custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 size_flags_horizontal = 2
 size_flags_vertical = 4
 
-[node name="StartingSetup" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer"]
+[node name="StartingSetup" type="HBoxContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer"]
 layout_mode = 2
+size_flags_horizontal = 3
 tooltip_text = "What every player starts the game with."
 alignment = 1
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/StartingSetup"]
+[node name="Title" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/StartingSetup"]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 size_flags_horizontal = 2
 mouse_filter = 1
 text = "Starting Setup:"
 
-[node name="Setup" type="OptionButton" parent="MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/StartingSetup"]
-custom_minimum_size = Vector2(300, 40)
+[node name="Setup" type="OptionButton" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/StartingSetup"]
+custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 size_flags_horizontal = 2
 size_flags_vertical = 4
 
-[node name="SameTeamCombat" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer"]
+[node name="SameTeamCombat" type="HBoxContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer"]
 layout_mode = 2
 tooltip_text = "If checked, combat is allowed within the same team (which also includes attacking your own units)."
 alignment = 1
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/SameTeamCombat"]
+[node name="Title" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/SameTeamCombat"]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 size_flags_horizontal = 2
 mouse_filter = 1
 text = "Same Team Combat:"
 
-[node name="AllowSameTeamCombat" type="CheckBox" parent="MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/SameTeamCombat"]
-custom_minimum_size = Vector2(300, 40)
+[node name="AllowSameTeamCombat" type="CheckBox" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/SameTeamCombat"]
+custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 size_flags_horizontal = 2
 size_flags_vertical = 4
 
-[node name="InitiativeCalculation" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer"]
+[node name="InitiativeCalculation" type="HBoxContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer"]
 layout_mode = 2
 tooltip_text = "If checked, the turn order during action phase is calcuated in a deterministic (non-random) way."
 alignment = 1
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/InitiativeCalculation"]
+[node name="Title" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/InitiativeCalculation"]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 size_flags_horizontal = 2
 mouse_filter = 1
 text = "Deterministic Initiative:"
 
-[node name="DeterministicInitiative" type="CheckBox" parent="MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/InitiativeCalculation"]
-custom_minimum_size = Vector2(300, 40)
+[node name="DeterministicInitiative" type="CheckBox" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/InitiativeCalculation"]
+custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 size_flags_horizontal = 2
 size_flags_vertical = 4
 
-[node name="FogOfWarCalculation" type="HBoxContainer" parent="MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer"]
+[node name="FogOfWarCalculation" type="HBoxContainer" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer"]
 layout_mode = 2
 tooltip_text = "If checked, gameplay elements can obstruct the line of sight when revealing the fog of war, otherwise a simple circle is revealed instead."
 alignment = 1
 
-[node name="Title" type="Label" parent="MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/FogOfWarCalculation"]
+[node name="Title" type="Label" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/FogOfWarCalculation"]
 custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 size_flags_horizontal = 2
 mouse_filter = 1
 text = "Line of Sight:"
 
-[node name="LineOfSight" type="CheckBox" parent="MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/FogOfWarCalculation"]
-custom_minimum_size = Vector2(300, 40)
+[node name="LineOfSight" type="CheckBox" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug/GridContainer/FogOfWarCalculation"]
+custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 size_flags_horizontal = 2
 size_flags_vertical = 4
 
-[node name="DefaultGameplay" type="Button" parent="MarginContainer/VBoxContainer/SettingGroups/Debug"]
+[node name="DefaultGameplay" type="Button" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug"]
 custom_minimum_size = Vector2(160, 40)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 4
 text = "Set to Default Gameplay"
 
-[node name="HSeparator" type="HSeparator" parent="MarginContainer/VBoxContainer/SettingGroups/Debug"]
+[node name="HSeparator" type="HSeparator" parent="ScrollContainer/MarginContainer/VBoxContainer/SettingGroups/Debug"]
 layout_mode = 2
 
-[node name="Back" type="Button" parent="MarginContainer/VBoxContainer"]
+[node name="Back" type="Button" parent="ScrollContainer/MarginContainer/VBoxContainer"]
 custom_minimum_size = Vector2(160, 40)
 layout_mode = 2
 size_flags_horizontal = 4

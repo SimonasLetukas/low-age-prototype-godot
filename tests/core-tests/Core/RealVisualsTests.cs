@@ -233,6 +233,21 @@ public class RealVisualsTests
     }
 
     [Fact]
+    public void EveryPassiveSearchingAroundItsOwner_ShouldShowWhereInItsPreview()
+    {
+        var searches = Content.Effects.OfType<Data.Search>().ToDictionary(search => search.Id);
+        var passives = Content.Abilities.OfType<Data.Passive>()
+            .Where(passive => passive.HasButton && passive.PeriodicSearchEffect is not null)
+            .Where(passive => searches[passive.PeriodicSearchEffect!].Shape is not (Circle { Radius: 0 } or Data.Map))
+            .ToList();
+
+        passives.Should().NotBeEmpty();
+        foreach (var passive in passives)
+            Visuals.Abilities.Single(visual => visual.Id.Equals(passive.Id)).Preview.Should()
+                .Contain(new SearchArea(passive.PeriodicSearchEffect!), $"{passive.Id} affects what is near");
+    }
+
+    [Fact]
     public void EveryMark_ShouldHaveAColour_AndAStrengthUpToFull()
     {
         var marks = Visuals.Behaviours.Select(visual => visual.Mark).OfType<Mark>().ToList();

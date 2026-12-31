@@ -108,6 +108,13 @@ public partial class Config : Node, IGameOptions
         set => GetData().LargeCursor = value;
     }
 
+    /// <summary>How many times its normal size the interface is drawn at (see <see cref="InterfaceScaler"/>).</summary>
+    public int InterfaceScale
+    {
+        get => GetData().InterfaceScale;
+        set => GetData().InterfaceScale = value;
+    }
+
     public bool ShowHints
     {
         get => GetData().ShowHints;
@@ -201,6 +208,7 @@ public partial class Config : Node, IGameOptions
         public bool ConnectTerrain { get; set; } = false;
         public FactionId StartingFaction { get; set; } = FactionId.Uee;
         public bool LargeCursor { get; set; } = false;
+        public int InterfaceScale { get; set; } = 1;
         public bool ShowHints { get; set; } = true;
         public bool WaitForCompletedMovement { get; set; } = false; // TODO missing from settings
         

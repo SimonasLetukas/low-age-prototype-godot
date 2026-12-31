@@ -35,6 +35,9 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		Placement,
 	}
 
+	/// <summary>Where the selected unit can move to, as the movement overlay shows it.</summary>
+	private IList<Point> _moveTargets = [];
+
 	private IAbilityNode? _selectedAbility;
 
 	/// <summary>The entity the selected ability's first aim selected: its second aim selects a tile around it.</summary>
@@ -150,7 +153,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		if (_gameMap?.IsInitialized is not true)
 			return;
 
-		_previews.Update(Entities.SelectedEntity?.Entity);
+		_previews.Update(Entities.SelectedEntity?.Entity, _selectedAbility?.Ability);
 		_previews.UpdateMasks((Entities.EntityInPlacement ?? Entities.SelectedEntity)?.Entity);
 		if (_paused)
 			return;
@@ -172,8 +175,9 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			// TODO optimization: only if focused tile changed from above, display path
 			if (_focusedTile.IsWithinTheMap || _hoveredInitiativePanelActor != null)
 			{
-				var to = _hoveredInitiativePanelActor?.EntityPrimaryTile.Point 
-				         ?? _focusedTile.CurrentTile!.Point;
+				var hovered = _hoveredInitiativePanelActor?.EntityPrimaryTile.Point
+				              ?? _focusedTile.CurrentTile!.Point;
+				var to = Game.Movement.TargetCovering(selectedUnit.Unit, hovered, _moveTargets) ?? hovered;
 				var size = Entities.SelectedEntity!.EntitySize.X;
 				var path = Game.Movement.FindPath(selectedUnit.Unit, to);
 				_tileMap.Elevatable.SetPathTiles(path, size);
@@ -400,7 +404,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 			return;
 		}
 
-		var hoveredEntity = UpdateHoveredEntity(GetGlobalMousePosition());
+		var hoveredEntity = UpdateHoveredEntity(GetGlobalMousePosition(), seesThroughSelected: false);
 		if (hoveredEntity is not null 
 			|| _selectionOverlay is SelectionOverlay.None or SelectionOverlay.Movement or SelectionOverlay.Attack)
 		{
@@ -511,6 +515,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		
 		var size = unit.EntitySize.X;
 		var availablePoints = Game.LocalPlayer!.GetMoveTargets(unit.Unit);
+		_moveTargets = availablePoints;
 		_tileMap.Elevatable.ClearAvailableTiles(false);
 		_tileMap.Elevatable.SetAvailableTiles(unit, availablePoints, size, false);
 		
@@ -581,7 +586,9 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 		// TODO automatically move and melee attack enemy unit; ranged attacks are more tricky
 
-		var result = Game.LocalPlayer!.RequestMove(selectedUnit.Unit, _focusedTile.CurrentTile.Point);
+		var clicked = _focusedTile.CurrentTile.Point;
+		var result = Game.LocalPlayer!.RequestMove(selectedUnit.Unit,
+			Game.Movement.TargetCovering(selectedUnit.Unit, clicked, _moveTargets) ?? clicked);
 		if (result.IsValid is false)
 			return result;
 		
@@ -720,7 +727,10 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		return ValidationResult.Valid;
 	}
 
-	private EntityNode? UpdateHoveredEntity(Vector2 mousePosition)
+	/// <param name="seesThroughSelected">
+	/// Whether a tile the selected unit can move to is hovered rather than the unit's own sprite covering it.
+	/// </param>
+	private EntityNode? UpdateHoveredEntity(Vector2 mousePosition, bool seesThroughSelected = true)
 	{
 		if (_hoveredInitiativePanelActor != null)
 		{
@@ -738,6 +748,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 		if (topEntity != null 
 		    && topEntity.IsRevealed() 
+		    && (seesThroughSelected && IsMoveTargetBehindSelected(topEntity)) is false
 		    && Input.IsActionPressed(Constants.Input.FocusSelection) is false)
 		{
 			_focusedTile.FocusEntity(topEntity);
@@ -764,6 +775,16 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 
 		return entityWasHovered ? Entities.HoveredEntity : null;
 	}
+
+	/// <summary>
+	/// Whether the entity is the selected unit about to move and its sprite covers a tile it can move to under the mouse
+	/// (a large unit covers most of the tiles next to it).
+	/// </summary>
+	private bool IsMoveTargetBehindSelected(EntityNode entity)
+		=> _selectionOverlay is SelectionOverlay.Movement
+		   && Entities.IsEntitySelected(entity)
+		   && _tileMap.Elevatable.GetElevationAndAvailableTileAtMousePosition() is (_, { } tile)
+		   && tile.Position.Equals(entity.EntityPrimaryPosition) is false;
 
 	private void UpdateTargetedEntity(EntityNode? target, EntityNode? source)
 	{

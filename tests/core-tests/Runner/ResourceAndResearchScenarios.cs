@@ -85,8 +85,11 @@ public class ResourceAndResearchScenarios
             .ToList();
         var construct = constructs[0];
 
+        construct.CanAfford(Hall).Should().BeTrue();
         var hall = PlaceHall(peerA, construct);
         Play.Stockpile(peerA, A, Material).Should().Be(7, "the hall's consumable cost is paid when placed");
+        construct.CanAfford(Hall).Should().BeFalse("7 material is not enough for another hall");
+        construct.IsAffordable.Should().BeTrue("building itself costs nothing");
 
         var secondHall = peerA.LocalPlayer.BeginPlacement(constructs[1], Hall);
         var refused = TryPlace(peerA, secondHall);
@@ -96,6 +99,7 @@ public class ResourceAndResearchScenarios
 
         peerA.LocalPlayer.CancelCandidate(hall);
         Play.Stockpile(peerA, A, Material).Should().Be(17, "cancelling refunds the payment");
+        construct.CanAfford(Hall).Should().BeTrue();
 
         PlaceHall(peerA, construct);
         Play.EndPlanningPhase(session);
@@ -641,6 +645,31 @@ public class ResourceAndResearchScenarios
 
         foreach (var peer in session.Peers)
             Play.Stockpile(peer, A, Material).Should().Be(material - 4, "every peer had paid it");
+    }
+
+    [Fact]
+    public void D20_AResearchGivenByAnAbilityPaidOverTurns_ShouldBeInProgress_CountingDown_WhileTheAbilityIs()
+    {
+        var session = Scenario([Reactor], [Fighter]).WithMap(Fortifications.FortField).Start();
+        var peerA = session.Peer(A);
+        var overhaul = (Instant)Play.Own(peerA, Reactor).GetAbility(Overhaul)!;
+        var turnsNeeded = overhaul.TurnsNeeded!.Value;
+        overhaul.Progress.Should().BeNull("not activated");
+        StatusOf(peerA, Masonry).Should().BeNull();
+
+        PlacementAndBuildingScenarios.Overhauled(session, turn =>
+        {
+            var progress = overhaul.Progress!;
+            progress.TurnsLeft.Should().Be(turnsNeeded + 1 - turn, $"turn {turn}");
+            progress.PaidSoFar.Sum(payment => payment.Amount).Should().Be((turn - 1) * 30, $"turn {turn}");
+            var status = StatusOf(peerA, Masonry)!;
+            status.Status.Should().Be(ResearchStatus.State.InProgress);
+            status.TurnsLeft.Should().Be(progress.TurnsLeft);
+            status.ResearchedBy.Should().Equal([overhaul]);
+        });
+
+        foreach (var peer in session.Peers)
+            StatusOf(peer, Masonry)!.Status.Should().Be(ResearchStatus.State.Researched);
     }
 
     [Fact]

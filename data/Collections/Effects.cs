@@ -529,6 +529,14 @@ namespace LowAgeData.Collections
                     }),
                 
                 new ApplyBehaviour(
+                    id: EffectId.Collector.ScrapsIncomeApplyBehaviour,
+                    behavioursToApply: new List<BehaviourId>
+                    {
+                        BehaviourId.Collector.ScrapsIncomeIncome
+                    },
+                    target: Location.Self),
+
+                new ApplyBehaviour(
                     id: EffectId.Collector.DirectTransitSystemApplyBehaviourInactive,
                     behavioursToApply: new List<BehaviourId>
                     {
@@ -1037,7 +1045,7 @@ namespace LowAgeData.Collections
                     resourceModifications: new List<ResourceModification>
                     {
                         new ResourceModification(
-                            amount: 2,
+                            amount: 3,
                             resource: ResourceId.Scraps)
                     }),
 

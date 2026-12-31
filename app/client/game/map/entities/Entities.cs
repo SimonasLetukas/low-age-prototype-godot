@@ -336,6 +336,13 @@ public partial class Entities : Node2D, IEntityQueries
         entity.MoveUntilFinished(globalPath, path);
     }
     
+    /// <summary>Everything that moved while a save loaded stands where it went (see <see cref="EntityNode.FinishMove"/>).</summary>
+    public void FinishMoves()
+    {
+        foreach (var entity in _moving.ToList())
+            entity.FinishMove();
+    }
+
     public void RegisterRenderer(EntityNode entity)
     {
         _renderers.RegisterRenderer(entity.Renderer);

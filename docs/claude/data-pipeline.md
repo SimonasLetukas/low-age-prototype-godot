@@ -119,7 +119,9 @@ drawn in the one `LookId.Preview` look. The first layer is the strongest; each n
   `MapPreviews` (engine) draws them; the ones at targets are checked every frame, since aiming and cancelling are no
   game events. A behaviour's visual may have a preview too, shown on its entity while the entity is selected (by
   any player), its first layer's top-most tile on the entity's primary tile (the goo's wait shows where it will
-  spread).
+  spread). An ability without an aim (a passive, an instant, a toggle) shows its preview around its owner, turned with
+  it, while the ability is open in the entity panel: every passive searching around its owner has one
+  (`RealVisualsTests`). Power needs none: its mask is drawn while its provider is selected.
 - **How it sits on its tile** (`PreviewAnchoring`): like every selection bigger than one tile, with the first layer's
   top-most tile on it; the other layers keep their place to the first. So the first layer is usually what the ability
   lands on (the goo's tile), and the rest is around it (where it will spread). A first layer that is a search laid from

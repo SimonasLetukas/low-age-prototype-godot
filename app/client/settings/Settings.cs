@@ -8,10 +8,13 @@ public partial class Settings : Control
     public static Settings Instance() => CachedResources.Instantiate<Settings>(ScenePath);
     
     public event Action<FactionId> FactionSelected = delegate { };
+
+    private const int DoubleScale = 2;
     
     private FactionSelection _factionSelection = null!;
     private OptionButton _animationSelection = null!;
     private OptionButton _aiSpeedSelection = null!;
+    private OptionButton _interfaceScaleSelection = null!;
     private CheckBox _bigCursorToggle = null!;
     private CheckBox _showHintsToggle = null!;
     private CheckBox _connectTerrain = null!;
@@ -30,6 +33,7 @@ public partial class Settings : Control
         _factionSelection = (FactionSelection)FindChild("Faction")!;
         _animationSelection = (OptionButton)FindChild("Animation")!; 
         _aiSpeedSelection = (OptionButton)FindChild("Ai")!;
+        _interfaceScaleSelection = (OptionButton)FindChild("Scale")!;
         _bigCursorToggle = (CheckBox)FindChild("BigCursor")!;
         _showHintsToggle = (CheckBox)FindChild("ShowHints")!;
         _connectTerrain = (CheckBox)FindChild("ConnectTerrain")!;
@@ -46,6 +50,7 @@ public partial class Settings : Control
         _factionSelection.FactionSelected += OnFactionSelected;
         _animationSelection.Connect("item_selected", new Callable(this, nameof(OnAnimationSpeedSelected)));
         _aiSpeedSelection.Connect("item_selected", new Callable(this, nameof(OnAiSpeedSelected)));
+        _interfaceScaleSelection.Connect("item_selected", new Callable(this, nameof(OnInterfaceScaleSelected)));
         _bigCursorToggle.Connect(nameof(_bigCursorToggle.Pressed).ToLower(), new Callable(this, nameof(OnCursorSizeToggled)));
         _showHintsToggle.Connect(nameof(_showHintsToggle.Pressed).ToLower(), new Callable(this, nameof(OnShowHintsToggled)));
         _connectTerrain.Connect(nameof(_connectTerrain.Pressed).ToLower(), new Callable(this, nameof(OnConnectTerrainToggled)));
@@ -62,6 +67,7 @@ public partial class Settings : Control
         _factionSelection.SetSelectedFaction(Config.Instance.StartingFaction);
         _animationSelection.Selected = (int)Config.Instance.AnimationSpeed;
         _aiSpeedSelection.Selected = (int)Config.Instance.AiSpeed;
+        _interfaceScaleSelection.Selected = _interfaceScaleSelection.GetItemIndex(Config.Instance.InterfaceScale);
         _bigCursorToggle.ButtonPressed = Config.Instance.LargeCursor;
         _showHintsToggle.ButtonPressed = Config.Instance.ShowHints;
         _connectTerrain.ButtonPressed = Config.Instance.ConnectTerrain;
@@ -73,6 +79,9 @@ public partial class Settings : Control
         }
 
         InitializeGameplaySettings();
+
+        InterfaceScaler.Instance.ScaleChanged += ShowInterfaceScale;
+        ShowInterfaceScale();
     }
 
     /// <summary>The setups a game can start with: every faction has the same ones.</summary>
@@ -81,6 +90,7 @@ public partial class Settings : Control
     public override void _ExitTree()
     {
         _factionSelection.FactionSelected -= OnFactionSelected;
+        InterfaceScaler.Instance.ScaleChanged -= ShowInterfaceScale;
     }
 
     private void InitializeGameplaySettings()
@@ -96,6 +106,23 @@ public partial class Settings : Control
     private void OnAnimationSpeedSelected(int index) => Config.Instance.AnimationSpeed = (Config.AnimationSpeeds)index;
 
     private void OnAiSpeedSelected(int index) => Config.Instance.AiSpeed = (Config.AiSpeeds)index;
+
+    private void OnInterfaceScaleSelected(int index)
+    {
+        Config.Instance.InterfaceScale = _interfaceScaleSelection.GetItemId(index);
+        InterfaceScaler.Instance.Update();
+        ShowInterfaceScale();
+    }
+
+    /// <summary>The chosen interface size says so when the window only has room for less.</summary>
+    private void ShowInterfaceScale()
+    {
+        var drawn = InterfaceScaler.Instance.Scale;
+        var isLimited = drawn < Config.Instance.InterfaceScale;
+        _interfaceScaleSelection.SetItemText(_interfaceScaleSelection.GetItemIndex(DoubleScale), isLimited
+            ? FormattableString.Invariant($"Double (window fits {drawn}x)")
+            : "Double (2x)");
+    }
 
     private void OnCursorSizeToggled() => Config.Instance.LargeCursor = _bigCursorToggle.IsPressed();
     

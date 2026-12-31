@@ -27,6 +27,9 @@ public class Toggle : ActiveAbility<ToggleRequest, ToggleFocus>, IClassFromBluep
     /// <summary>The description of the switch a request now makes.</summary>
     public string NextSwitchDescription => SwitchesOn ? Blueprint.Description : Blueprint.DeactivationDescription;
 
+    /// <summary>Switching off costs nothing.</summary>
+    protected override IList<Payment> CostOfUse => SwitchesOn ? ConsumableCost : [];
+
     public override ValidationResult ValidateActivation(ToggleRequest request)
     {
         List<AbilityValidator.IAbilityValidatorItem> validators =

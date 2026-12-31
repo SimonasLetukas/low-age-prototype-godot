@@ -21,6 +21,7 @@ public partial class ClientGame : GameNode, IGameHost
     private Camera _camera = null!;
     private Mouse _mouse = null!;
     private Interface _interface = null!;
+    private LoadingScreen _loadingScreen = null!;
     /// <summary>Whether it listens to the effects' refusals (once the map exists).</summary>
     private bool _listensToRefusals;
 
@@ -37,6 +38,7 @@ public partial class ClientGame : GameNode, IGameHost
         _camera = GetNode<Camera>($"{nameof(Camera)}");
         _mouse = GetNode<Mouse>($"{nameof(Mouse)}");
         _interface = GetNode<Interface>($"{nameof(Interface)}");
+        _loadingScreen = GetNode<LoadingScreen>($"{nameof(LoadingScreen)}");
         
         SetPaused(true);
         
@@ -56,6 +58,9 @@ public partial class ClientGame : GameNode, IGameHost
     public override void _Process(double delta)
     {
         base._Process(delta);
+        if (LoadingSavedGame && Events.Count > 0)
+            _loadingScreen.ShowLoadingSave(1 - (float)PendingEventCount / Events.Count);
+
         if (_aiSeats is null)
             return;
 
@@ -299,13 +304,19 @@ public partial class ClientGame : GameNode, IGameHost
 
     private void SetPaused(bool to)
     {
+        _loadingScreen.Visible = to;
         _mouse.SetPaused(to);
         _map.SetPaused(to);
         return;
         GetTree().Paused = to; // Doesn't work during loading a saved game because events can't be iterated and executed
     }
     
-    private void OnClientSaveLoadingFinished() => MarkAsLoaded();
+    private void OnClientSaveLoadingFinished()
+    {
+        _map.Entities.FinishMoves();
+        _loadingScreen.ShowWaitingForOthers();
+        MarkAsLoaded();
+    }
 
     /// <summary>
     /// As the game's host (<see cref="Client.HostId"/>), this client plays the AI seats: each one gets every event this

@@ -65,14 +65,14 @@ public partial class GameMetrics : Node
 
         try
         {
-            if (RowIsAlreadySaved(row, queued.Path))
-            {
-                _rowsInSaveQueue.Remove(queued);
-                return;
-            }
-
-            SaveRow(row, queued.Path);
+            Write(row, queued.Path);
             _rowsInSaveQueue.Remove(queued);
+        }
+        catch (CsvHelperException exception)
+        {
+            var setAside = SetAside(queued.Path);
+            Log.Error(nameof(GameMetrics), nameof(_Process),
+                $"Could not read the metrics in '{queued.Path}', moved them to '{setAside}': {exception.GetType().Name}.");
         }
         catch (IOException)
         {
@@ -90,40 +90,49 @@ public partial class GameMetrics : Node
         base._ExitTree();
     }
 
-    private static bool RowIsAlreadySaved(MetricsRow row, string path)
+    /// <summary>
+    /// Adds the row to the file, unless it has the player's turn already. The file is kept to itself from reading to
+    /// writing: clients on one machine write to the same one, and would write over each other's rows otherwise.
+    /// </summary>
+    /// <exception cref="IOException">Another client has the file: try again.</exception>
+    /// <exception cref="CsvHelperException">What is in the file can't be read.</exception>
+    public static void Write(MetricsRow row, string path)
     {
-        if (File.Exists(path) is false)
-            return false;
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        using var file = new FileStream(path, FileMode.OpenOrCreate, System.IO.FileAccess.ReadWrite, FileShare.None);
 
-        using var stream = new StreamReader(path);
-        using var csv = new CsvReader(stream, CultureInfo.InvariantCulture);
-        
-        var records = csv.GetRecords<MetricsRow>();
-        return records.Any(r => r.PlayerStableId.Equals(row.PlayerStableId) 
-                                && r.Turn.Equals(row.Turn));
-    }
-
-    private static void SaveRow(MetricsRow row, string path)
-    {
-        if (DirAccess.Open(GameMetricsLocation) is null)
+        var isNew = file.Length == 0;
+        if (isNew is false)
         {
-            var dir = DirAccess.Open("user://");
-            dir.MakeDirRecursive(GameMetricsLocation);
+            using var reader = new StreamReader(file, leaveOpen: true);
+            using var saved = new CsvReader(reader, CultureInfo.InvariantCulture);
+            if (saved.GetRecords<MetricsRow>().Any(r => r.PlayerStableId.Equals(row.PlayerStableId)
+                                                        && r.Turn.Equals(row.Turn)))
+                return;
         }
-        
-        var fileExists = File.Exists(path); 
-        
-        using var stream = new StreamWriter(path, append: true); 
-        using var csv = new CsvWriter(stream, CultureInfo.InvariantCulture);
-        
-        if (fileExists is false)
+
+        file.Seek(0, SeekOrigin.End);
+        using var writer = new StreamWriter(file);
+        using var csv = new CsvWriter(writer, CultureInfo.InvariantCulture);
+        if (isNew)
         {
-            csv.WriteHeader<MetricsRow>(); 
+            csv.WriteHeader<MetricsRow>();
             csv.NextRecord();
         }
 
-        csv.WriteRecord(row); 
+        csv.WriteRecord(row);
         csv.NextRecord();
+    }
+
+    /// <summary>Moves a file that can't be read out of the way, so its game's metrics go on in a new one.</summary>
+    /// <returns>Where it is now.</returns>
+    public static string SetAside(string path)
+    {
+        var to = $"{path}.unreadable";
+        for (var i = 2; File.Exists(to); i++)
+            to = $"{path}.unreadable{i}";
+        File.Move(path, to);
+        return to;
     }
 
     private string GetFilePath()

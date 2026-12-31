@@ -29,7 +29,7 @@ images. Nothing of it is committed.
      --save <save> --live-delivery one --settle-frames 150 --timeout 200 *> <scratch>\look.log
    ```
    `--live-delivery one` delivers an event a frame, so moves animate; `--settle-frames` keeps it running after the last
-   event. The probe's `BeforeDelivering` makes the views behave as in a live game after the setup's events (a replay
+   event. The loading screen covers a replay to its end, so the probe hides it. The probe's `BeforeDelivering` makes the views behave as in a live game after the setup's events (a replay
    otherwise counts as loading a save, which skips transitions and appearance holds).
 4. **Read** the log's `PROBE` lines and the PNGs; send the user the ones that show it.
 5. **Remove the worktree:** `git worktree remove --force <path>` (build servers may hold its files for some minutes:

@@ -38,31 +38,13 @@ public partial class ResearchNode : ActiveAbilityNode<ResearchRequest, ResearchF
             return string.Empty;
 
         var focus = FocusQueue.FirstOrDefault();
-        if (focus is null)
+        if (focus is null || Research.Progress is not { } progress)
             return string.Empty;
-
-        var cost = Research.GetCost(focus.ResearchId);
-        var remainingUpdateCount = Research.TurnsLeft(focus);
-        var remainingUpdateText = remainingUpdateCount == int.MaxValue ? "too many" : remainingUpdateCount.ToString();
-        
-        var actualPlayerIncome = Context.Resources.GetActualPlayerIncome(OwnerActor.Player, 1f, 1);
-        var nonConsumableIncome = Context.Resources.GetNonConsumableResources(actualPlayerIncome);
-        var nonConsumableCost = Context.Resources.GetNonConsumableResources(cost);
-        var filteredIncome = nonConsumableIncome
-            .Where(i => nonConsumableCost.Any(c => c.Resource.Equals(i.Resource)))
-            .ToList();
-        
-        var appliedIncomeText = Context.Resources.StringifyResources(filteredIncome);
-        var remainingCostText = Context.Resources.StringifyResources(Context.Resources.SubtractResources(
-            nonConsumableCost, 
-            focus.NonConsumableResourcesPaidSoFar, 
-            true));
 
         var research = Context.Research.GetResearchById(focus.ResearchId);
         
-        var text = $"Currently researching {research.DisplayName} which will finish in {remainingUpdateText} " +
-                   $"turns (with a combined production of {appliedIncomeText}, which is used to cover the " +
-                   $"remaining {remainingCostText} production).\n\n" +
+        var text = $"Currently researching {research.DisplayName} which will finish in " +
+                   $"{GetProductionText(progress)}.\n\n" +
                    $"Research effect: {research.Description}";
 
         return text;
@@ -93,10 +75,11 @@ public partial class ResearchNode : ActiveAbilityNode<ResearchRequest, ResearchF
         cost = cost.Remove(cost.Length - 2);
 
         var researchNeeded = string.Empty;
-        if (item.ResearchNeeded.Any())
+        var missingResearch = Research.MissingResearchFor(item);
+        if (missingResearch.Any())
         {
             researchNeeded += "\nResearch needed to unlock: ";
-            researchNeeded = item.ResearchNeeded.Aggregate(researchNeeded, (current, researchId) 
+            researchNeeded = missingResearch.Aggregate(researchNeeded, (current, researchId)
                 => current + $"{Context.Research.GetResearchById(researchId).DisplayName}, ");
             researchNeeded = researchNeeded.Remove(researchNeeded.Length - 2);
         }
@@ -123,4 +106,7 @@ public partial class ResearchNode : ActiveAbilityNode<ResearchRequest, ResearchF
     /// <inheritdoc cref="Core.Research.IsSelectable"/>
     public bool IsSelectableItemDisabled(Id selectableItemId) 
         => Research.IsSelectable((ResearchId)selectableItemId) is false;
+
+    /// <inheritdoc cref="Core.Research.CanAfford"/>
+    public bool IsSelectableItemAffordable(Id selectableItemId) => Research.CanAfford((ResearchId)selectableItemId);
 }

@@ -69,6 +69,31 @@ public sealed class Movement
         GetAvailableMoves(unit));
 
     /// <summary>
+    /// Which of its move targets (<see cref="GetMoveTargets"/>) the unit goes to when told to go to the point: the point
+    /// itself if it is one, otherwise the closest to where it stands from which it would cover the point (a large unit
+    /// covers more tiles than the one it is moved by); none when it can't cover it, or covers it already.
+    /// </summary>
+    public MultipurposePathfinding.Point? TargetCovering(Unit unit, MultipurposePathfinding.Point point,
+        IEnumerable<MultipurposePathfinding.Point> targets)
+    {
+        var others = targets.Where(target => target.Position.Equals(unit.PrimaryPosition) is false).ToList();
+        if (others.FirstOrDefault(target => target.Id == point.Id) is { } itself)
+            return itself;
+
+        if (Holds(unit.PrimaryPosition, unit.Size.X, point.Position, 1))
+            return null;
+
+        return others
+            .Where(target => Holds(target.Position, unit.Size.X, point.Position, 1))
+            .Where(target => _world.RequiredMap.Grid.GetDilated([target], unit.Size.X)
+                .Any(tile => tile.Point.Id == point.Id))
+            .OrderBy(target => SquaredDistance(target.Position, unit.PrimaryPosition))
+            .ThenBy(target => target.Position.X)
+            .ThenBy(target => target.Position.Y)
+            .FirstOrDefault();
+    }
+
+    /// <summary>
     /// How far the unit can get with the movement it has left (all of it while planning: movement is restored at the
     /// start of each phase), whether or not it may move now: the points it could stand on, e.g. for the preview shown
     /// when hovering it (decided). Unlike <see cref="GetAvailableMoves"/>, it leaves the prepared path search alone.

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 using LowAgeCommon;
 
@@ -20,13 +21,17 @@ public partial class SelectionButton : BaseButton
     public Id SelectionId { get; private set; }
 
     private TurnFlow<Core.Actor> _turnFlow = null!;
+    private Core.IResourceService _resources = null!;
     
     public override void _Ready()
     {
         base._Ready();
 
         base.Clicked += OnButtonClicked;
-        _turnFlow = this.GetGameContext().TurnFlow;
+        var context = this.GetGameContext();
+        _resources = context.Resources;
+        _resources.PlayerResourcesUpdated += OnPlayerResourcesUpdated;
+        _turnFlow = context.TurnFlow;
         _turnFlow.PlanningPhaseEndRequested += OnPlanningPhaseEndRequested;
         _turnFlow.AfterPhaseStarted += OnAfterPhaseStarted;
     }
@@ -34,6 +39,7 @@ public partial class SelectionButton : BaseButton
     public override void _ExitTree()
     {
         base.Clicked -= OnButtonClicked;
+        _resources.PlayerResourcesUpdated -= OnPlayerResourcesUpdated;
         _turnFlow.PlanningPhaseEndRequested -= OnPlanningPhaseEndRequested;
         _turnFlow.AfterPhaseStarted -= OnAfterPhaseStarted;
         base._ExitTree();
@@ -54,11 +60,29 @@ public partial class SelectionButton : BaseButton
         
         // Need to call this after the new node had time to become _Ready
         Callable.From(UpdateDisabled).CallDeferred();
+        Callable.From(UpdateAffordable).CallDeferred();
+    }
+
+    // A payment comes before what it is for is started, so what is affordable is known only once that is done
+    private void OnPlayerResourcesUpdated(Player player, IList<Payment> stockpile)
+        => Callable.From(UpdateAffordable).CallDeferred();
+
+    /// <summary>Red while the local player can't pay for it (their own actor's only).</summary>
+    private void UpdateAffordable()
+    {
+        var owner = ((IActiveAbilityNode)Ability).OwnerActor;
+        SetUnaffordable(owner.Context.Game.LocalPlayer!.Owns(owner.Entity)
+                        && Ability.IsSelectableItemAffordable(SelectionId) is false);
     }
 
     private void OnPlanningPhaseEndRequested(PlanningPhaseEndedRequestEvent @event) => UpdateDisabled();
 
-    private void OnAfterPhaseStarted(int turn, TurnPhase phase) => UpdateDisabled();
+    /// <summary>Research may have finished, or the turns it takes changed.</summary>
+    private void OnAfterPhaseStarted(int turn, TurnPhase phase)
+    {
+        TooltipText = Ability.GetSelectableItemText(SelectionId);
+        UpdateDisabled();
+    }
 
     /// <summary>Disabled while it can't be selected, or once the player ended the planning phase.</summary>
     private void UpdateDisabled()
