@@ -15,7 +15,10 @@ public static class Commands
           puzzles [--only <text>]                                    whether the trying fighter finds the designer's tricks
           page <fights.json>                                         the counters page and what the plans' bots go by, from a run of counters.json
           games <map> [--times <n>] [--turns <n>]                    whole games, each side's plans against each other's
-          game <map> <plan> <plan> [--seed <n>] [--turns <n>]        one whole game between two plans, turn by turn
+          game <map> <plan> <plan> [--seed <n>] [--turns <n>] [--save <file>]   one whole game between two plans, turn by turn
+          dashboard [--of <folder>]                                  a page over the metrics of games, by default those played here
+          metrics <save>... [--of <folder>] [--content <data.json>]  the metrics of saved games, by replaying them
+          plan <game's id> [--of <folder>]                           each side's plan, read out of a game's metrics
           strikes                                                    how many strikes each unit needs to kill each other one
           log [--port <n>]                                           writes an entry of the balance log in the browser
           watch <file> <part of a fight's title> [--seed <n>]        one fight, choice by choice
@@ -43,7 +46,17 @@ public static class Commands
                 Games(args[1], int.Parse(Option(args, "--times") ?? "4"), int.Parse(Option(args, "--turns") ?? "40"));
                 return 0;
             case "game":
-                Game(args[1], args[2], args[3], int.Parse(Option(args, "--seed") ?? "1"), int.Parse(Option(args, "--turns") ?? "40"));
+                Game(args[1], args[2], args[3], int.Parse(Option(args, "--seed") ?? "1"), int.Parse(Option(args, "--turns") ?? "40"),
+                    Option(args, "--save"));
+                return 0;
+            case "dashboard":
+                ShowDashboard(MetricsFolder(args), args.Contains("--no-browser") is false);
+                return 0;
+            case "metrics":
+                MakeMetrics(args.Skip(1).TakeWhile(arg => arg.StartsWith("--") is false).ToList(), MetricsFolder(args), Option(args, "--content"));
+                return 0;
+            case "plan":
+                ReadPlans(Guid.Parse(args[1]), MetricsFolder(args));
                 return 0;
             case "log":
                 Log(int.Parse(Option(args, "--port") ?? "5270"), args.Contains("--no-browser") is false);
@@ -187,7 +200,7 @@ public static class Commands
 
     /// <summary>Whole games on one of the game's maps, by its name.</summary>
     public static WholeGames GamesOn(string map) => new(DataJson(),
-        MapOf(map),
+        MapOf(map), map,
         JsonConvert.DeserializeObject<Dictionary<string, Dictionary<string, double>>>(File.ReadAllText(MatchupsFile))!
             .SelectMany(first => first.Value.SelectMany(second => new[]
                 { ((first.Key, second.Key), second.Value), ((second.Key, first.Key), -second.Value) }))
@@ -197,6 +210,9 @@ public static class Commands
     public static IReadOnlyDictionary<string, Plan> Plans => Directory.GetFiles(Path.Combine(Folder(), "..", "plans"), "*.json").Order(StringComparer.Ordinal)
         .ToDictionary(path => Path.GetFileNameWithoutExtension(path), path => Plan.Read(File.ReadAllText(path)));
 
+    private static string RunFolder(string what)
+        => Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "lowage-arena", $"{DateTime.Now:yyyyMMdd-HHmmss}-{what}")).FullName;
+
     private static void Games(string map, int times, int turns)
     {
         var games = GamesOn(map);
@@ -204,30 +220,78 @@ public static class Commands
         if (plans.Count != 2)
             throw new InvalidOperationException("The plans have to be of two factions.");
         var (watch, played) = (Stopwatch.StartNew(), new ConcurrentBag<PlayedGame>());
+        var folder = RunFolder("games");
         var all = (from seed in Enumerable.Range(1, times) from first in plans[0] from second in plans[1] select (first, second, seed)).ToList();
         Parallel.ForEach(Partitioner.Create(all, EnumerablePartitionerOptions.NoBuffering), Limits, each =>
         {
-            var game = games.Play(each.first, each.second, each.seed, turns);
+            var game = games.Play(each.first, each.second, each.seed, turns, new MetricsFiles(folder));
             played.Add(game);
             Console.WriteLine($"{played.Count,3} of {all.Count}, {watch.Elapsed.TotalSeconds,4:0} s: {each.first.Name} against {each.second.Name}, {each.seed}: " +
-                $"{(game.Winner is { } winner ? $"won by {(winner == 0 ? "the first" : "the second")}" : "undecided")} after turn {game.LastTurn}, " +
-                $"lead {game.LeadAt(game.LastTurn):+0.00;-0.00}, {game.Seconds:0} s");
+                $"{(game.Record.Winner is { } winner ? $"won by {(winner == 0 ? "the first" : "the second")}" : "undecided")} after turn {game.Record.LastTurn}, " +
+                $"lead {game.Record.LeadAt(game.Record.LastTurn):+0.00;-0.00}, {game.Seconds:0} s");
         });
 
         var json = DataJson();
         var report = GamesReport.Of(played.OrderBy(game => game.Seed).ThenBy(game => game.First.Name).ThenBy(game => game.Second.Name).ToList(),
             $"{DateTime.Now:yyyy-MM-dd HH:mm}, {Save.CurrentGameVersion}, data {Data.Blueprint.ComputeHash(json)}, on {map}: {played.Count} games of " +
             $"{turns} turns at most, in {watch.Elapsed.TotalMinutes:0.0} minutes.");
-        var path = Path.Combine(Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "lowage-arena", $"{DateTime.Now:yyyyMMdd-HHmmss}-games")).FullName, "report.md");
+        var path = Path.Combine(folder, "report.md");
         File.WriteAllText(path, report);
         Console.WriteLine($"{report}\nReport: {path}");
+        ShowDashboard(folder, openBrowser: false);
     }
 
-    private static void Game(string map, string first, string second, int seed, int turns)
+    private static void Game(string map, string first, string second, int seed, int turns, string? saveTo)
     {
-        var played = GamesOn(map).Play(Plans[first], Plans[second], seed, turns, Console.WriteLine);
-        Console.WriteLine($"{(played.Winner is { } winner ? $"won by {(winner == 0 ? first : second)}" : "undecided")} after turn {played.LastTurn}, " +
-                          $"lead {played.LeadAt(played.LastTurn):+0.00;-0.00}, swings {string.Join(", ", played.Swings)}, {played.Seconds:0.0} s\n{played.Commands}");
+        var folder = RunFolder("game");
+        var played = GamesOn(map).Play(Plans[first], Plans[second], seed, turns, new MetricsFiles(folder), Console.WriteLine, save =>
+        {
+            if (saveTo is not null)
+                File.WriteAllText(saveTo, save.ToJson());
+        });
+        var record = played.Record;
+        Console.WriteLine($"{(record.Winner is { } winner ? $"won by {(winner == 0 ? first : second)}" : "undecided")} after turn {record.LastTurn}, " +
+                          $"lead {record.LeadAt(record.LastTurn):+0.00;-0.00}, swings {string.Join(", ", record.Swings)}, {played.Seconds:0.0} s\n{played.Commands}");
+        ShowDashboard(folder, openBrowser: false);
+    }
+
+    /// <summary>Where metrics are: given, or where the game writes them for its players (user://metrics).</summary>
+    private static string MetricsFolder(string[] args) => Option(args, "--of") ?? Path.Combine(Environment.GetFolderPath(
+        OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? Environment.SpecialFolder.ApplicationData : Environment.SpecialFolder.LocalApplicationData),
+        OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? "Godot" : "godot", "app_userdata", "LowAge", "metrics");
+
+    private static void MakeMetrics(IReadOnlyList<string> saves, string folder, string? content)
+    {
+        foreach (var path in saves)
+        {
+            var save = Save.FromJson(File.ReadAllText(path));
+            var doubts = SaveMetrics.Write(save, new ContentHistory(Root(), content is null ? null : [File.ReadAllText(content)]),
+                new MetricsFiles(folder));
+            Console.WriteLine($"{Path.GetFileName(path)}: written as {save.GameId} in {folder}");
+            foreach (var doubt in doubts)
+                Console.WriteLine($"  Careful: {doubt}");
+        }
+    }
+
+    private static void ReadPlans(Guid id, string folder)
+    {
+        var game = GameRecord.Read(new MetricsFiles(folder), id) ?? throw new InvalidOperationException(
+            $"The metrics of {id} in {folder} don't tell a whole game: make them from its save (metrics <save>).");
+        foreach (var side in new[] { 0, 1 })
+            Console.WriteLine($"{game.About(side).PlayerName}, {game.About(side).FactionId}:\n{PlanReader.ToJson(PlanReader.Of(game, side, "recorded", ArenaContent.Read(DataJson())))}");
+    }
+
+    /// <summary>Writes the dashboard next to the metrics it shows.</summary>
+    private static void ShowDashboard(string folder, bool openBrowser, [CallerFilePath] string source = "")
+    {
+        var files = new MetricsFiles(folder);
+        var games = files.Games.Select(id => GameRecord.Read(files, id)).ToList();
+        var path = Path.Combine(folder, "dashboard.html");
+        File.WriteAllText(path, Dashboard.Of(File.ReadAllText(Path.Combine(Path.GetDirectoryName(source)!, "dashboard.html")),
+            games.OfType<GameRecord>(), ArenaContent.Read(DataJson()), games.Count(game => game is null)));
+        Console.WriteLine($"Written {path}: {games.Count(game => game is not null)} games, {games.Count(game => game is null)} left out (from before the metrics told enough)");
+        if (openBrowser)
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
     }
 
     private static void Log(int port, bool openBrowser, [CallerFilePath] string source = "")

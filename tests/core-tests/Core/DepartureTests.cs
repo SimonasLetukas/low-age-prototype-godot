@@ -50,7 +50,7 @@ public class DepartureTests
             .Be(ignoreOnDeath is false, "its final effect reaches everyone only when it died");
 
         game.Apply(new ActionPhaseStartedEvent { Turn = 1 }, host);
-        published.Should().ContainSingle().Which.KilledAmount.Should().Be(ignoreOnDeath ? 0 : 1);
+        published.Should().ContainSingle(row => row.PlayerStableId == destroyer.Player.StableId).Which.KilledAmount.Should().Be(ignoreOnDeath ? 0 : 1);
     }
 
     private static Game GameWith(bool ignoreOnDeath)

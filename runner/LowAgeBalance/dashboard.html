@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Low Age games</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f3ea,#1b1c17);--panel:light-dark(#ffffff,#191919);--ink:light-dark(#1f2018,#efefef);--soft:light-dark(#5d5e4e,#a9aa96);
+  --line:light-dark(#dddccb,#3b3c31);--a:light-dark(#257de0,#338ced);--b:light-dark(#f47230,#e76624)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0 auto;max-width:1080px;padding:24px 16px 48px;background:var(--bg);color:var(--ink);font:16px/1.5 Karla,system-ui,sans-serif}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.1;margin:0 0 4px}h2{font-size:22px;margin:32px 0 8px}h3{font-size:16px;margin:0 0 2px}
+p{margin:0 0 10px;max-width:72ch}.soft{color:var(--soft)}
+.warn{border-left:3px solid var(--b);padding-left:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:18px 0}
+.stats div{background:var(--panel);border:1px solid var(--line);padding:10px 14px}.stats b{display:block;font-size:24px;line-height:1.2}.stats span{color:var(--soft);font-size:14px}
+.key{display:flex;gap:20px;flex-wrap:wrap;margin:0 0 8px}.key span::before{content:"";display:inline-block;width:18px;height:3px;margin-right:7px;vertical-align:middle;background:var(--c)}
+.chart{background:var(--panel);border:1px solid var(--line);padding:12px 12px 4px;position:relative}
+.many{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:12px}
+svg{display:block;width:100%;touch-action:pan-y}svg text{fill:var(--soft);font-size:12px;font-family:inherit}
+.tip{position:absolute;pointer-events:none;background:var(--bg);border:1px solid var(--line);padding:6px 10px;font-size:13px;line-height:1.35;white-space:nowrap;z-index:2}
+.tip b{font-size:15px}.tip i{display:inline-block;width:12px;height:3px;margin-right:6px;vertical-align:middle}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}
+th{text-align:left;color:var(--soft);font-weight:600;font-size:13px}th,td{padding:6px 14px 6px 0;border-bottom:1px solid var(--line);vertical-align:top}
+select{font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 10px}
+.filters{display:flex;flex-wrap:wrap;gap:10px 18px;margin:0 0 16px}.filters label{color:var(--soft);font-size:14px}.filters select{display:block;color:var(--ink);font-size:16px}
+tbody tr.pick{cursor:pointer}tr.pick:hover td,tr[aria-current=true] td{background:var(--panel)}tr.pick button{font:inherit;color:inherit;background:none;border:0;padding:6px 0;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#game{border-top:2px solid var(--line);margin-top:36px;padding-top:8px;scroll-margin-top:8px}#game h1{font-size:26px;margin-top:18px}
+.list{max-height:420px;overflow:auto}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--soft)}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+</style>
+</head>
+<body>
+<h1>Low Age games</h1>
+<p class="soft" id="about"></p>
+<div class="filters" id="filters"></div>
+<div class="stats" id="stats"></div>
+<h2>Games</h2>
+<div class="scroll list"><table id="games"></table></div>
+<h2>What was built and trained</h2>
+<p class="soft">How many games of a faction it was in, and how many of it then.</p>
+<div class="many" id="built"></div>
+<section id="game" hidden>
+  <h1 id="title"></h1>
+  <p class="soft" id="gameAbout"></p>
+  <div class="stats" id="gameStats"></div>
+  <h2>Who was ahead</h2>
+  <div class="key" id="key"></div>
+  <div class="chart" id="lead"></div>
+  <div class="many" id="many"></div>
+  <h2>Fights</h2>
+  <div class="scroll"><table id="fights"></table></div>
+  <h2>Units</h2>
+  <div class="many" id="units"></div>
+  <h2>What was bought</h2>
+  <div class="scroll"><table id="bought"></table></div>
+  <details><summary>All numbers, turn by turn</summary><div class="scroll"><table id="numbers"></table></div></details>
+</section>
+<script>
+const D=null/*DATA*/;
+const $=id=>document.getElementById(id);
+const el=(tag,props={},...children)=>{const e=Object.assign(document.createElement(tag),props);e.append(...children.filter(c=>c!=null));return e};
+const svg=(tag,attrs={},text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e};
+const colours=['var(--a)','var(--b)'];
+const signed=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2);
+const mean=list=>list.length?list.reduce((a,b)=>a+b,0)/list.length:null;
+const short=v=>v==null?'–':v.toFixed(v<10?1:0);
+const stat=(value,label)=>el('div',{},el('b',{},value),el('span',{},label));
+const row=(cells,tag='td')=>el('tr',{},...cells.map(c=>c instanceof Node?el(tag,{},c):typeof c==='object'&&c&&'n'in c?el(tag,{className:'n'},String(c.n??'–')):el(tag,{},String(c??''))));
+const fill=(table,head,rows)=>table.replaceChildren(el('thead',{},row(head,'th')),el('tbody',{},...rows.map(r=>row(r))));
+const names=g=>g.players[0].faction===g.players[1].faction?g.players.map(p=>p.name):g.players.map(p=>p.faction);
+const who=g=>g.players.every(p=>p.isAi)?'bots':g.players.some(p=>p.isAi)?'person and bot':'people';
+
+// One chart: a line for each series over the turns, a crosshair and a readout of every series
+let charts=[],last=1;
+function chart(box,{title,series,low,high,height,ticks,marks=[],wash=false,format=String}){
+  const draw=()=>{
+    const W=Math.max(260,box.clientWidth-26),H=height,L=38,R=12,T=10,B=22,x=t=>L+(W-L-R)*(last<2?0:(t-1)/(last-1)),y=v=>T+(H-T-B)*(high-v)/((high-low)||1);
+    const s=svg('svg',{viewBox:`0 0 ${W} ${H}`,height:H,tabindex:0,role:'img','aria-label':title});
+    for(const v of ticks){s.append(svg('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:'var(--line)'}),svg('text',{x:L-6,y:y(v)+4,'text-anchor':'end'},format(v)))}
+    const step=Math.max(1,Math.ceil(last/Math.max(4,W/70)/5)*5);
+    for(let t=step;t<=last;t+=step)s.append(svg('text',{x:x(t),y:H-6,'text-anchor':'middle'},t));
+    if(wash)[['a',v=>Math.max(0,v)],['b',v=>Math.min(0,v)]].forEach(([c,cut])=>{
+      const p=series[0].values.map((v,i)=>`${x(i+1)},${y(cut(v??0))}`).join(' ');s.append(svg('polygon',{points:`${x(1)},${y(0)} ${p} ${x(last)},${y(0)}`,fill:`var(--${c})`,opacity:.18}))});
+    for(const {values,colour} of series){let d='',on=false;values.forEach((v,i)=>{if(v==null){on=false;return}d+=`${on?'L':'M'}${x(i+1)} ${y(v)}`;on=true});
+      s.append(svg('path',{d,fill:'none',stroke:colour,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'}))}
+    for(const {turn,label} of marks)s.append(svg('circle',{cx:x(turn),cy:y(series[0].values[turn-1]),r:5,fill:'var(--ink)',stroke:'var(--panel)','stroke-width':2}),
+      svg('text',{x:x(turn),y:y(series[0].values[turn-1])-10,'text-anchor':'middle'},label));
+    const hair=svg('line',{y1:T,y2:H-B,stroke:'var(--soft)',visibility:'hidden'}),tip=el('div',{className:'tip',hidden:true});s.append(hair);
+    const at=t=>{
+      if(t==null){hair.setAttribute('visibility','hidden');tip.hidden=true;return}
+      hair.setAttribute('x1',x(t));hair.setAttribute('x2',x(t));hair.setAttribute('visibility','visible');
+      tip.replaceChildren(el('div',{},`Turn ${t}`),...series.map(({name,values,colour})=>{const key=el('i');key.style.background=colour;return el('div',{},key,el('b',{},values[t-1]==null?'–':format(values[t-1])),' '+name)}));
+      tip.hidden=false;const left=x(t)+24;tip.style.top='34px';tip.style.left=(left+tip.offsetWidth>W?Math.max(0,x(t)-tip.offsetWidth):left)+'px';
+    };
+    let now=last;
+    s.onpointermove=e=>{const r=s.getBoundingClientRect();now=Math.min(last,Math.max(1,Math.round(1+((e.clientX-r.left)*W/r.width-L)/(W-L-R)*(last-1))));charts.forEach(c=>c.at(now))};
+    s.onpointerleave=s.onblur=()=>charts.forEach(c=>c.at(null));s.onfocus=()=>charts.forEach(c=>c.at(now));
+    s.onkeydown=e=>{const by={ArrowLeft:-1,ArrowRight:1}[e.key];if(by){now=Math.min(last,Math.max(1,now+by));charts.forEach(c=>c.at(now));e.preventDefault()}};
+    box.replaceChildren(el('h3',{},title),s,tip);entry.at=at;
+  };
+  const entry={draw,at:()=>{}};charts.push(entry);draw();
+}
+const nice=max=>{const step=[1,2,5,10,20,25,50,100,200,250,500,1000,2000,5000].find(s=>max/s<=4)??10000;const top=Math.max(step,Math.ceil(max/step)*step);return{top,ticks:Array.from({length:Math.round(top/step)+1},(_,i)=>i*step)}};
+
+// ---- all games
+const filters=[['Played by',who],['Map',g=>g.map],['Version',g=>g.version],['Content',g=>g.data]].map(([label,of])=>{
+  const values=[...new Set(D.games.map(of))],select=el('select',{},el('option',{value:''},'all'),...values.map(value=>el('option',{value},value||'unknown')));
+  if(values.length>1)$('filters').append(el('label',{},label,select));
+  select.onchange=()=>overview();
+  return g=>select.value===''||of(g)===select.value;
+});
+// 95 of 100 times the real share is within this (Wilson)
+const range=(won,n)=>{const p=won/n,z=1.96,d=1+z*z/n,m=(p+z*z/2/n)/d,w=z*Math.sqrt(p*(1-p)/n+z*z/4/n/n)/d;return `${Math.round(100*(m-w))} to ${Math.round(100*(m+w))}%`};
+function overview(){
+  const games=D.games.filter(g=>filters.every(f=>f(g))),decided=games.filter(g=>g.winner!=null),mixed=decided.filter(g=>g.players[0].faction!==g.players[1].faction);
+  const factions=[...new Set(games.flatMap(g=>g.players.map(p=>p.faction)))].sort(),swung=games.filter(g=>g.swings.length);
+  $('stats').replaceChildren(stat(String(games.length),`games, ${decided.length} decided`),
+    ...factions.map(f=>{const won=mixed.filter(g=>g.players[g.winner].faction===f).length;return stat(mixed.length?`${Math.round(100*won/mixed.length)}%`:'–',`won by ${f}${mixed.length?` (${range(won,mixed.length)})`:''}`)}),
+    stat(short(mean(games.map(g=>g.swings.length))),'times the lead changed (target: 5 or more)'),
+    stat(swung.length?`${Math.round(100*mean(swung.map(g=>g.swings.at(-1)/g.turns.length)))}%`:'–','into a game it last did (target: the last third)'),
+    stat(short(mean(decided.map(g=>g.turns.length))),'turns until decided'));
+  fill($('games'),['Played','Game','By','Map','Won by',{n:'Turns'},{n:'Lead changed'},{n:'Lead at the end'}],games.map(g=>[
+    el('button',{type:'button',onclick:()=>show(g)},g.played),`${g.players[0].faction} (${g.players[0].name}) against ${g.players[1].faction} (${g.players[1].name})`,who(g),g.map,
+    g.winner==null?'undecided':names(g)[g.winner],{n:g.turns.length},{n:g.swings.length},{n:signed(g.turns.at(-1).lead)}]));
+  [...$('games').tBodies[0].rows].forEach((tr,i)=>{tr.className='pick';tr.dataset.id=games[i].id;tr.onclick=()=>show(games[i])});
+  $('built').replaceChildren(...factions.map(f=>{
+    const sides=games.flatMap(g=>g.players.map((p,i)=>p.faction===f?g.had[i]:null).filter(Boolean)),table=el('table');
+    const all=[...new Set([...(D.sold[f]??[]),...sides.flatMap(Object.keys)])].map(name=>{const counts=sides.map(s=>s[name]??0).filter(Boolean);return{name,share:counts.length/sides.length,each:mean(counts)}})
+      .filter(x=>D.sold[f]?.includes(x.name)).sort((a,b)=>b.share-a.share||(b.each??0)-(a.each??0));
+    fill(table,['',{n:'In games'},{n:'How many'}],all.map(x=>[x.name,{n:x.share?`${Math.round(100*x.share)}%`:'never'},{n:short(x.each)}]));
+    return el('div',{className:'scroll'},el('h3',{},f),table)}));
+}
+$('about').textContent=`${D.games.length} games with metrics of both players.`+(D.leftOut?` ${D.leftOut} more are left out: their metrics are from before both players and everything that happened were recorded.`:'');
+
+// ---- one game
+function show(g){
+  const n=names(g),lost=side=>g.fights.reduce((sum,f)=>sum+f.lost[side],0);
+  last=g.turns.length;charts=[];$('game').hidden=false;
+  document.querySelectorAll('tr.pick').forEach(tr=>tr.setAttribute('aria-current',tr.dataset.id===g.id));
+  $('title').textContent=`${n[0]} against ${n[1]}`;
+  $('gameAbout').textContent=`${g.map}, ${last} turns, ${g.played} (${g.version}, data ${g.data}). ${g.players.map((p,i)=>`${n[i]}: ${p.name}${p.isAi?' (AI)':''}`).join(', ')}. ${g.id}`;
+  $('gameStats').replaceChildren(
+    stat(g.winner==null?'Undecided':n[g.winner],g.winner==null?'when it stopped':`won in turn ${last}`),
+    stat(signed(g.turns.at(-1).lead),`lead at the end (+ ${n[0]})`),
+    stat(String(g.swings.length),g.swings.length?`times the lead changed, last in turn ${g.swings.at(-1)}`:'times the lead changed'),
+    ...[0,1].map(side=>stat(String(lost(side)),`Scraps ${n[side]} lost in fights`)),
+    ...[0,1].filter(side=>g.unseen[side]).map(side=>stat(String(g.unseen[side]),`${n[side]} lost to somebody unseen`)));
+  $('key').replaceChildren(...n.map((name,i)=>{const e=el('span',{},name);e.style.setProperty('--c',colours[i]);return e}));
+  const reach=Math.max(...g.turns.map(t=>Math.abs(t.lead)))>.5?1:.5;
+  chart($('lead'),{title:`The lead: above 0 ${n[0]}, below ${n[1]}`,series:[{name:'lead',values:g.turns.map(t=>t.lead),colour:'var(--ink)'}],low:-reach,high:reach,height:260,
+    ticks:[-reach,0,reach],wash:true,format:signed,marks:g.swings.map(turn=>({turn,label:`turn ${turn}`}))});
+  // Every box first: how wide each one is depends on the others
+  const told=lanes.map(([title,key])=>({title,values:[0,1].map(side=>g.turns.map(t=>t.sides[side][key])),box:el('div',{className:'chart'})}));
+  $('many').replaceChildren(...told.map(({box})=>box));
+  for(const {title,values,box} of told){
+    const {top,ticks}=nice(Math.max(1,...values.flat()));
+    chart(box,{title,series:values.map((v,i)=>({name:n[i],values:v,colour:colours[i]})),low:0,high:top,height:170,ticks});
+  }
+  if(g.fights.length)fill($('fights'),['Turns','Where',n[0],n[1],{n:`${n[0]} lost`},{n:`${n[1]} lost`}],
+    g.fights.map(f=>[f.from===f.to?f.from:`${f.from} to ${f.to}`,f.place?`${n[f.place.side]}: ${f.place.name}`:'in the open',f.came[0],f.came[1],{n:f.lost[0]},{n:f.lost[1]}]));
+  else $('fights').replaceChildren(row(['Nobody fought.']));
+  $('units').replaceChildren(...g.units.map((units,side)=>{
+    const table=el('table');fill(table,['',{n:'Had'},{n:'Lost'},{n:'Killed'},{n:'Damage'},{n:'per action'}],units.map(u=>[u.name,{n:u.had},{n:u.lost},{n:u.killed},{n:u.damage},{n:u.actions?u.each:'–'}]));
+    return el('div',{className:'scroll'},el('h3',{},n[side]),table)}));
+  fill($('bought'),['Turn',...n],g.bought.map(b=>[b.turn,...b.sides]));
+  fill($('numbers'),['Turn',{n:'Lead'},...[...lanes,...more].flatMap(([title])=>n.map(name=>({n:`${title}: ${name}`})))],
+    g.turns.map((t,i)=>[i+1,{n:signed(t.lead)},...[...lanes,...more].flatMap(([,key])=>[0,1].map(side=>({n:t.sides[side][key]})))]));
+  $('game').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+const lanes=[['Army, in Scraps','army'],['Scraps gained','income'],['Scraps not spent','unspent'],['Tiles in sight','seen'],['Damage done','damage'],['Structures','structures']];
+const more=[['Celestium','celestium'],['Units','units'],['Scraps spent','spent'],['Movement','moved'],['Kills','kills']];
+let width=innerWidth;addEventListener('resize',()=>{if(width!==innerWidth){width=innerWidth;charts.forEach(c=>c.draw())}});
+overview();
+const asked=D.games.find(g=>g.id===location.hash.slice(1))??(D.games.length===1?D.games[0]:null);if(asked)show(asked);
+</script>
+</body>
+</html>

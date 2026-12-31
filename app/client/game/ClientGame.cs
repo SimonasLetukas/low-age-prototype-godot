@@ -71,7 +71,7 @@ public partial class ClientGame : GameNode, IGameHost
     public override void _EnterTree()
     {
         base._EnterTree();
-        GameMetrics.Instance.TrackGame(Context);
+        GameMetrics.Instance.TrackGame(Context.Game);
     }
 
     public override void _ExitTree()
@@ -83,7 +83,7 @@ public partial class ClientGame : GameNode, IGameHost
         }
 
         DisconnectSignals();
-        GameMetrics.Instance.StopTracking(Context);
+        GameMetrics.Instance.StopTracking(Context.Game);
         base._ExitTree();
     }
 

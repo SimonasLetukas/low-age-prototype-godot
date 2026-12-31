@@ -4,7 +4,7 @@ namespace LowAgeBalance;
 /// What a player knows: everything of their own, and of the enemy what they saw, where it was then. Units are forgotten
 /// after some turns, structures aren't.
 /// </summary>
-public sealed class Knowledge(Peer me, IReadOnlyDictionary<string, int> prices)
+public sealed class Knowledge(Peer me, ScrapsWorth worth)
 {
     /// <summary>Someone of the enemy's.</summary>
     /// <param name="At">Where they were seen last.</param>
@@ -13,7 +13,6 @@ public sealed class Knowledge(Peer me, IReadOnlyDictionary<string, int> prices)
     private const int TurnsRemembered = 6;
 
     private readonly Dictionary<Guid, Seen> _seen = [];
-    private float? _priceOfWeight;
 
     public Game Game => me.Game;
     public LocalPlayer Player => me.LocalPlayer;
@@ -45,30 +44,15 @@ public sealed class Knowledge(Peer me, IReadOnlyDictionary<string, int> prices)
 
     private bool SeesAllOf(Area area) => area.ToList().All(at => Game.Map!.Grid.GetTile(at, false)?.IsVisibleTo(Player.Player) is true);
 
+    /// <inheritdoc cref="ScrapsWorth.WorthInAFight"/>
+    public float WorthOf(Actor actor) => worth.WorthInAFight(actor);
+
+    public int? PriceOf(Data.EntityId entity) => worth.PriceOf(entity);
+
+    public bool IsFighter(Actor actor) => worth.IsFighter(actor);
+
     /// <summary>Someone who makes things instead of fighting.</summary>
-    public static bool IsWorker(Actor actor) => actor is Unit && actor.Abilities.OfType<Build>().Any();
-
-    public static bool IsFighter(Actor actor) => actor is Unit && IsWorker(actor) is false;
-
-    /// <summary>
-    /// What a fighter counts in Scraps, less when hurt; nothing for anyone else. One that nobody can buy counts as others
-    /// of its weight (<see cref="Side.WeightOf"/>) cost.
-    /// </summary>
-    public float WorthOf(Actor actor)
-    {
-        if (IsFighter(actor) is false)
-            return 0;
-        var price = PriceOf(actor.Blueprint.Id) ?? Side.WeightOf(actor) * (_priceOfWeight ??= PriceOfWeight());
-        return price * Side.VitalsOf(actor) / Math.Max(1, Side.MostVitalsOf(actor));
-    }
-
-    public float? PriceOf(Data.EntityId unit) => prices.TryGetValue(unit.ToString().Split('-', 2)[1], out var price) ? price : null;
-
-    private float PriceOfWeight()
-    {
-        var priced = Game.Entities.All.OfType<Unit>().Where(unit => IsFighter(unit) && PriceOf(unit.Blueprint.Id) is not null).ToList();
-        return priced.Count == 0 ? 1 : priced.Average(unit => PriceOf(unit.Blueprint.Id)!.Value / Side.WeightOf(unit));
-    }
+    public bool IsWorker(Actor actor) => actor is Unit && worth.IsFighter(actor) is false;
 
     /// <summary>The own structure everything started from: the first that can still make something.</summary>
     public Area Home => Side.AreaOf(Own.OfType<Structure>().FirstOrDefault(each => each.Abilities.OfType<Build>().Any()) ?? Own[0]);
