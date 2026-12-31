@@ -92,11 +92,10 @@ the [watch list](balance-watch-list.md).
    why; what changed in the content it finds itself ([the log](../balance/README.md)).
 7. **Bots with a plan.** *Under way.* Done: growing, attacking and turtling for both factions as files
    (`runner/LowAgeBalance/plans`), whole games from the real start with research played, on Twister and TwisterSmall, plan
-   against plan as a table (balance.md, "Whole games"; first results: watch list, B11). Next: the user records games of
-   each strategy, and the bots are built on them. Left: Revelators who raid from several sides and grow as fast as the
-   economy allows (they reach a quarter of it, and send Slaves to their deaths), abilities by quick scores fitted to the
-   arena's tries, the UEE's later units, research and Power Poles. Until then the table says who grows faster, not who
-   should win.
+   against plan as a table (balance.md, "Whole games"); the opening learned from the designer's own game (watch list, B12).
+   Left: Revelators who raid from several sides and take the map, a UEE that expands as a person does (Power Poles,
+   research, later units), abilities by quick scores fitted to the arena's tries. More recorded games help most: of raids,
+   and of a game past turn 20. Until then the table says who grows faster, not who should win.
 8. **Numbers to trust.** balance.md, "Numbers to trust", unit by unit: first in fights once the arena stands, then with
    time and everything else once whole games are played by bots with a plan. The new costs go through the log. After it,
    leads are drawn in Scraps.

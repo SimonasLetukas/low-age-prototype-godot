@@ -175,8 +175,8 @@ dotnet run -c Release --project runner/LowAgeBalance -- game <map> <plan> <plan>
   dashboard over them are next to it. 36 games take about a minute on TwisterSmall.
 - **Its limits**: it knows only what it saw, but in a fight also who stands near in the fog; it uses hardly any abilities;
   it doesn't raid from several sides. So a side that lives by those is stronger than it says.
-- **Before believing it**, compare its growth with what is possible (the power curve): a gap there is the bot's, not the
-  faction's.
+- **Before believing it**, compare its growth with what is possible (the power curve) and with a person's game
+  (`metrics <save>`, then the same turns side by side): a gap there is the bot's, not the faction's.
 
 ### The dashboard (levels 4 and 5)
 

@@ -2,14 +2,14 @@
   "name": "turtle",
   "faction": "faction-revelators",
   "steps": [
-    "structure-hut 2", "structure-obelisk 1", "structure-shack 1", "structure-smith 1",
-    "structure-hut 3", "unit-slave 5", "structure-shack 2", "structure-smith 2",
-    "army 16", "structure-obelisk 2", "structure-smith 4", "structure-shack 4",
-    "army 48", "structure-hut 5", "structure-alchemy 1", "structure-shack 6",
-    "structure-smith 6", "unit-slave 7", "army 96", "structure-outpost 1",
-    "structure-hut 8", "structure-depot 1", "structure-smith 8", "structure-shack 10",
-    "army 180", "structure-alchemy 2", "structure-outpost 2", "structure-hut 11",
-    "structure-smith 11", "structure-shack 17", "structure-depot 2", "army 999"
+    "structure-hut 3", "structure-obelisk 1", "structure-shack 1", "structure-smith 1",
+    "structure-hut 4", "unit-slave 8", "structure-smith 2", "army 16",
+    "structure-shack 2", "structure-obelisk 2", "structure-smith 4", "unit-slave 10",
+    "army 48", "structure-hut 6", "structure-alchemy 1", "structure-shack 5",
+    "structure-outpost 1", "structure-smith 6", "army 96", "structure-depot 1",
+    "structure-hut 8", "structure-smith 9", "structure-shack 9", "army 176",
+    "structure-outpost 2", "structure-hut 11", "structure-smith 12", "structure-shack 15",
+    "structure-fletcher 1", "structure-depot 2", "army 999"
   ],
   "army": ["unit-big-bad-bull", "unit-camou", "unit-gorger", "unit-quickdraw", "unit-pyre"],
   "keepsHome": ["unit-leader"],

@@ -49,6 +49,20 @@ public class Target : ActiveAbility<TargetRequest, TargetFocus>, IClassFromBluep
         ? Validate(new TargetRequest { Tile = null, Entity = entity }, isFirstAimOnly: true)
         : ValidateActivation(new TargetRequest { Tile = null, Entity = entity });
 
+    /// <summary>
+    /// Whether it would do something to the entity, wherever that is: its effects find a target and pass. Nothing else that
+    /// activating it requires is looked at (e.g. to decide whom to walk to).
+    /// </summary>
+    public ValidationResult ValidateEffectsOn(Entity entity)
+    {
+        var effects = GetEffects(null, entity).ToList();
+        return AbilityValidator.With([
+            new AbilityValidator.EntityCanBeTargeted { Entity = entity },
+            new AbilityValidator.EffectsFindTargets { AimedAt = entity, NeedsEntity = true, Effects = effects },
+            EffectsPass(effects)
+        ]).Validate();
+    }
+
     /// <summary>Positions the owner can target from where it is.</summary>
     public IEnumerable<Vector2Int> GetTargetPositions() 
         => GetTargetTiles()?.Select(tile => tile.Position).Distinct()

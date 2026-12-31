@@ -23,6 +23,7 @@ public sealed class Army(Plan plan, Knowledge knowledge, Economy economy, GiveCo
     private Walk _walk = null!;
     private bool _isAttacking;
     private HashSet<Guid> _scouts = [];
+    private readonly Dictionary<Guid, Area> _scouted = [];
 
     private LocalPlayer Player => knowledge.Player;
 
@@ -41,6 +42,31 @@ public sealed class Army(Plan plan, Knowledge knowledge, Economy economy, GiveCo
         _isAttacking = own > 0 && (knowledge.Turn >= plan.AttacksFrom || own >= with && own >= ahead * foes);
         _scouts = _isAttacking ? [] : Fighters.OfType<Unit>().OrderByDescending(unit => unit.Movement.MaxAmount).ThenBy(unit => unit.CreationToken)
             .Take(plan.Scouts).Select(unit => unit.InstanceId).ToHashSet();
+        SendScouts();
+    }
+
+    /// <summary>
+    /// Each scout goes to the nearest place to build that no structure sees, another one than the others', and stays until
+    /// something stands there.
+    /// </summary>
+    private void SendScouts()
+    {
+        _scouted.Clear();
+        if (_scouts.Count == 0)
+            return;
+
+        var structures = knowledge.OwnCompleted.OfType<Structure>().ToList();
+        var sites = economy.FreeSites().Where(site => structures.All(own => Side.Gap(Side.AreaOf(own), site) > (own.Stats.Vision?.MaxAmount ?? 0)))
+            .OrderBy(site => _walk.Distance(site.Start, knowledge.Home)).ToList();
+        foreach (var scout in Fighters.OfType<Unit>().Where(unit => _scouts.Contains(unit.InstanceId)))
+        {
+            // As near to home as to them: what is far from it takes long to pay off
+            var next = sites.Where(site => _scouted.ContainsValue(site) is false)
+                .Select(site => (Site: site, Way: _walk.Distance(scout.PrimaryPosition, site, scout.Size.X) + _walk.Distance(site.Start, knowledge.Home)))
+                .Where(site => float.IsFinite(site.Way)).OrderBy(site => site.Way).ToList();
+            if (next.Count > 0)
+                _scouted[scout.InstanceId] = next[0].Site;
+        }
     }
 
     public IEnumerable<AiStep> Act(Actor actor)
@@ -67,7 +93,7 @@ public sealed class Army(Plan plan, Knowledge knowledge, Economy economy, GiveCo
         if (knowledge.IsWorker(unit))
         {
             if (economy.WayOf(unit) is { } site)
-                foreach (var step in Go(unit, new Area(site, Vector2Int.One)))
+                foreach (var step in Go(unit, site))
                     yield return step;
             yield break;
         }
@@ -106,8 +132,7 @@ public sealed class Army(Plan plan, Knowledge knowledge, Economy economy, GiveCo
             return intruders.MinBy(foe => Way(foe.At))!.At;
 
         if (_scouts.Contains(unit.InstanceId))
-            return economy.FreeResources(_walk).Where(at => knowledge.Game.Map!.Grid.GetTile(at, false)!.IsVisibleTo(Player.Player) is false)
-                .Select(at => (Area?)new Area(at, Vector2Int.One)).FirstOrDefault() ?? knowledge.Home;
+            return _scouted.TryGetValue(unit.InstanceId, out var site) ? site : knowledge.Home;
 
         if (_isAttacking is false || IsKeptHome(unit))
             return knowledge.Home;
