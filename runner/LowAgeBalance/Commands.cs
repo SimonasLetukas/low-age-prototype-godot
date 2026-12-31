@@ -15,6 +15,7 @@ public static class Commands
           puzzles [--only <text>]                                    whether the trying fighter finds the designer's tricks
           page <fights.json>                                         the counters page, from a run of counters.json
           strikes                                                    how many strikes each unit needs to kill each other one
+          log [--port <n>]                                           writes an entry of the balance log in the browser
           watch <file> <part of a fight's title> [--seed <n>]        one fight, choice by choice
         """;
 
@@ -35,6 +36,9 @@ public static class Commands
                 return 0;
             case "page":
                 WritePage(args[1]);
+                return 0;
+            case "log":
+                Log(int.Parse(Option(args, "--port") ?? "5270"), args.Contains("--no-browser") is false);
                 return 0;
             case "strikes":
                 Console.WriteLine(Strikes.Table(Experiment.Read(Path.Combine(Folder(), "counters.json")), DataJson()));
@@ -158,6 +162,24 @@ public static class Commands
             each.Lost.First, each.Lost.Second, each.WasMadeToCome) { Scale = each.Fight.Scale }), Formatting.Indented));
         Console.WriteLine(report);
         Console.WriteLine($"Report: {Path.Combine(folder.FullName, "report.md")}");
+    }
+
+    private static void Log(int port, bool openBrowser, [CallerFilePath] string source = "")
+    {
+        var page = File.ReadAllText(Path.Combine(Path.GetDirectoryName(source)!, "log.html"));
+        try
+        {
+            new LogTool(Root(), page, Save.CurrentGameVersion).Serve(port, address =>
+            {
+                Console.WriteLine($"The balance log is at {address}, until this is stopped (Ctrl+C).");
+                if (openBrowser)
+                    Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
+            });
+        }
+        catch (InvalidOperationException exception)
+        {
+            Console.WriteLine(exception.Message);
+        }
     }
 
     private static int Puzzles(string? only)

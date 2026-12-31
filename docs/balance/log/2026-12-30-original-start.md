@@ -11,5 +11,3 @@ resources are as before in both: 17 Scraps each, and 4 Melee Weapons for the Rev
 
 **Expected:** an opening about expanding and scouting, and a lead that changes hands. No number shows it yet: the random
 bots can't play this start well enough.
-
-**Result:** open until the first playtest.

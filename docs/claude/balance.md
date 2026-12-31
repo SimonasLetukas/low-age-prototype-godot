@@ -13,9 +13,8 @@ log](../balance/README.md) (both for people, not only for Claude). What is suspe
    prices.
 3. **Change one thing**, and write down which number should move, and how far, before looking.
 4. **Measure again** the same way, then the whole standard suite, for what the change did elsewhere.
-5. **Log it** ([one file per change](../balance/README.md)): what, why, expected, result, kept or reverted. When the
-   expectation fails, the change is explained or reverted, also when the outcome looks good: otherwise nobody knows why
-   it works.
+5. **Log it** ([one file per change](../balance/README.md)): what changed, and why. When the expectation fails, the change
+   is explained or reverted, also when the outcome looks good: otherwise nobody knows why it works.
 
 ## Evidence
 

@@ -16,5 +16,3 @@ large: changes should be small unless a measurement asks for more.
 **Expected:** the push happens where the Bull wants it, about 3.8 times a fight instead of 2.5, without making it
 stronger: +0.02 ±0.12 over 40 pairs of fights in the arena (`push.json`). What should be different is how it feels to
 play, and that the UEE has to mind what stands behind its units.
-
-**Result:** open until the first playtest.

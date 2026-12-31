@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Balance log</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ea,#1b1c17);--panel:light-dark(#fff,#26271f);--ink:light-dark(#1f2018,#edecdf);
+  --line:light-dark(#d9d8c6,#3b3c31);--good:light-dark(#1d7f62,#5cc9a0);--bad:light-dark(#b8450f,#f08a52)}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:800px;padding:28px 16px;background:var(--bg);color:var(--ink);font:16px/1.5 Karla,system-ui,sans-serif}
+h1{font-size:28px;margin:0 0 20px}
+label{display:block;font-weight:700;margin:18px 0 4px}
+input,textarea,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:10px 12px}
+input,textarea{width:100%}textarea{min-height:120px;resize:vertical;field-sizing:content}
+button{margin-top:18px;min-width:120px;min-height:44px;background:var(--good);color:var(--bg);font-weight:700;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--good);outline-offset:2px}
+#said{overflow-wrap:anywhere}.bad{color:var(--bad)}.good{color:var(--good)}
+</style>
+</head>
+<body>
+<h1>New balance log entry</h1>
+<form id="form">
+  <label for="title">Title</label><input id="title" required autofocus placeholder="Big Bad Bull costs 16 Scraps">
+  <label for="change">What changed</label><textarea id="change" required placeholder="Looking for what changed since the last entry…"></textarea>
+  <label for="why">Why</label><textarea id="why" required></textarea>
+  <button id="save">Save</button>
+  <p id="said" role="status"></p>
+</form>
+<script>
+const $=id=>document.getElementById(id);
+const ask=async(path,body)=>{
+  const answer=await fetch(path,body&&{method:'POST',body:JSON.stringify(body)}),text=await answer.text();
+  if(!answer.ok)throw new Error(text);
+  return text;
+};
+const say=(text,kind)=>{$('said').textContent=text;$('said').className=kind};
+ask('/changes').then(text=>{$('change').value||=text;$('change').placeholder='Nothing changed in the content since the last entry.'})
+  .catch(error=>{$('change').placeholder='';say(error.message,'bad')});
+$('form').onsubmit=async event=>{
+  event.preventDefault();
+  $('save').disabled=true;
+  try{say('Saved: '+await ask('/save',{title:$('title').value,change:$('change').value,why:$('why').value}),'good')}
+  catch(error){say(error.message,'bad');$('save').disabled=false}
+};
+</script>
+</body>
+</html>

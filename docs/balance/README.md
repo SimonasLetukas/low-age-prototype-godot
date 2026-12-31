@@ -6,8 +6,16 @@
   [counters.html](counters.html) (open it in a browser).
 - [Ability tricks](tricks.md): how each ability is used well, one line each; the balance bot has to find them.
 - [The third faction](new-faction-brief.md): its intent, and what is reserved for it.
-- [Log](log/): every balance change, one file each: what changed, why, and what came of it.
+- [Log](log/): every balance change, one file each: what changed, and why.
 
-**Adding to the log:** copy [log/_template.md](log/_template.md) to `log/<date>-<what changed>.md`, e.g.
-`2027-01-15-bull-pushes-after-moving.md`, so the folder lists the changes in order. An entry isn't rewritten when a
-later change replaces it: the later one links to it.
+## Adding to the log
+
+```bash
+dotnet run -c Release --project runner/LowAgeBalance -- log
+```
+
+It opens a page in the browser with what changed since the last entry already filled in; you add a title and why. **Save**
+writes the file into `log/`, to be committed with the change. Ctrl+C stops the tool. By hand, copy
+[log/_template.md](log/_template.md).
+
+An entry isn't rewritten when a later change replaces it: the later one links to it.

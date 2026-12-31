@@ -14,5 +14,3 @@ fight: Leadership 1.9 instead of 0.2, Rendition 0.5 instead of 0.1, Corrosive Sp
 Horriors did worse with it (−0.31 ±0.26); the bot may spit where biting is better. Operate and Infiltration weren't in
 these fights (Infiltration: watch list, B9). To watch: the Roach's spit now reaches 14 tiles, and does 14 to anything Mechanical, which all UEE
 structures are.
-
-**Result:** open until the first playtest.
