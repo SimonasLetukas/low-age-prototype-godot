@@ -5130,7 +5130,7 @@
           "cost": [
             {
               "resource": "resource-scraps",
-              "amount": 14
+              "amount": 16
             },
             {
               "resource": "resource-melee-weapon",

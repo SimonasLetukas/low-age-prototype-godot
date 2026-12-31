@@ -4,8 +4,9 @@ Who beats whom, and what it takes. **[counters.html](counters.html) is the page 
 face and see its answers with the fight, the full cost, the turns until they are there and what else they are good against.
 (GitHub shows only its source: open the file in a browser.) This page has the findings and the plain tables.
 
-Measured 2026-12-30 (v0.6.8, data f45aaef0fb21, before any costs were calculated). To make it anew after changes, about
-65 minutes, then the page from the `fights.json` next to the report it names:
+Measured 2026-12-30 (v0.6.8, data f45aaef0fb21), the Big Bad Bull on 2026-12-31 at its new price of 16 Scraps, all of it
+before any costs were calculated. To make it anew after changes, about 65 minutes, then the page from the `fights.json`
+next to the report it names:
 
 ```bash
 dotnet run -c Release --project runner/LowAgeBalance -- run counters.json
@@ -31,7 +32,7 @@ Ballista).
 | **Camou** | ~1.0 | ~1.0 | >1.8 | **>2.2** | ~1.0 | >1.6 | **>3.6** | **>3.3** | **>3.8** | – |
 | **Shaman** | **<0.47** | ~1.0 | ~1.0 | 1.2 | – | ~1.0 | **>4.0** | **2.6** | **2.8** | ~1.0 |
 | **Pyre** | – | 0.62 | 0.80 | ~1.0 | ~1.0 | **<0.40** | ~1.0 | **3.4** | 1.4 | 0.70 |
-| **Big Bad Bull** | ~1.0 | ~1.0 | **3.3** | **2.1** | **>4.3** | **3.3** | **>4.3** | **>3.9** | **0.39** | **2.5** |
+| **Big Bad Bull** | ~1.0 | ~1.0 | **3.0** | 1.8 | **>2.5** | **2.7** | **>5.0** | **4.1** | **0.39** | **2.2** |
 | **Mummy** | **<0.48** | **0.33** | 1.4 | 0.88 | **>2.1** | 1.5 | **3.0** | ~1.0 | ~1.0 | ~1.0 |
 | **Parasite** | ~1.0 | – | ~1.0 | **>2.3** | – | ~1.0 | – | 0.61 | **<0.27** | ~1.0 |
 
@@ -39,7 +40,7 @@ Ballista).
 
 | | Scraps × | |
 |---|---|---|
-| Big Bad Bull | 2.1 to 4.3 and more against 7 of 10 | ~1 against Horrior and Surfer, 0.39 against a Ballista |
+| Big Bad Bull | 1.8 to 5.0 and more against 7 of 10 | ~1 against Horrior and Surfer, 0.39 against a Ballista |
 | Camou | 1.6 to 3.8 and more against 6 of 10 | loses clearly to nobody; in large battles 0.6 (watch list, B7) |
 | Shaman | 2.6 to 4.0 and more against machines | under 0.47 against a Horrior |
 | Horrior | 2 to 3.5 and more against Slave, Gorger, Shaman, Mummy | nobody is clearly better than ~1 against it |
@@ -57,7 +58,7 @@ Above 0 the row's unit wins: +1 is winning unhurt, 0 is even or nobody dared. In
 armies whose Scraps are within 15% of each other, Engineers and a Ballista's tower included. Bold: clearly not even. Four
 fights each, no research. Whoever faces a Cannon or a
 Ballista may think first, and is made to charge if they stay away. There is only one Leader and he has no price: he
-fights about 28 Scraps of each. 206 of the 400 fights were undecided, mostly the ones near 0.
+fights about 28 Scraps of each. 208 of the 400 fights were undecided, mostly the ones near 0.
 
 | | Horrior | Surfer | Marksman | Mortar | Hawk | Engineer | Vessel | Cannon | Ballista | Omen |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -68,7 +69,7 @@ fights about 28 Scraps of each. 206 of the 400 fights were undecided, mostly the
 | **Camou** | +0.06 (4:3) | −0.15 (2:1) | **+0.62** (1:1) | **+0.75** (3:2) | +0.50 (2:1) | **+0.59** (1:2) | **+0.91** (4:1) | **+1.00** (3:1) | **+0.79** (5:2) | 0.00 (3:1) |
 | **Shaman** | **−0.25** (3:2) | −0.24 (2:1) | +0.02 (1:1) | **+0.18** (3:2) | 0.00 (2:1) | −0.04 (2:3) | **+0.61** (4:1) | **+1.00** (4:1) | **+1.00** (3:1) | +0.42 (4:1) |
 | **Pyre** | 0.00 (1:1) | **−0.53** (3:2) | **−0.23** (2:3) | +0.15 (1:1) | +0.31 (3:2) | **−0.77** (2:5) | −0.35 (3:1) | **+0.95** (2:1) | **+0.58** (2:1) | **−0.59** (2:1) |
-| **Big Bad Bull** | −0.02 (1:1) | −0.10 (3:2) | **+0.91** (2:3) | **+0.60** (1:1) | **+0.98** (3:2) | **+0.91** (2:5) | **+0.98** (3:1) | **+0.97** (3:1) | **−1.00** (2:1) | **+0.68** (3:1) |
+| **Big Bad Bull** | −0.02 (1:1) | −0.10 (3:2) | **+0.91** (2:3) | **+0.60** (1:1) | **+0.98** (3:2) | **+0.64** (1:3) | **+0.98** (3:1) | **+0.96** (2:1) | **−1.00** (2:1) | **+0.72** (2:1) |
 | **Mummy** | **−0.66** (1:2) | **−0.70** (2:3) | **+0.70** (1:3) | **−0.34** (1:2) | **+0.89** (2:3) | **+0.74** (1:5) | **+0.88** (1:1) | +0.28 (1:1) | −0.07 (1:1) | −0.04 (1:1) |
 | **Parasite** | +0.07 (2:3) | 0.00 (1:1) | +0.25 (1:2) | **+0.34** (2:3) | +0.01 (1:1) | +0.07 (1:4) | +0.01 (2:1) | **−0.43** (2:1) | **−1.00** (1:1) | +0.03 (2:1) |
 
@@ -91,7 +92,7 @@ turn of the first one when nothing stands yet.
 | Camou | 11 | 71 | Smith, Alchemy | 8 (4) | 14 |
 | Shaman | 10 | 86 | Fletcher, Alchemy | 10 (5) | 15 |
 | Pyre | 15 | 101 | Fletcher | 13 (4) | 17 |
-| Big Bad Bull | 14 | 81 | Smith | 11 (4) | 13 |
+| Big Bad Bull | 16 | 81 | Smith | 11 (4) | 13 |
 | Mummy | 29 | 151 | Alchemy | 21 (8) | 23 |
 | Parasite | 21 | 151 | Smith, Fletcher, Alchemy | 9 (4) | 15 |
 | Horrior | 14 | 52 | Military Base | 12 | 10 |

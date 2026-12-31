@@ -294,7 +294,7 @@ namespace LowAgeData.Collections
                         }),
                         new Selection<EntityId>(name: UnitId.BigBadBull, cost: new List<Payment>
                         {
-                            new Payment(resource: ResourceId.Scraps, amount: 14),
+                            new Payment(resource: ResourceId.Scraps, amount: 16),
                             new Payment(resource: ResourceId.MeleeWeapon, amount: 4),
                             new Payment(resource: ResourceId.Population, amount: 1),
                             new Payment(resource: ResourceId.Celestium, amount: 1)

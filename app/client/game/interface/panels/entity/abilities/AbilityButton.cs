@@ -63,6 +63,7 @@ public partial class AbilityButton : BaseButton
                                  || (Ability.TurnPhase.Equals(TurnPhase.Passive) is false
                                      && Ability.OwnerActor.Context.Turns.CurrentPhase.Equals(Ability.TurnPhase) is false)
                                  || Ability.Ability.Disabled
+                                 || Ability.OwnerActor.Context.Game.LocalPlayer!.IsTooLateToPlan(Ability.Ability)
                                  || (Ability.Ability.IsAllowedAfterMoving is false
                                      && Ability.OwnerActor.ActionEconomy.MovedMoreThanAStep);
 
@@ -94,17 +95,10 @@ public partial class AbilityButton : BaseButton
         GetNode<TextureRect>("AllowedAfterMoving").Visible = Ability.Ability.IsAllowedAfterMoving is true;
         
         SetTint(Ability.OwnerActor.WorkingOn.Any(w => w.Ability.Equals(Ability.Ability)));
-        DisableIfTooLateToPlan();
     }
-
-    private void OnPlanningPhaseEndRequested(PlanningPhaseEndedRequestEvent @event) => DisableIfTooLateToPlan();
 
     /// <summary>The player ended the planning phase: it looks unusable until the next one.</summary>
-    private void DisableIfTooLateToPlan()
-    {
-        if (Ability.OwnerActor.Context.Game.LocalPlayer!.IsTooLateToPlan(Ability.Ability))
-            DisableVisually(true);
-    }
+    private void OnPlanningPhaseEndRequested(PlanningPhaseEndedRequestEvent @event) => DisableVisually(IsUnusable());
 
     private void OnRemainingCooldownUpdated(EndsAtNode cooldown)
     {
