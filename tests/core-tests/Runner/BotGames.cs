@@ -420,7 +420,7 @@ public class BotGames(ITestOutputHelper output)
 
     /// <summary>The bot weights of a weights seed: the defaults for 0, otherwise the defaults varied with it.</summary>
     private static BotWeights Weights(int weightsSeed)
-        => weightsSeed == 0 ? BotWeights.Default : BotWeights.Default.Vary(new Random(weightsSeed));
+        => (weightsSeed == 0 ? BotWeights.Default : BotWeights.Default.Vary(new Random(weightsSeed))) with { Resign = 0.002 };
 
     private static int Setting(string name, int fallback)
         => int.TryParse(Environment.GetEnvironmentVariable(name), out var value) && value > 0 ? value : fallback;

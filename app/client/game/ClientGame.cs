@@ -128,6 +128,7 @@ public partial class ClientGame : GameNode, IGameHost
         _interface.SelectedToResearch += _map.OnInterfaceSelectedToResearch;
         _interface.AttackSelected += _map.OnInterfaceAttackSelected;
         _interface.NextTurnClicked += OnNextTurnClicked;
+        _interface.Resigned += OnResigned;
         _interface.InitiativePanelActorHovered += _map.OnInitiativePanelActorHovered;
         _interface.InitiativePanelActorSelected += _map.OnInitiativePanelActorSelected;
         _interface.InitiativePanelActorDoubleClicked += OnInitiativePanelActorDoubleClicked;
@@ -163,6 +164,7 @@ public partial class ClientGame : GameNode, IGameHost
         _interface.SelectedToResearch -= _map.OnInterfaceSelectedToResearch;
         _interface.AttackSelected -= _map.OnInterfaceAttackSelected;
         _interface.NextTurnClicked -= OnNextTurnClicked;
+        _interface.Resigned -= OnResigned;
         _interface.InitiativePanelActorHovered -= _map.OnInitiativePanelActorHovered;
         _interface.InitiativePanelActorSelected -= _map.OnInitiativePanelActorSelected;
         _interface.InitiativePanelActorDoubleClicked -= OnInitiativePanelActorDoubleClicked;
@@ -344,6 +346,12 @@ public partial class ClientGame : GameNode, IGameHost
             ClientState.Instance.RaiseValidationError(result.Message);
     }
 
+    private void OnResigned()
+    {
+        var result = Game.LocalPlayer!.Resign();
+        if (result.IsValid is false)
+            ClientState.Instance.RaiseValidationError(result.Message);
+    }
 
     private void OnMapFinishedInitializing()
     {

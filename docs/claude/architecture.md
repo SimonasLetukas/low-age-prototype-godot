@@ -93,7 +93,7 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
   `ClientGame.SavingEnabled`. Nothing is animated meanwhile: what moved stands where it went once the save has loaded
   (`EntityNode.FinishMove`). The `LoadingScreen` covers a new or loaded game until every player can play.
 - **Metrics** (`core/Game/Rules/Metrics.cs`) are the one record of what happens in games (decided): a row per player and
-  turn and a list of happenings (placed, upgraded, researched, lost, hits, defeat). Every peer records both players, the
+  turn and a list of happenings (placed, upgraded, researched, lost, hits, defeat or resignation). Every peer records both players, the
   same (`MetricsOnEveryPeerTests`), so one client's files tell the whole game, against people and against the AI.
   `MetricsFiles` writes and reads them (a file is kept to one client from reading to writing, as several on one
   machine write to the same one) for the client, the headless runner and the dashboard alike; a replayed save

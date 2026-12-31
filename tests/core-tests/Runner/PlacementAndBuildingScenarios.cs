@@ -495,7 +495,7 @@ public class PlacementAndBuildingScenarios
         """;
 
     /// <summary>Room for a hall next to faction A's start, faction B in sight.</summary>
-    private const string Field = """
+    internal const string Field = """
         00......
         00......
         ........
@@ -689,7 +689,7 @@ public class PlacementAndBuildingScenarios
             peer.Game.Resources.GetCurrentPlayerStockpile(peer.Player)), []);
 
     /// <summary>The preview moves to the first tile where it can be placed and is confirmed.</summary>
-    private static ValidationResult TryPlace(Peer peer, PlacementPreview preview)
+    internal static ValidationResult TryPlace(Peer peer, PlacementPreview preview)
     {
         _ = preview.PlacementArea.FirstOrDefault(tile => preview.MoveTo(tile.Position));
         return peer.LocalPlayer.ConfirmPlacement(preview);

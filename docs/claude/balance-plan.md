@@ -43,6 +43,8 @@ the [watch list](balance-watch-list.md).
   faction](../balance/new-faction-brief.md).
 - **Twister** is the playtest map; what a change of the map can balance is tried there first. A game takes 2 to 8 hours.
 - **Kept games** go into a storage bucket.
+- **No balance conclusions from bot games** until the bots learned from the user's recorded games, which the user is
+  playing; until then bots play on TwisterSmall only, and the plan goes on with what needs neither (2026-12-31).
 
 ## Steps (one PR each)
 
@@ -104,11 +106,13 @@ the [watch list](balance-watch-list.md).
    nothing beside them). The metrics record both players on every client, and what happened; the dashboard over them has
    the swing chart, fights, purchases and units of each game, and all games together, people's and bots'. A plan can be
    read out of a game. Left: turns without a decision.
-10. **Resigning.** The game has no way to give up, and that is how most games are expected to end. A command with a
-   confirmation; the report says who resigned and what the lead was.
+10. **Resigning.** *Done.* A button under the turn panel that asks once more, at any time of the game
+   (`LocalPlayer.Resign`, `PlayerResignedEvent`): a loss like any other, told apart in the notifications, the metrics and
+   the dashboard, which shows the lead it ended with. The bug-hunting bots resign now and then; an AI opponent doesn't.
 11. **Every game kept.** When a game ends or breaks off, its save and its metrics go to the server and into the storage
     bucket, with `data.json` once per hash, and the dashboard reads them from there (the user). Any client has all of it,
-    so one is enough to send it. Games on a local server land in a folder to send. Players are told.
+    so one is enough to send it. A save is written when a planning phase starts, so it lacks how the game ended (only the
+    metrics tell): it has to be written then too, without taking away the save from before the loss. Games on a local server land in a folder to send. Players are told.
 
 **Playtest A** starts here. The questionnaire is a form with the game's id; the report fills its last column.
 

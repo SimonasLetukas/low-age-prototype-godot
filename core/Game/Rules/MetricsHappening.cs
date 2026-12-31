@@ -27,7 +27,10 @@ public enum MetricsHappeningKind
     Hit,
 
     /// <summary>The player lost the game.</summary>
-    Defeated
+    Defeated,
+
+    /// <summary>The player lost the game by giving up.</summary>
+    Resigned
 }
 
 /// <summary>

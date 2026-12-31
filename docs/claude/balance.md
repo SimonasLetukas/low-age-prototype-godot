@@ -161,6 +161,9 @@ What the numbers mean:
 
 ### Whole games (level 4)
 
+**Not evidence yet** (decided by the user, 2026-12-31): the bots play too badly for a conclusion about the factions, or a
+change, until they have learned from the user's recorded games. Until then, only on TwisterSmall.
+
 Two plans play from the real start, with research, on one of the game's maps:
 
 ```powershell

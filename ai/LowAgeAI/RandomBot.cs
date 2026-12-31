@@ -75,6 +75,9 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
             yield return AiStep.Wait;
         }
 
+        if (Weights.Resign > 0 && Chance(Weights.Resign) && Issue(new AiCommand("resign"), Player.Resign).IsValid)
+            yield break;
+
         Player.EndTurn();
     }
 

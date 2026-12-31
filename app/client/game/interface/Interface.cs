@@ -10,6 +10,7 @@ public partial class Interface : CanvasLayer
     public event Action<ResearchNode, ResearchId> SelectedToResearch = delegate { };
     public event Action<bool, AttackType?> AttackSelected = delegate { };
     public event Action NextTurnClicked = delegate { };
+    public event Action Resigned = delegate { };
     public event Action<ActorNode?> InitiativePanelActorHovered = delegate { };
     public event Action<ActorNode?> InitiativePanelActorSelected = delegate { };
     public event Action<ActorNode> InitiativePanelActorDoubleClicked = delegate { };
@@ -22,6 +23,7 @@ public partial class Interface : CanvasLayer
     private InformationalText _informationalText = null!;
     private HoveringPanel _hoveringPanel = null!;
     private TurnPanel _turnPanel = null!;
+    private ResignPanel _resignPanel = null!;
     private InitiativePanel _initiativePanel = null!;
     
     public override void _Ready()
@@ -33,6 +35,7 @@ public partial class Interface : CanvasLayer
         _informationalText = GetNode<InformationalText>($"{nameof(InformationalText)}");
         _hoveringPanel = GetNode<HoveringPanel>($"{nameof(HoveringPanel)}");
         _turnPanel = GetNode<TurnPanel>($"{nameof(TurnPanel)}");
+        _resignPanel = GetNode<ResignPanel>($"{nameof(ResignPanel)}");
         _initiativePanel = GetNode<InitiativePanel>($"{nameof(InitiativePanel)}");
 
         foreach (var firstLevel in GetChildren().OfType<Control>())
@@ -55,6 +58,7 @@ public partial class Interface : CanvasLayer
         _selectionPanel.SelectedToBuild += OnSelectionPanelSelectedToBuild;
         _selectionPanel.SelectedToResearch += OnSelectionPanelSelectedToResearch;
         _turnPanel.NextTurnClicked += OnTurnPanelNextTurnClicked;
+        _resignPanel.Resigned += OnResignPanelResigned;
         _initiativePanel.ActorHovered += OnInitiativePanelActorHovered;
         _initiativePanel.ActorSelected += OnInitiativePanelActorSelected;
         _initiativePanel.ActorDoubleClicked += OnInitiativePanelActorDoubleClicked;
@@ -71,6 +75,7 @@ public partial class Interface : CanvasLayer
         _selectionPanel.SelectedToBuild -= OnSelectionPanelSelectedToBuild;
         _selectionPanel.SelectedToResearch -= OnSelectionPanelSelectedToResearch;
         _turnPanel.NextTurnClicked -= OnTurnPanelNextTurnClicked;
+        _resignPanel.Resigned -= OnResignPanelResigned;
         _initiativePanel.ActorHovered -= OnInitiativePanelActorHovered;
         _initiativePanel.ActorSelected -= OnInitiativePanelActorSelected;
         _initiativePanel.ActorDoubleClicked -= OnInitiativePanelActorDoubleClicked;
@@ -95,8 +100,11 @@ public partial class Interface : CanvasLayer
     {
         var game = this.GetGameContext().Game;
         var currentPlayerDefeated = game.Defeat.IsDefeated(game.Perspective!);
-        if (game.Defeat.IsGameOver || currentPlayerDefeated)
-            _turnPanel.SetGameEnd(currentPlayerDefeated);
+        if (game.Defeat.IsGameOver is false && currentPlayerDefeated is false)
+            return;
+
+        _turnPanel.SetGameEnd(currentPlayerDefeated);
+        _resignPanel.Visible = false;
     }
     
     private void OnControlMouseEntered(Control which)
@@ -163,6 +171,8 @@ public partial class Interface : CanvasLayer
     private void OnCandidatePlacementCancelled(EntityNode entity) => CandidatePlacementCancelled(entity);
     
     private void OnTurnPanelNextTurnClicked() => NextTurnClicked();
+
+    private void OnResignPanelResigned() => Resigned();
 
     private void OnInitiativePanelActorHovered(ActorNode? actor) => InitiativePanelActorHovered(actor);
     

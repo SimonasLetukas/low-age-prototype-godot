@@ -18,11 +18,14 @@ public static class GameSnapshot
     /// <param name="sharedOnly">
     /// Leave out what only a player's own peer knows: during the planning phase the ability action, "working on"
     /// entries and build helpers reserved by queued planning abilities, and always the entities being placed and the
-    /// candidates (they exist on their owner's peer only). What is left must be the same on every peer.
+    /// candidates (they exist on their owner's peer only). So are the stockpiles of a game that ended in a planning phase
+    /// (a resignation): each player's own peer took what their plans cost, which nobody hears of any more. What is left
+    /// must be the same on every peer.
     /// </param>
     public static string Capture(Game game, bool sharedOnly = false)
     {
         var hidePlanningIntent = sharedOnly && game.Turns.CurrentPhase.Equals(TurnPhase.Planning);
+        var hideStockpiles = hidePlanningIntent && game.Defeat.IsGameOver;
         var snapshot = new
         {
             FormatVersion,
@@ -38,7 +41,7 @@ public static class GameSnapshot
                     Team = player.Team.Value,
                     Faction = player.Faction.ToString(),
                     Defeated = game.Defeat.IsDefeated(player),
-                    Stockpile = Payments(game.Resources.GetCurrentPlayerStockpile(player)),
+                    Stockpile = hideStockpiles ? null : Payments(game.Resources.GetCurrentPlayerStockpile(player)),
                     MaximumIncome = Payments(game.Resources.GetMaximumPlayerIncome(player)),
                     Research = game.Research.GetResearchByPlayer(player).Select(r => r.ToString()).Order().ToList(),
                     StartedResearch = game.Research.GetStartedByPlayer(player)

@@ -41,7 +41,8 @@ namespace LowAgeRunner;
 /// <item>cancelling a candidate refunds what placing it paid and the builder's action; stopping a build empties the
 /// ability's queue and gives the action back;</item>
 /// <item>an executed switch of a toggle leaves it in that mode on every peer (unless it was skipped, e.g. silenced
-/// on its way, see <see cref="Ability.StillStands"/>, or its effects no longer validated when it executed).</item>
+/// on its way, see <see cref="Ability.StillStands"/>, or its effects no longer validated when it executed);</item>
+/// <item>a resignation is a loss of its player on every peer.</item>
 /// </list>
 /// See docs/claude/testing.md, bot games.
 /// </summary>
@@ -209,6 +210,9 @@ public sealed class CommandContracts
                     or "build" or "build retried":
                     CheckQueued(pending);
                     break;
+                case "resign":
+                    CheckResigned(pending);
+                    break;
             }
         }
 
@@ -330,6 +334,18 @@ public sealed class CommandContracts
                 CheckStoppedBuilding(peer, command, before);
                 break;
         }
+    }
+
+    /// <summary>The contract counted for each accepted resignation.</summary>
+    public const string Resignations = "resignations are losses on every peer";
+
+    private void CheckResigned(Pending pending)
+    {
+        Count(Resignations);
+        foreach (var peer in _session.Peers.Where(peer => peer.Game.Defeat.IsDefeated(pending.Peer.Player) is false))
+            Found(peer, new BotFinding("Command: a resignation didn't lose the game",
+                $"player {pending.Peer.Player.StableId}", $"{pending.Peer.Player.StableId}/resigned",
+                "its player gave up, but isn't defeated here"));
     }
 
     private void CheckMove(Pending pending)

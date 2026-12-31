@@ -45,4 +45,7 @@ Gotchas:
 - After `SetupEvents`, the replayed player's own planned abilities (a build, a repair) don't hold their actors'
   actions (a live peer reserved them when activating), so the initiative queue can drift and the replay log an error
   the game doesn't have: check with the switch off before chasing it.
+- Where the user data can't be redirected (macOS), a windowed replay writes the game's metrics into the user's folder: stop
+  it from the probe's first frame with a game (`GameMetrics.Instance.StopTracking(game.Game)`).
+- To press a button, push the events into the viewport (`GetViewport().PushInput(event, true)`: motion, press, release).
 - The probe runs every frame: guard one-off steps (a flag, the delivered count `_delivered`).

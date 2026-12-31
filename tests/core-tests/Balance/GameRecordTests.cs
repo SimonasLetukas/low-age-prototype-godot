@@ -65,6 +65,21 @@ public class GameRecordTests(PlayedGameFixture game) : IClassFixture<PlayedGameF
                 Record.Of(side, MetricsHappeningKind.Hit).Sum(each => each.Amount));
     }
 
+    [Theory]
+    [InlineData(MetricsHappeningKind.Defeated, false)]
+    [InlineData(MetricsHappeningKind.Resigned, true)]
+    public void Who_lost_or_gave_up_lost_the_game(MetricsHappeningKind kind, bool isResigned)
+    {
+        Assert.Null(Record.Winner);
+        var files = new MetricsFiles(game.Folder);
+        var rows = files.RowsOf(Record.Id);
+
+        var ended = GameRecord.Of(Record.Id, rows, [..files.HappeningsOf(Record.Id),
+            new MetricsHappening { PlayerStableId = Record.About(0).PlayerStableId, Turn = Record.LastTurn, Kind = kind }])!;
+
+        Assert.Equal((1, isResigned), (ended.Winner, ended.IsResigned));
+    }
+
     [Fact]
     public void Fights_are_blows_near_each_other_without_a_long_break_and_cost_what_was_lost_in_them()
     {
