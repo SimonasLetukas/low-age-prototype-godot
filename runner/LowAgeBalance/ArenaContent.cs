@@ -12,6 +12,9 @@ public static class ArenaContent
         TypeNameHandling = TypeNameHandling.Auto
     };
 
+    /// <summary>The content as it is.</summary>
+    public static Data.Blueprint Read(string json) => JsonConvert.DeserializeObject<Data.Blueprint>(json, Settings)!;
+
     /// <param name="armies">What each player's faction starts with (entity ids), instead of its setups.</param>
     public static Data.Blueprint Of(string json, IEnumerable<ContentChange> changes,
         IReadOnlyDictionary<Data.FactionId, IReadOnlyList<string>> armies)
@@ -28,7 +31,7 @@ public static class ArenaContent
                     ["entities"] = new JArray(army), ["bonusResources"] = new JArray()
                 });
 
-        return JsonConvert.DeserializeObject<Data.Blueprint>(content.ToString(Formatting.None), Settings)!;
+        return Read(content.ToString(Formatting.None));
     }
 
     private static void Apply(JObject content, ContentChange change)

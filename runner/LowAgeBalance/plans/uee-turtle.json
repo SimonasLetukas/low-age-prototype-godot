@@ -1,0 +1,18 @@
+{
+  "name": "turtle",
+  "faction": "faction-uee",
+  "steps": [
+    "structure-collector 2", "structure-extractor 1", "structure-military-base 1", "structure-collector 3",
+    "army 38", "ability-battery-core-fusion-core-upgrade", "structure-watchtower 1", "structure-military-base 3",
+    "structure-extractor 2", "army 80", "structure-collector 6", "structure-watchtower 2",
+    "structure-military-base 5", "army 180", "structure-collector 9", "structure-military-base 8",
+    "army 999"
+  ],
+  "army": ["unit-surfer", "unit-horrior", "unit-mortar", "unit-marksman"],
+  "hunts": ["unit-leader"],
+  "attacksWith": 120,
+  "attacksWhenAhead": 1.6,
+  "attacksFrom": 55,
+  "together": true,
+  "scouts": 1
+}

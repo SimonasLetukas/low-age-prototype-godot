@@ -50,7 +50,8 @@ public sealed record Order(string Name, IReadOnlyList<Order.Step> Steps)
         return true;
     }
 
-    private static ValidationResult Give(Step step, Peer peer, Actor actor)
+    /// <summary>Gives one command; its outcome is there once the session ran.</summary>
+    public static ValidationResult Give(Step step, Peer peer, Actor actor)
     {
         var game = peer.Game;
         var player = peer.LocalPlayer;

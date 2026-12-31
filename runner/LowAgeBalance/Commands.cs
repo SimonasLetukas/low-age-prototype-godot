@@ -13,7 +13,9 @@ public static class Commands
 
           run <file> [--times <n>] [--minutes <m>] [--only <text>]   fights a file's fights and writes a report
           puzzles [--only <text>]                                    whether the trying fighter finds the designer's tricks
-          page <fights.json>                                         the counters page, from a run of counters.json
+          page <fights.json>                                         the counters page and what the plans' bots go by, from a run of counters.json
+          games <map> [--times <n>] [--turns <n>]                    whole games, each side's plans against each other's
+          game <map> <plan> <plan> [--seed <n>] [--turns <n>]        one whole game between two plans, turn by turn
           strikes                                                    how many strikes each unit needs to kill each other one
           log [--port <n>]                                           writes an entry of the balance log in the browser
           watch <file> <part of a fight's title> [--seed <n>]        one fight, choice by choice
@@ -36,6 +38,12 @@ public static class Commands
                 return 0;
             case "page":
                 WritePage(args[1]);
+                return 0;
+            case "games":
+                Games(args[1], int.Parse(Option(args, "--times") ?? "4"), int.Parse(Option(args, "--turns") ?? "40"));
+                return 0;
+            case "game":
+                Game(args[1], args[2], args[3], int.Parse(Option(args, "--seed") ?? "1"), int.Parse(Option(args, "--turns") ?? "40"));
                 return 0;
             case "log":
                 Log(int.Parse(Option(args, "--port") ?? "5270"), args.Contains("--no-browser") is false);
@@ -63,6 +71,14 @@ public static class Commands
             File.ReadAllText(Path.Combine(Root(), "data", "visual.json")), asset => File.ReadAllBytes(Path.Combine(Root(), asset)),
             $"{File.GetLastWriteTime(fightsPath):yyyy-MM-dd}, {Save.CurrentGameVersion}, data {Data.Blueprint.ComputeHash(DataJson())}"));
         Console.WriteLine($"Written {to}");
+
+        var matchups = Experiment.Read(Path.Combine(Folder(), "counters.json")).Matchups!;
+        var lines = matchups.First.Select(first => $"  \"{first}\": {{ " + string.Join(", ", matchups.Second
+            .Select(second => (second, values: fights.Where(fight => fight.Scale == 1 && fight.First.ContainsKey(first) && fight.Second.ContainsKey(second))
+                .Select(fight => fight.Value).ToList())).Where(each => each.values.Count > 0)
+            .Select(each => $"\"{each.second}\": {each.values.Average():0.##}")) + " }");
+        File.WriteAllText(MatchupsFile, $"{{\n{string.Join(",\n", lines)}\n}}\n");
+        Console.WriteLine($"Written {Path.GetFullPath(MatchupsFile)}");
     }
 
     private static string? Option(string[] args, string name)
@@ -162,6 +178,56 @@ public static class Commands
             each.Lost.First, each.Lost.Second, each.WasMadeToCome) { Scale = each.Fight.Scale }), Formatting.Indented));
         Console.WriteLine(report);
         Console.WriteLine($"Report: {Path.Combine(folder.FullName, "report.md")}");
+    }
+
+    private static string MatchupsFile => Path.Combine(Folder(), "..", "matchups.json");
+
+    /// <summary>One of the game's maps (assets/maps), by its name, as a text grid.</summary>
+    public static string MapOf(string name) => MapImage.ToTextGrid(File.ReadAllBytes(Path.Combine(Root(), "assets", "maps", $"{name}.png")));
+
+    /// <summary>Whole games on one of the game's maps, by its name.</summary>
+    public static WholeGames GamesOn(string map) => new(DataJson(),
+        MapOf(map),
+        JsonConvert.DeserializeObject<Dictionary<string, Dictionary<string, double>>>(File.ReadAllText(MatchupsFile))!
+            .SelectMany(first => first.Value.SelectMany(second => new[]
+                { ((first.Key, second.Key), second.Value), ((second.Key, first.Key), -second.Value) }))
+            .ToDictionary(each => each.Item1, each => each.Item2));
+
+    /// <summary>Every plan there is, by its file's name.</summary>
+    public static IReadOnlyDictionary<string, Plan> Plans => Directory.GetFiles(Path.Combine(Folder(), "..", "plans"), "*.json").Order(StringComparer.Ordinal)
+        .ToDictionary(path => Path.GetFileNameWithoutExtension(path), path => Plan.Read(File.ReadAllText(path)));
+
+    private static void Games(string map, int times, int turns)
+    {
+        var games = GamesOn(map);
+        var plans = Plans.Values.GroupBy(plan => plan.Faction).ToList();
+        if (plans.Count != 2)
+            throw new InvalidOperationException("The plans have to be of two factions.");
+        var (watch, played) = (Stopwatch.StartNew(), new ConcurrentBag<PlayedGame>());
+        var all = (from seed in Enumerable.Range(1, times) from first in plans[0] from second in plans[1] select (first, second, seed)).ToList();
+        Parallel.ForEach(Partitioner.Create(all, EnumerablePartitionerOptions.NoBuffering), Limits, each =>
+        {
+            var game = games.Play(each.first, each.second, each.seed, turns);
+            played.Add(game);
+            Console.WriteLine($"{played.Count,3} of {all.Count}, {watch.Elapsed.TotalSeconds,4:0} s: {each.first.Name} against {each.second.Name}, {each.seed}: " +
+                $"{(game.Winner is { } winner ? $"won by {(winner == 0 ? "the first" : "the second")}" : "undecided")} after turn {game.LastTurn}, " +
+                $"lead {game.LeadAt(game.LastTurn):+0.00;-0.00}, {game.Seconds:0} s");
+        });
+
+        var json = DataJson();
+        var report = GamesReport.Of(played.OrderBy(game => game.Seed).ThenBy(game => game.First.Name).ThenBy(game => game.Second.Name).ToList(),
+            $"{DateTime.Now:yyyy-MM-dd HH:mm}, {Save.CurrentGameVersion}, data {Data.Blueprint.ComputeHash(json)}, on {map}: {played.Count} games of " +
+            $"{turns} turns at most, in {watch.Elapsed.TotalMinutes:0.0} minutes.");
+        var path = Path.Combine(Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "lowage-arena", $"{DateTime.Now:yyyyMMdd-HHmmss}-games")).FullName, "report.md");
+        File.WriteAllText(path, report);
+        Console.WriteLine($"{report}\nReport: {path}");
+    }
+
+    private static void Game(string map, string first, string second, int seed, int turns)
+    {
+        var played = GamesOn(map).Play(Plans[first], Plans[second], seed, turns, Console.WriteLine);
+        Console.WriteLine($"{(played.Winner is { } winner ? $"won by {(winner == 0 ? first : second)}" : "undecided")} after turn {played.LastTurn}, " +
+                          $"lead {played.LeadAt(played.LastTurn):+0.00;-0.00}, swings {string.Join(", ", played.Swings)}, {played.Seconds:0.0} s\n{played.Commands}");
     }
 
     private static void Log(int port, bool openBrowser, [CallerFilePath] string source = "")

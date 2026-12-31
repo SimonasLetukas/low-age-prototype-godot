@@ -1,0 +1,17 @@
+{
+  "name": "grow",
+  "faction": "faction-uee",
+  "steps": [
+    "structure-extractor 1", "structure-collector 2", "structure-collector 3", "ability-battery-core-fusion-core-upgrade",
+    "structure-military-base 2", "structure-extractor 2", "structure-military-base 4", "structure-collector 5",
+    "army 60", "structure-military-base 6", "structure-collector 8", "army 160",
+    "structure-military-base 8", "structure-collector 12", "army 999"
+  ],
+  "army": ["unit-surfer", "unit-horrior", "unit-mortar", "unit-marksman"],
+  "hunts": ["unit-leader"],
+  "attacksWith": 80,
+  "attacksWhenAhead": 1.2,
+  "attacksFrom": 45,
+  "together": true,
+  "scouts": 1
+}

@@ -7,7 +7,7 @@ version and content it names.
 ## Watch list
 
 Claims, each of which can turn out wrong. "Level" is the highest level of evidence so far (balance.md, "Evidence"); B1
-to B9 are the measurements below. **Nothing in the content is calculated yet**: costs, stats and abilities are intuition
+to B11 are the measurements below. **Nothing in the content is calculated yet**: costs, stats and abilities are intuition
 (the user, 2026-12-30). So a claim marked *price* only says that strength and price don't fit, not which of them is
 wrong.
 
@@ -20,7 +20,7 @@ stronger than it says.
 
 | # | Claim | Evidence | Level | Next |
 |---|---|---|---|---|
-| W1 | Ranged units aren't worth building in the open (*price*) | 0% ranged in the best mix of both factions (B1); in fights, shooters are worth up to 38% less than they cost, melee fighters about twice what they cost (B3) | 2 | Behaviour first: who may shoot after moving (W11). Then prices |
+| W1 | Ranged units aren't worth building in the open (*price*) | 0% ranged in the best mix of both factions (B1); in fights, shooters are worth up to 38% less than they cost, melee fighters about twice what they cost (B3) | 2 | Shooting after a move doesn't mend it (B10). So prices |
 | W2 | "Move, then shoot" alone doesn't fix W1 | helps at 56 Scraps, not at 110 (B1) | 2 | Again with more armies and a field that grows with them |
 | W3 | The Horrior carries its strength alone (*price*) | strongest against bots that stood and fought (B2, B3). Against players who hit and run a marching Horrior is no more than even with 2 Quickdraws and dies to one Pyre (B6). In mixed fights 2 Horriors still lose 2 Scraps for 13 | 2 | One step slower hurts it clearly (−0.16 ±0.12); less alone and more together hardly changes anything (−0.03 ±0.06), so that lever needs larger numbers. Prices first (step 8): in B6 Camou is the better bargain |
 | W4 | The UEE has no meta unit yet (*price*) | the same: a Vessel, a Hawk, Marksmen or Mortars make the army worse (B2) | 2 | The same mixes at equal worth, with a bot that uses supporters well |
@@ -29,23 +29,26 @@ stronger than it says.
 | W7 | A Big Bad Bull can walk up and push, but a push is hardly better than a strike | allowed after any move now ([log](../balance/log/2026-12-30-bull-walks-up-and-pushes.md)): it also pushes 2 tiles: 3.8 pushes a fight instead of 2.5, strength +0.02 ±0.12; its gain over the best other thing is about 0 (B8) | 2 | In a playtest: does it feel right? If the push should be a reason to build it, 1 or 2 more damage against a wall |
 | W8 | The Shaman is the answer to shooters | its goo grows to 5×5 now ([log](../balance/log/2026-12-30-goo-grows-twice.md)): +0.17 ±0.14 over 40 pairs of fights, most of it beside other units (B8) | 2 | In a playtest: does it take a place away from Marksmen, or just a turn? |
 | W9 | Counters fade as armies grow | Quickdraw against Horrior: +0.20 with 2 against 1, −0.41 with 7 against 4 (B1) | 2 | Matters for the UEE's ball; Revelators shouldn't fight that way |
-| W10 | The Revelators expand faster | sketch bots, greedy against greedy: 10 resource spots to 6 by turn 24, as in the user's own games (B2) | 4 | Bots with a plan (plan, step 7) |
-| W11 | A Quickdraw can't circle a lone Horrior | one against one: a draw; if it may shoot after moving, it wins untouched (B3) | 2 | Shooting after a move for the Revelators' shooters only? |
+| W10 | The Revelators expand faster | in the user's own games, yes: they take most of the map. Bots with a plan: no, W22 | 4 | W22 |
 | W12 | The Mummy can besiege | UEE structures are Mechanical and Armoured now ([log](../balance/log/2026-12-30-roaches-besiege-omen-and-mortar-dearer.md)): 7 bites for a Power Pole, 12 for a Battery Core, 3 bites a Roach (B5) | 1 | In a playtest: can the UEE answer several Mummies, or does the core fall too fast? |
 | W13 | The Omen doesn't pay in small skirmishes | costs 35 Scraps and 110 Celestium now, before 30 and 90 | 1 | Is it still built, and for the ball? |
 | W14 | Mortars are hard to mass | take 100 Celestium now, a Marksman 60 | 1 | How many are there in a playtest's late ball? |
-| W15 | Everyone seeing 6 instead of 5 helps shooters, against slow enemies only | +0.13 ±0.10 over 6 fights, nearly all of it 2 Quickdraws against a Horrior (+0.48 ±0.23); nothing against Camou and Gorgers, who cross the difference in one move, and nothing for Marksmen, Pyre and Shaman (B6) | 2 | The user decides. It makes the Quickdraw what it is meant to be against a lone Horrior, but doesn't mend shooters in general |
 | W16 | Two Gorgers for a group of Marksmen is a fair trade | yes when the group is caught together: 13 to 14 Scraps for 18 to 24; no when it stands apart: 13 for 9 (B6). Against Horriors they die for nothing: 12 to 23 for 0 | 2 | Keep the numbers. Whether Revelators lack an answer to Horriors: a Pyre beats a marching one; for the same price Camous are only even ([counters](../balance/counters.md)). Not the Gorger's job either way |
 | W18 | The UEE can't bring an answer to a Big Bad Bull along | of what moves, a Horrior holds it (−0.02) and a Surfer comes closest (−0.14); the rest loses clearly. A Ballista on its tower stops it: thinking Bulls stay away, charging ones die. The Bull is there in turn 13, the first Ballista in turn 31 ([counters](../balance/counters.md)) | 2 | Is holding a place enough of an answer (the user)? What holds the UEE's side until the first Ballista? |
 | W19 | No Revelator clearly beats a Surfer | same table: at best even (Parasite, Quickdraw, Slave) | 2 | Fine if a Surfer has to be ignored and its Horrior kited; otherwise the Quickdraw is the one meant to |
 | W20 | Infiltration pays on a Bastion, not on a Watchtower | Leader and 2 Camous against a Ballista: on a Bastion −0.51 without, +0.86 with; on a Watchtower +0.82 and +0.78 (B9). The tower has one tile, the Ballista's; Silent Assassin tears it down (95 Health) but not a Bastion (550) | 2 | As meant |
 | W21 | A Ballista alone doesn't hold a fortification | with a Gate beside it, 53 to 68 Scraps, it loses to every attacker of about 53 but Bulls (B9) | 2 | What does it take: a Horrior on the Gate, two Ballistas on a Bastion? |
+| W22 | The Revelators' economy falls behind from turn 10, and never recovers | bots with a plan: the UEE won 34 of 36 games on TwisterSmall and the other two were undecided; no game swung. At turn 20 it gains 31 Scraps a turn against 22 and has four times the army (B11). Played alone and perfectly it still has twice the army (B1) | 4 | First a Revelator bot that raids and grows better (plan, step 7): it reaches half of what is possible. Then what makes the difference: a Collector gives 7 by itself once powered, a Hut 5 and 7 only with a Slave on it; every Revelator needs half a Shack (7.5 Scraps) and weapons; Slaves have to walk to every site |
 
 To watch: whether the Citadel is too easy to block. If so, the Leader may bring units out where he stands (the user's
 second choice for the Revelators' dilemma).
 
 Answered or dropped:
 
+- *A Quickdraw can't circle a lone Horrior, unless it may shoot after moving:* it can't, and that alone doesn't change it.
+  Seeing 6 tiles instead of 5 would (+0.25 ±0.14), as the Horrior strikes from 5. The user keeps both as they are (B10).
+- *Everyone seeing 6 helps shooters:* against slow enemies only (+0.13 ±0.10, nearly all of it Quickdraws against a
+  Horrior; B6). Stays at 5.
 - *Camou is the best bargain everywhere:* only in small fights, as the user wants it. For each Scrap it loses it kills 2
   with two or four Camous, and 0.6 with eight (B7).
 - *The testing start favours the UEE:* no longer a balance question; that start is for the bug hunt.
@@ -59,6 +62,43 @@ Answered or dropped:
 - *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 12).
 
 ## Baselines
+
+### B11. Whole games by bots with a plan (2026-12-31, v0.6.8, data a0adb7b32cb0)
+
+The real start, research played, three plans a side (attack, grow, turtle), every one against every other. **The UEE won
+34 of 36 games on TwisterSmall**, on turn 34 on average, whichever the plans; two were undecided after 40 turns.
+On Twister (18 games of 50 turns) it won 7 and 11 were undecided; there it takes longer to arrive, but the picture is the
+same: at turn 20 an army of 90 against 41 and 37 Scraps a turn against 21, at turn 40 710 against 164. No lead changed
+hands on either map.
+
+| TwisterSmall, turn | 5 | 10 | 15 | 20 | 25 | 30 |
+|---|---|---|---|---|---|---|
+| Revelators' army, the Leader (18) included | 18 | 18 | 23 | 35 | 50 | 34 |
+| UEE's army | 24 | 24 | 40 | 139 | 273 | 392 |
+| Revelators' Scraps a turn | 3 | 13 | 16 | 22 | 25 | 21 |
+| UEE's Scraps a turn | 3 | 20 | 30 | 31 | 33 | 39 |
+| Lead (+ Revelators) | −0.08 | −0.09 | −0.22 | −0.26 | −0.28 | −0.41 |
+
+**How far to believe it:** the UEE's bot has at turn 20 what the economy search finds possible (134 to 176, B1), the
+Revelators' half of it (77 without the Leader). They don't raid, hardly use abilities and fight head-on. So it shows
+that the UEE wins if left to grow, not that Revelators can't stop it. But they have to: what is possible is 77 against
+176 at turn 20 and 154 against 350 at turn 26.
+
+### B10. Shooting after a move, and sight (2026-12-31, v0.6.8, data ba4b53409728 and 2992335c6aef)
+
+Who may shoot after any move, over 9 fights of 6 seeds each: Quickdraw only −0.01 ±0.08, every Revelator −0.01 ±0.11,
+everyone −0.11 ±0.12 (for the Revelators). For Quickdraws against somebody marching at them (6 fights each):
+
+| | Shoots after any move | Sees 6 | Both |
+|---|---|---|---|
+| 1 against a Horrior | +0.25 ±0.53 | +0.26 ±0.28 | +0.54 ±0.15 |
+| 2 against a Horrior | −0.27 ±0.26 | +0.37 ±0.30 | +0.47 ±0.25 |
+| 3 against 2 Horriors | −0.15 ±0.41 | +0.39 ±0.23 | −0.04 ±0.31 |
+| 2 against a Surfer | −0.08 ±0.31 | +0.27 ±0.45 | +0.38 ±0.63 |
+| 2 against a Camou | −0.11 ±0.25 | −0.07 ±0.17 | −0.06 ±0.11 |
+| all | −0.07 ±0.17 | **+0.25 ±0.14** | +0.26 ±0.17 |
+
+An extra option made two Quickdraws worse, so the bot plays it badly. The switch in the data was taken out again.
 
 ### B9. A Ballista on fortifications (2026-12-30, v0.6.8, data f45aaef0fb21)
 

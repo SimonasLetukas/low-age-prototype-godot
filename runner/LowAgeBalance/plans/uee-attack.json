@@ -1,0 +1,16 @@
+{
+  "name": "attack",
+  "faction": "faction-uee",
+  "steps": [
+    "structure-collector 2", "structure-military-base 1", "structure-extractor 1", "army 38",
+    "structure-collector 3", "structure-military-base 2", "ability-battery-core-fusion-core-upgrade", "army 66",
+    "structure-military-base 4", "structure-extractor 2", "structure-collector 5", "army 160",
+    "structure-military-base 7", "structure-collector 9", "army 999"
+  ],
+  "army": ["unit-surfer", "unit-horrior", "unit-mortar", "unit-marksman"],
+  "hunts": ["unit-leader"],
+  "attacksWith": 38,
+  "attacksWhenAhead": 0.8,
+  "together": true,
+  "scouts": 1
+}

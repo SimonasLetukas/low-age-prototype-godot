@@ -1,0 +1,19 @@
+{
+  "name": "attack",
+  "faction": "faction-revelators",
+  "steps": [
+    "structure-hut 2", "structure-obelisk 1", "structure-shack 1", "structure-smith 1",
+    "army 16", "structure-shack 2", "structure-smith 2", "unit-slave 4",
+    "structure-hut 3", "structure-obelisk 2", "structure-shack 3", "structure-smith 4",
+    "army 48", "unit-slave 6", "structure-shack 5", "structure-smith 6",
+    "structure-hut 5", "army 96", "structure-shack 7", "structure-smith 7",
+    "structure-depot 1", "structure-hut 7", "army 144", "unit-slave 8",
+    "structure-shack 11", "structure-smith 10", "structure-hut 10", "army 224",
+    "structure-alchemy 1", "structure-smith 13", "structure-shack 18", "structure-depot 2",
+    "army 999"
+  ],
+  "army": ["unit-big-bad-bull", "unit-camou", "unit-gorger", "unit-quickdraw", "unit-pyre"],
+  "keepsHome": ["unit-leader"],
+  "attacksWith": 30,
+  "attacksWhenAhead": 0.8
+}

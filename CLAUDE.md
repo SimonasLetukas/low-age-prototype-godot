@@ -62,7 +62,7 @@ app/shared       Used by both: GameNode, entity/ability/behaviour views (game/),
 core/            Pure .NET game rules and state (LowAgeCore; no Godot reference)
 ai/              Pure .NET AI player (LowAgeAI): a seat's own core game + the random bot's controller
 runner/          Pure .NET headless runner: whole games of core peers + an in-process relay (scenarios, bot games);
-                 LowAgeBalance/ the arena: fights to measure balance (balance.md)
+                 LowAgeBalance/ the arena: fights and whole games to measure balance (balance.md)
 data/            Pure .NET content definitions (Domain/ types, Collections/ instances) -> data.json
 data/visual/     Pure .NET visual definitions (LowAgeVisualData: sprites, icons, …, by content id) -> visual.json
 common/          Pure .NET shared primitives (Id, ValueObject, Vector2Int, Area, extensions), copying objects (Copying/)
