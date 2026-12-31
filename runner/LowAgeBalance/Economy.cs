@@ -16,11 +16,23 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
     /// <summary>How far from what stands already, in tiles, a place for something that can stand anywhere is looked for.</summary>
     private const int Around = 5;
 
+    /// <summary>How much Movement farther something may be built for each tile that another could need it leaves free.</summary>
+    private const float Spoilt = 3;
+
+    /// <summary>How near, in tiles, the enemy is a danger to who is trained.</summary>
+    private const int Danger = 12;
+
+    /// <summary>How many build one thing together: each further one adds less.</summary>
+    private const int Hands = 2;
+
     private enum Result { Made, NotNow, TooDear }
 
     private sealed record Job(Data.EntityId Item, Vector2Int At);
 
     private readonly Dictionary<Guid, Job> _jobs = [];
+
+    /// <summary>Whom each worker with nothing better to do goes to, to use an ability of theirs there.</summary>
+    private readonly Dictionary<Guid, Area> _ofUseAt = [];
     private readonly Dictionary<Data.EntityId, IReadOnlySet<Data.TileId>> _tilesNeeded = [];
     private readonly Dictionary<Data.EntityId, Entity> _probes = [];
     private readonly Dictionary<Data.EntityId, List<Vector2Int>> _places = [];
@@ -37,14 +49,16 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
         + "; stock: " + string.Join(", ", Stock.Where(each => each.Amount != 0).Select(each => $"{each.Amount} {each.Resource}"))
         + "; kept: " + string.Join(", ", _kept.Select(each => $"{each.Value} {each.Key}"));
 
-    /// <summary>Where a worker is on its way to, if anywhere.</summary>
-    public Vector2Int? WayOf(Actor worker) => _jobs.TryGetValue(worker.InstanceId, out var job) ? job.At : null;
+    /// <summary>Where a worker is on its way to, if anywhere: to build something there, or to be of use.</summary>
+    public Area? WayOf(Actor worker) => _jobs.TryGetValue(worker.InstanceId, out var job) ? new Area(job.At, Vector2Int.One)
+        : _ofUseAt.TryGetValue(worker.InstanceId, out var at) ? at : null;
 
     public IEnumerable<AiStep> Run(Walk walk)
     {
         _walk = walk;
         _kept = [];
         _places.Clear();
+        _ofUseAt.Clear();
         foreach (var step in GoOnWithJobs())
             yield return step;
 
@@ -131,15 +145,21 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
                 ? -i * GoodEnough / 2
                 : foes.Average(foe => values.GetValueOrDefault((id.Split('-', 2)[1], foe)))))
             .Where(each => MakersOf(each.Id).Any()).OrderByDescending(each => each.Score).ToList();
-        foreach (var (id, _) in ranked.Where(each => each.Score >= ranked[0].Score - GoodEnough))
-            if (CanPay(CostOf(id)))
-            {
-                var result = Produce(id, out isGiven);
-                if (result is Result.Made)
-                    return result;
-            }
+        var hasNoRoom = false;
+        foreach (var (id, score) in ranked)
+        {
+            // Whoever would do well can be paid but doesn't fit out of the door: then anybody who does
+            if (score < ranked[0].Score - GoodEnough && hasNoRoom is false)
+                break;
+            if (CanPay(CostOf(id)) is false)
+                continue;
+            var result = Produce(id, out isGiven);
+            if (result is Result.Made)
+                return result;
+            hasNoRoom = true;
+        }
 
-        return ranked.Count == 0 ? Result.NotNow : Keep(CostOf(ranked[0].Id));
+        return ranked.Count == 0 || hasNoRoom ? Result.NotNow : Keep(CostOf(ranked[0].Id));
     }
 
     private static string NameOf(Data.EntityId id) => id.ToString().Split('-', 2)[1];
@@ -155,7 +175,17 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
         .SelectMany(each => each.build.Selection.Where(item => item.Name.ToString() == id && each.build.IsSelectable(item.Name))
             .Select(item => (each.actor, each.build, item.Name)));
 
-    private bool IsFree(Actor actor) => actor.WorkingOn.Count == 0 && _jobs.ContainsKey(actor.InstanceId) is false;
+    private bool IsFree(Actor actor) => actor.WorkingOn.All(IsPastime) && _jobs.ContainsKey(actor.InstanceId) is false;
+
+    /// <summary>Something that costs nothing and goes on by itself until there is something better to do.</summary>
+    private static bool IsPastime(WorkingOnAbility work) => work.Ability is Target { Blueprint: { Loops: true, Cost.Count: 0 } };
+
+    /// <summary>It stops what goes on by itself.</summary>
+    private void Release(Actor worker)
+    {
+        foreach (var work in worker.WorkingOn.Where(IsPastime).ToList())
+            give(new AiCommand("stop") { Actor = worker, Ability = work.Ability }, () => Player.CancelActivations(work.Ability));
+    }
 
     private IList<Data.Payment> CostOf(string id) => MakersOf(id).Select(each => CostOf(each.Build, each.Item)).FirstOrDefault() ?? [];
 
@@ -169,6 +199,9 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
             return Result.NotNow;
 
         var (_, build, item) = makers[0];
+        if (Probe(item) is Unit worker && knowledge.IsWorker(worker) && IsUnderAttack(makers[0].Maker))
+            return Result.NotNow;
+
         var cost = CostOf(build, item);
         if (makers[0].Maker is Structure)
         {
@@ -191,13 +224,25 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
             .OrderBy(each => WayTo(each.Maker, each.At)).Cast<(Actor Maker, Build Build, Vector2Int At)?>().FirstOrDefault();
         if (way is not { } goes)
             return Result.NotNow;
+        // Nobody goes to wait there for the money
+        if (CanPay(cost, turns: (int)(WayTo(goes.Maker, goes.At) / Math.Max(1, ((Unit)goes.Maker).Movement.MaxAmount))) is false)
+            return Keep(cost);
 
+        Release(goes.Maker);
         _jobs[goes.Maker.InstanceId] = new Job(item, goes.At);
         _places.Clear();
         isGiven = BuildWhereSent(goes.Maker);
         if (_jobs.ContainsKey(goes.Maker.InstanceId))
-            Keep(cost);
+            Reserve(cost);
         return Result.Made;
+    }
+
+    /// <summary>More of the enemy's are near than own ones: who comes out there without fighting is lost.</summary>
+    private bool IsUnderAttack(Actor maker)
+    {
+        bool IsNear(Area at) => Side.Gap(at, Side.AreaOf(maker)) <= Danger;
+        return knowledge.Foes.Where(foe => IsNear(foe.At)).Sum(foe => knowledge.WorthOf(foe.Actor))
+               > knowledge.OwnCompleted.Where(own => IsNear(Side.AreaOf(own))).Sum(knowledge.WorthOf);
     }
 
     private IEnumerable<AiStep> GoOnWithJobs()
@@ -217,7 +262,7 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
             else if (BuildWhereSent(worker))
                 yield return AiStep.Wait;
             else
-                Keep(CostOf(build, job.Item));
+                Reserve(CostOf(build, job.Item));
         }
     }
 
@@ -248,29 +293,56 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
     }
 
     /// <summary>
-    /// Whoever has nothing to do helps with what is being built within their reach, or else uses an ability of theirs that
-    /// costs nothing on something of their own.
+    /// Whoever has nothing to do uses an ability of theirs that costs nothing on something of their own, goes where they
+    /// can, or helps with what is being built within their reach.
     /// </summary>
     private IEnumerable<AiStep> Help()
     {
-        foreach (var worker in knowledge.OwnCompleted.Where(actor => knowledge.IsWorker(actor) && IsFree(actor)))
-            if (HelpsToBuild(worker) || HelpsOtherwise(worker))
+        foreach (var worker in knowledge.OwnCompleted.Where(actor => knowledge.IsWorker(actor) && actor.WorkingOn.Count == 0
+                                                                     && _jobs.ContainsKey(actor.InstanceId) is false))
+            if (IsOfUse(worker) || HelpsToBuild(worker))
                 yield return AiStep.Wait;
+            else if (_ofUseAt.ContainsKey(worker.InstanceId) is false)
+                GoesToHelp(worker);
     }
 
-    private bool HelpsToBuild(Actor worker) => worker.Abilities.OfType<Build>()
-        .Where(build => build.Blueprint.CanHelp && Player.CanUse(build))
-        .Any(build => NearestFirst(worker, knowledge.Own.Where(entity => entity.Lifecycle.State is EntityLifecycleState.Placed
-                && build.Selection.Any(item => item.Name.Equals(entity.Blueprint.Id))))
-            .Any(entity => give(new AiCommand("help") { Actor = worker, Ability = build, Target = entity },
-                () => Player.HelpBuild(build, entity))));
+    private bool HelpsToBuild(Actor worker) => worker.Abilities.OfType<Build>().Where(build => build.Blueprint.CanHelp && Player.CanUse(build))
+        .Any(build => NearestFirst(worker, knowledge.Own.Where(entity => entity.Lifecycle.IsCompleted is false
+                && (entity.CreationProgress?.Helpers.Count ?? 0) < Hands && build.Selection.Any(item => item.Name.Equals(entity.Blueprint.Id))))
+            .Any(entity => give(new AiCommand("help") { Actor = worker, Ability = build, Target = entity }, () => Player.HelpBuild(build, entity))));
 
-    private bool HelpsOtherwise(Actor worker) => worker.Abilities.OfType<Target>()
-        .Where(ability => Player.CanUse(ability) && ability.Blueprint.Cost.Count == 0 && ability.HasSecondAim is false
-                          && ability.TargetsTiles is false)
-        .Any(ability => NearestFirst(worker, knowledge.OwnCompleted.OfType<Structure>())
-            .Any(entity => give(new AiCommand("ability") { Actor = worker, Ability = ability, Target = entity },
-                () => Player.UseTarget(ability, null, entity))));
+    private bool IsOfUse(Actor worker)
+    {
+        var uses = (from ability in worker.Abilities.OfType<Target>()
+            where Player.CanUse(ability) && ability.Blueprint.Cost.Count == 0 && ability is { HasSecondAim: false, TargetsTiles: false }
+            from structure in knowledge.OwnCompleted.OfType<Structure>()
+            let at = Side.AreaOf(structure)
+            where _ofUseAt.ContainsValue(at) is false && ability.ValidateEffectsOn(structure).IsValid
+            select (ability, structure, at, way: _walk.Distance(worker.PrimaryPosition, at))).OrderBy(use => use.way).ToList();
+        foreach (var (ability, structure, _, _) in uses.Where(use => Side.Gap(Side.AreaOf(worker), use.at) <= Around))
+            if (ability.ValidateActivation(new TargetRequest { Entity = structure, Tile = null }).IsValid
+                && give(new AiCommand("ability") { Actor = worker, Ability = ability, Target = structure }, () => Player.UseTarget(ability, null, structure)))
+                return true;
+
+        if (uses.Count > 0 && float.IsFinite(uses[0].way))
+            _ofUseAt[worker.InstanceId] = uses[0].at;
+        return false;
+    }
+
+    /// <summary>To the nearest thing being built, or to be built, that hasn't got as many hands as pay off.</summary>
+    private void GoesToHelp(Actor worker)
+    {
+        var item = worker.Abilities.OfType<Build>().Where(build => build.Blueprint.CanHelp).SelectMany(build => build.Selection)
+            .Select(each => each.Name).ToHashSet();
+        var sites = knowledge.Own.Where(entity => entity.Lifecycle.IsCompleted is false && item.Contains(entity.Blueprint.Id))
+            .Select(entity => (At: Side.AreaOf(entity), Hands: entity.CreationProgress?.Helpers.Count ?? 0))
+            .Concat(_jobs.Values.Where(job => item.Contains(job.Item)).Select(job => (At: new Area(job.At, Probe(job.Item).Size), Hands: 1)))
+            .Where(site => site.Hands + _ofUseAt.Values.Count(at => at.Equals(site.At)) < Hands)
+            .Select(site => (site.At, Way: _walk.Distance(worker.PrimaryPosition, site.At))).Where(site => float.IsFinite(site.Way))
+            .OrderBy(site => site.Way).ToList();
+        if (sites.Count > 0)
+            _ofUseAt[worker.InstanceId] = sites[0].At;
+    }
 
     /// <summary>Only what is near enough to try.</summary>
     private static IEnumerable<Actor> NearestFirst(Actor worker, IEnumerable<Actor> actors) => actors
@@ -285,6 +357,16 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
 
     private bool CanPay(IList<Data.Payment> cost) => Lacking(cost).Any() is false;
 
+    /// <summary>Whether it can be paid in so many turns, with what is gained until then.</summary>
+    private bool CanPay(IList<Data.Payment> cost, int turns)
+    {
+        var gained = Game.Resources.GetActualPlayerIncome(Player.Player, 1, 1);
+        return Game.Resources.GetConsumableResources(cost).All(payment => Amount(Stock, payment) - _kept.GetValueOrDefault(payment.Resource)
+            + turns * Amount(gained, payment) >= payment.Amount);
+
+        static int Amount(IList<Data.Payment> from, Data.Payment of) => from.Where(each => each.Resource.Equals(of.Resource)).Sum(each => each.Amount);
+    }
+
     private IEnumerable<Data.Payment> Lacking(IList<Data.Payment> cost) => Game.Resources.GetConsumableResources(cost)
         .Where(payment => Stock.Where(each => each.Resource.Equals(payment.Resource)).Sum(each => each.Amount)
             - _kept.GetValueOrDefault(payment.Resource) < payment.Amount);
@@ -292,9 +374,17 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
     /// <summary>What something waits for isn't spent on anything less important.</summary>
     private Result Keep(IList<Data.Payment> cost)
     {
-        foreach (var payment in Lacking(cost).ToList())
-            _kept[payment.Resource] = _kept.GetValueOrDefault(payment.Resource) + payment.Amount;
+        SetAside(Lacking(cost).ToList());
         return Result.TooDear;
+    }
+
+    /// <summary>The whole price of something decided is set aside until it can be started.</summary>
+    private void Reserve(IList<Data.Payment> cost) => SetAside(Game.Resources.GetConsumableResources(cost));
+
+    private void SetAside(IEnumerable<Data.Payment> payments)
+    {
+        foreach (var payment in payments)
+            _kept[payment.Resource] = _kept.GetValueOrDefault(payment.Resource) + payment.Amount;
     }
 
     #endregion
@@ -353,16 +443,32 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
     private int LargestIn(Build build) => build.Selection.Where(item => plan.Army.Contains(item.Name.ToString()))
         .Select(item => Probe(item.Name).Size.X).DefaultIfEmpty(1).Max();
 
-    /// <summary>Where the plan's structures could stand on tiles they need and nothing stands yet, the nearest to home first.</summary>
-    public IEnumerable<Vector2Int> FreeResources(Walk walk)
+    /// <summary>
+    /// Where the plan's structures could stand on tiles they need, one place for each group of them, whether seen or not:
+    /// where to look, so that something can be built there.
+    /// </summary>
+    public IReadOnlyList<Area> FreeSites()
     {
         var map = Game.Map!;
-        return from x in Enumerable.Range(0, map.Size.X)
-            from y in Enumerable.Range(0, map.Size.Y)
-            let at = new Vector2Int(x, y)
-            where IsPrecious(at) && map.Grid.GetTile(at, false)!.IsOccupied() is false
-            orderby walk.Distance(at, knowledge.Home)
-            select at;
+        var sites = new List<Area>();
+        foreach (var id in plan.Steps.Select(step => Read(step).Id).Where(id => id.StartsWith("structure")).Distinct())
+        {
+            var item = Game.Content.Entities.Structures.Single(each => each.Id.ToString() == id).Id;
+            if (TilesNeededBy(item).Count == 0)
+                continue;
+            var probe = Probe(item);
+            var places = from x in Enumerable.Range(0, map.Size.X) from y in Enumerable.Range(0, map.Size.Y)
+                let place = new Area(new Vector2Int(x, y), probe.Size)
+                let precious = PreciousIn(place)
+                where precious > 0 && CanStand(probe, place.Start)
+                orderby precious
+                select place;
+            foreach (var place in places)
+                if (sites.All(site => Side.Gap(site, place) > 0))
+                    sites.Add(place);
+        }
+
+        return sites;
     }
 
     /// <summary>
@@ -385,9 +491,13 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
                              && IsGuarded(at) is false).ToList();
         }
 
-        return places.Select(at => (At: at, Way: WayTo(maker, at) + walk.Distance(at, knowledge.Home) / 2))
+        var size = Probe(item).Size;
+        return places.Select(at => (At: at, Way: WayTo(maker, at) + walk.Distance(at, knowledge.Home) / 2 + Spoilt * PreciousIn(new Area(at, size))))
             .Where(each => each.Way < float.PositiveInfinity).OrderBy(each => each.Way).Select(each => each.At).ToList();
     }
+
+    /// <summary>How many tiles something needs are under it: the fewer it takes, the more is left for the next one.</summary>
+    private int PreciousIn(Area area) => area.ToList().Count(IsPrecious);
 
     private float WayTo(Actor maker, Vector2Int at) => maker is Unit
         ? _walk.Distance(maker.PrimaryPosition, new Area(at, Vector2Int.One), maker.Size.X)

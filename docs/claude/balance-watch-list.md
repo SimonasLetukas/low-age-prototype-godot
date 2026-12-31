@@ -7,7 +7,7 @@ version and content it names.
 ## Watch list
 
 Claims, each of which can turn out wrong. "Level" is the highest level of evidence so far (balance.md, "Evidence"); B1
-to B11 are the measurements below. **Nothing in the content is calculated yet**: costs, stats and abilities are intuition
+to B12 are the measurements below. **Nothing in the content is calculated yet**: costs, stats and abilities are intuition
 (the user, 2026-12-30). So a claim marked *price* only says that strength and price don't fit, not which of them is
 wrong.
 
@@ -29,7 +29,9 @@ stronger than it says.
 | W7 | A Big Bad Bull can walk up and push, but a push is hardly better than a strike | allowed after any move now ([log](../balance/log/2026-12-30-bull-walks-up-and-pushes.md)): it also pushes 2 tiles: 3.8 pushes a fight instead of 2.5, strength +0.02 ±0.12; its gain over the best other thing is about 0 (B8) | 2 | In a playtest: does it feel right? If the push should be a reason to build it, 1 or 2 more damage against a wall |
 | W8 | The Shaman is the answer to shooters | its goo grows to 5×5 now ([log](../balance/log/2026-12-30-goo-grows-twice.md)): +0.17 ±0.14 over 40 pairs of fights, most of it beside other units (B8) | 2 | In a playtest: does it take a place away from Marksmen, or just a turn? |
 | W9 | Counters fade as armies grow | Quickdraw against Horrior: +0.20 with 2 against 1, −0.41 with 7 against 4 (B1) | 2 | Matters for the UEE's ball; Revelators shouldn't fight that way |
-| W10 | The Revelators expand faster | in the user's own games, yes: they take most of the map. Bots with a plan: no, W22 | 4 | W22 |
+| W10 | The Revelators expand faster | in the user's own games, yes: they take most of the map. Bots with a plan: no, W22 | 4 | W22 | On a small map the Revelators lead early, are even until turn 15, then the UEE runs away; on Twister it is even until turn 30 | bots with a plan at today's incomes, TwisterSmall: ahead +0.18 in turn 5, even in turns 10 to 15, then the UEE wins all 36 games around turn 32; one lead change a game. On Twister it won 2 of 9, the rest undecided (B12). In the designer's own game the same: Revelators ahead in turns 5 and 6, the UEE from turn 12 | 4 | Not the opening any more. From turn 15 the Revelators have Scraps left over (70 a turn), but turn them into 4 Bulls while the UEE trains 30 units: W23, W24. And they don't raid yet (plan, step 7) |
+| W23 | The Revelators can't spend what they gain | on Twister they gain 71 Scraps a turn in turn 40 against 41, with an army of 162 against 587. On TwisterSmall 50 to 100 Scraps lie unused from turn 10 on: weapons are short until turn 12 or so (a Bull takes 4, 6 Smiths could make 4 to 5 a turn at a rate of 15), then the storage of 4 is full before a Bull comes out (B12) | 4 | The designer's game: is it the same (37 unspent in turn 18, 7 Smiths, 1 Bull)? Then more storage from the start or cheaper weapons, one at a time |
+| W24 | A Hut on the Scraps next to the Citadel closes its door to Bulls | on TwisterSmall the Slaves working there and a Bull or two at home leave no 3×3 free (B12). Blocking the Citadel is meant to be the UEE's way to win, not the Revelators' own doing | 4 | A playtest: does it happen to a person? Otherwise it is the bot's |
 | W12 | The Mummy can besiege | UEE structures are Mechanical and Armoured now ([log](../balance/log/2026-12-30-roaches-besiege-omen-and-mortar-dearer.md)): 7 bites for a Power Pole, 12 for a Battery Core, 3 bites a Roach (B5) | 1 | In a playtest: can the UEE answer several Mummies, or does the core fall too fast? |
 | W13 | The Omen doesn't pay in small skirmishes | costs 35 Scraps and 110 Celestium now, before 30 and 90 | 1 | Is it still built, and for the ball? |
 | W14 | Mortars are hard to mass | take 100 Celestium now, a Marksman 60 | 1 | How many are there in a playtest's late ball? |
@@ -62,6 +64,42 @@ Answered or dropped:
 - *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 13).
 
 ## Baselines
+
+### B12. Bots that open as the designer does (2026-12-31, v0.6.8, data 56f8992ef24e)
+
+After the start with 6 Slaves and the new incomes ([log](../balance/log/2026-12-31-revelators-start-stronger.md)). The bots
+learned from the designer's own game (`early-game-expansion-uee-vs-revs.save`, 18 turns, both sides): two Huts on the
+nearest Scraps in turn 1, two Slaves on each; nobody walks to a site before it can be paid; whoever is idle works a Hut
+(Manual Labour); the UEE's first units scout where the core could build next.
+
+| TwisterSmall, turn (gained at its end) | 5 | 10 | 15 | 18 | 20 | 25 | 30 |
+|---|---|---|---|---|---|---|---|
+| Revelators' Scraps a turn: the designer | 18 | 23 | 27 | 31 | | | |
+| the bots | 22 | 18 | 23 | 24 | 26 | 23 | 21 |
+| UEE's Scraps a turn: the designer | 3 | 27 | 49 | 49 | | | |
+| the bots | 3 | 21 | 26 | 29 | 29 | 34 | 39 |
+| Bots' army: Revelators | 24 | 24 | 32 | 46 | 56 | 66 | 52 |
+| UEE | 24 | 24 | 24 | 65 | 108 | 218 | 324 |
+| Bots' lead (+ Revelators) | +0.18 | +0.03 | +0.02 | | −0.13 | −0.23 | −0.34 |
+
+(The designer played with the old incomes and hardly any Manual Labour.) The UEE won all 36 games on TwisterSmall, on turn 32 on average, with one lead change a game.
+
+**On Twister it is another game** (9 games of 50 turns, one for each pair of plans): the UEE won 2, the other 7 were
+undecided, and it is even until turn 30. The Revelators take the map there, as in the designer's games.
+
+| Twister, turn | 10 | 20 | 25 | 30 | 40 | 50 |
+|---|---|---|---|---|---|---|
+| Revelators' Scraps a turn | 13 | 30 | 38 | 52 | 71 | 61 |
+| UEE's Scraps a turn | 14 | 30 | 34 | 37 | 41 | 40 |
+| Revelators' army | 24 | 65 | 109 | 161 | 162 | 146 |
+| UEE's army | 24 | 59 | 175 | 314 | 587 | 797 |
+| Lead (+ Revelators) | +0.03 | +0.05 | −0.02 | −0.04 | −0.12 | −0.17 |
+
+So with nearly twice the income in turn 40 they still have a quarter of the army (W23).
+
+**How far to believe it:** the opening is a person's now. The UEE's bot still gains only 60% of what the designer does from
+turn 12 on, so a person's UEE is stronger yet. The Revelators' doesn't raid, uses hardly any abilities, and waits at home
+for an army of 80 it never gets.
 
 ### B11. Whole games by bots with a plan (2026-12-31, v0.6.8, data a0adb7b32cb0)
 

@@ -67,6 +67,32 @@ public class WholeGamesTests
     }
 
     [Fact]
+    public void The_Revelators_open_with_huts_built_in_pairs_as_the_designer_does()
+    {
+        var folder = Directory.CreateTempSubdirectory("lowage-games");
+        var record = Commands.GamesOn("TwisterSmall").Play(Commands.Plans["revelators-grow"], Commands.Plans["uee-turtle"], 1, 6,
+            new LowAgeCore.MetricsFiles(folder.FullName)).Record;
+        folder.Delete(true);
+
+        Assert.Equal(["structure-hut", "structure-hut"], record.Of(0, LowAgeCore.MetricsHappeningKind.Placed).Where(each => each.Turn == 1).Select(each => each.Id));
+        // Alone, a Slave needs six turns for one; the designer had 18 Scraps a turn in turn 5
+        Assert.InRange(record.GainedAt(0, 6).ResourcesScrapsGained, 13, 40);
+    }
+
+    [Fact]
+    public void An_ability_tells_on_whom_it_would_do_something_wherever_they_are()
+    {
+        var game = new ScenarioBuilder(RealContent.Blueprint).WithPlayers(CoreTestData.Revelators, CoreTestData.Uee).WithMap(StandardMaps.ThirtyByThirty)
+            .WithOptions(new LowAgeCore.GameOptions(StartingSetup: LowAgeData.StartingSetupId.Everything)).Start().Peers[0].Game;
+        LowAgeCore.Actor The(string id) => game.Entities.All.OfType<LowAgeCore.Actor>().First(actor => actor.Blueprint.Id.ToString() == id);
+        var labour = The("unit-slave").Abilities.OfType<LowAgeCore.Target>().Single(ability => ability.Blueprint.Id.ToString() == "ability-slave-manual-labour");
+
+        Assert.True(labour.ValidateEffectsOn(The("structure-hut")).IsValid);
+        Assert.False(labour.ValidateEffectsOn(The("structure-smith")).IsValid);
+        Assert.False(labour.ValidateEffectsOn(The("structure-battery-core")).IsValid);
+    }
+
+    [Fact]
     public void Walking_goes_around_mountains_and_through_marsh_at_its_cost()
     {
         // The upper left corner matters; the starting entities stand at the far end, past the mountains
