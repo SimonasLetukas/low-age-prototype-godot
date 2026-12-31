@@ -93,8 +93,8 @@ public class PlacementTests : GameTestBed
         var requested = new List<IGameEvent>();
         Sut.EventRequested += requested.Add;
 
-        Sut.LocalPlayer!.CancelCandidate(others);
-        Sut.LocalPlayer!.CancelCandidate(own);
+        Sut.LocalPlayer!.CancelCandidate(others).Message.Should().Be("Cannot execute actions for another player.");
+        Sut.LocalPlayer!.CancelCandidate(own).IsValid.Should().BeTrue();
 
         others.Lifecycle.IsBeingDestroyed.Should().BeFalse("only the player's own candidates are cancelled");
         own.Lifecycle.IsBeingDestroyed.Should().BeTrue();

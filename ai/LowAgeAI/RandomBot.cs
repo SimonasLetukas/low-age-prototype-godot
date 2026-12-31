@@ -70,11 +70,8 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
             if (Chance(Weights.CancelOwnProgress) is false)
                 continue;
 
-            Issue(new AiCommand("cancel own") { Actor = candidate, Target = candidate }, () =>
-            {
-                Player.CancelCandidate(candidate);
-                return ValidationResult.Valid;
-            });
+            Issue(new AiCommand("cancel own") { Actor = candidate, Target = candidate },
+                () => Player.CancelCandidate(candidate));
             yield return AiStep.Wait;
         }
 

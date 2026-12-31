@@ -62,11 +62,8 @@ public class CommandContractsTests
             () => peer.LocalPlayer.ConfirmPlacement(preview)).IsValid.Should().BeTrue();
         session.Run();
         contracts.Verify();
-        Give(contracts, peer, new AiCommand("cancel own") { Actor = builder, Target = preview.Entity }, () =>
-        {
-            peer.LocalPlayer.CancelCandidate(preview.Entity);
-            return ValidationResult.Valid;
-        });
+        Give(contracts, peer, new AiCommand("cancel own") { Actor = builder, Target = preview.Entity },
+            () => peer.LocalPlayer.CancelCandidate(preview.Entity)).IsValid.Should().BeTrue();
 
         var fighter = (Unit)Play.Own(peer, Fighter);
         Play.UntilInAction(session, fighter);
@@ -744,9 +741,9 @@ public class CommandContractsTests
         Action afterwards) => Give(contracts, peer, new AiCommand("cancel own") { Actor = builder, Target = candidate },
         () =>
         {
-            peer.LocalPlayer.CancelCandidate(candidate);
+            var result = peer.LocalPlayer.CancelCandidate(candidate);
             afterwards();
-            return ValidationResult.Valid;
+            return result;
         });
 
     [Theory]
