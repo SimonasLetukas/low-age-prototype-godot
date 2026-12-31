@@ -14,7 +14,8 @@ public static class Commands
           run <file> [--times <n>] [--minutes <m>] [--only <text>]   fights a file's fights and writes a report
           puzzles [--only <text>]                                    whether the trying fighter finds the designer's tricks
           page <fights.json>                                         the counters page and what the plans' bots go by, from a run of counters.json
-          games <map> [--times <n>] [--turns <n>]                    whole games, each side's plans against each other's
+          games <map> [--times <n>] [--turns <n>] [--with <file>]    whole games, each side's plans against each other's; with
+                                                                     each variant of the content in a file of fights
           game <map> <plan> <plan> [--seed <n>] [--turns <n>] [--save <file>]   one whole game between two plans, turn by turn
           dashboard [--of <folder>]                                  a page over the metrics of games, by default those played here
           metrics <save>... [--of <folder>] [--content <data.json>]  the metrics of saved games, by replaying them
@@ -43,7 +44,7 @@ public static class Commands
                 WritePage(args[1]);
                 return 0;
             case "games":
-                Games(args[1], int.Parse(Option(args, "--times") ?? "4"), int.Parse(Option(args, "--turns") ?? "40"));
+                Games(args[1], int.Parse(Option(args, "--times") ?? "4"), int.Parse(Option(args, "--turns") ?? "40"), Option(args, "--with"));
                 return 0;
             case "game":
                 Game(args[1], args[2], args[3], int.Parse(Option(args, "--seed") ?? "1"), int.Parse(Option(args, "--turns") ?? "40"),
@@ -199,7 +200,8 @@ public static class Commands
     public static string MapOf(string name) => MapImage.ToTextGrid(File.ReadAllBytes(Path.Combine(Root(), "assets", "maps", $"{name}.png")));
 
     /// <summary>Whole games on one of the game's maps, by its name.</summary>
-    public static WholeGames GamesOn(string map) => new(DataJson(),
+    /// <param name="changes">What of the content is changed.</param>
+    public static WholeGames GamesOn(string map, IReadOnlyList<ContentChange>? changes = null) => new(ArenaContent.Changed(DataJson(), changes ?? []),
         MapOf(map), map,
         JsonConvert.DeserializeObject<Dictionary<string, Dictionary<string, double>>>(File.ReadAllText(MatchupsFile))!
             .SelectMany(first => first.Value.SelectMany(second => new[]
@@ -213,32 +215,43 @@ public static class Commands
     private static string RunFolder(string what)
         => Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "lowage-arena", $"{DateTime.Now:yyyyMMdd-HHmmss}-{what}")).FullName;
 
-    private static void Games(string map, int times, int turns)
+    private static void Games(string map, int times, int turns, string? with)
     {
-        var games = GamesOn(map);
+        var experiment = with is null ? null : Experiment.Read(Path.Combine(Folder(), with));
+        var variants = experiment?.Variants ?? [new Variant()];
         var plans = Plans.Values.GroupBy(plan => plan.Faction).ToList();
         if (plans.Count != 2)
             throw new InvalidOperationException("The plans have to be of two factions.");
-        var (watch, played) = (Stopwatch.StartNew(), new ConcurrentBag<PlayedGame>());
+        var (watch, played) = (Stopwatch.StartNew(), new ConcurrentBag<(Variant Variant, PlayedGame Game)>());
         var folder = RunFolder("games");
-        var all = (from seed in Enumerable.Range(1, times) from first in plans[0] from second in plans[1] select (first, second, seed)).ToList();
+        var games = variants.ToDictionary(variant => variant, variant => GamesOn(map, [..experiment?.Content ?? [], ..variant.Content]));
+        var all = (from seed in Enumerable.Range(1, times) from first in plans[0] from second in plans[1] from variant in variants
+            select (first, second, seed, variant)).ToList();
         Parallel.ForEach(Partitioner.Create(all, EnumerablePartitionerOptions.NoBuffering), Limits, each =>
         {
-            var game = games.Play(each.first, each.second, each.seed, turns, new MetricsFiles(folder));
-            played.Add(game);
-            Console.WriteLine($"{played.Count,3} of {all.Count}, {watch.Elapsed.TotalSeconds,4:0} s: {each.first.Name} against {each.second.Name}, {each.seed}: " +
-                $"{(game.Record.Winner is { } winner ? $"won by {(winner == 0 ? "the first" : "the second")}" : "undecided")} after turn {game.Record.LastTurn}, " +
-                $"lead {game.Record.LeadAt(game.Record.LastTurn):+0.00;-0.00}, {game.Seconds:0} s");
+            var game = games[each.variant].Play(each.first, each.second, each.seed, turns, new MetricsFiles(FolderOf(each.variant)));
+            played.Add((each.variant, game));
+            var record = game.Record;
+            Console.WriteLine($"{played.Count,3} of {all.Count}, {watch.Elapsed.TotalSeconds,4:0} s: {each.variant.Name} {each.first.Name} against " +
+                $"{each.second.Name}, {each.seed}: {(record.Winner is { } winner ? $"won by {(winner == 0 ? "the first" : "the second")}" : "undecided")} " +
+                $"after turn {record.LastTurn}, lead {record.LeadAt(record.LastTurn):+0.00;-0.00}, {game.Seconds:0} s");
         });
 
-        var json = DataJson();
-        var report = GamesReport.Of(played.OrderBy(game => game.Seed).ThenBy(game => game.First.Name).ThenBy(game => game.Second.Name).ToList(),
-            $"{DateTime.Now:yyyy-MM-dd HH:mm}, {Save.CurrentGameVersion}, data {Data.Blueprint.ComputeHash(json)}, on {map}: {played.Count} games of " +
-            $"{turns} turns at most, in {watch.Elapsed.TotalMinutes:0.0} minutes.");
+        var hash = Data.Blueprint.ComputeHash(DataJson());
+        var how = $"{DateTime.Now:yyyy-MM-dd HH:mm}, {Save.CurrentGameVersion}, data {hash}, on {map}: {played.Count} games of {turns} turns at most, " +
+                  $"in {watch.Elapsed.TotalMinutes:0.0} minutes.";
+        var perVariant = variants.Select(variant => (variant, games: played.Where(each => each.Variant == variant).Select(each => each.Game)
+            .OrderBy(game => game.Seed).ThenBy(game => game.First.Name).ThenBy(game => game.Second.Name).ToList())).ToList();
+        var report = variants.Count == 1 ? GamesReport.Of(perVariant[0].games, how)
+            : GamesReport.Compare(experiment!.Question, perVariant.Select(each => (each.variant.Name, (IReadOnlyList<PlayedGame>)each.games)).ToList(), how);
         var path = Path.Combine(folder, "report.md");
         File.WriteAllText(path, report);
         Console.WriteLine($"{report}\nReport: {path}");
-        ShowDashboard(folder, openBrowser: false);
+        foreach (var variant in variants)
+            ShowDashboard(FolderOf(variant), openBrowser: false);
+
+        string FolderOf(Variant variant) => variants.Count == 1 ? folder
+            : Directory.CreateDirectory(Path.Combine(folder, string.Concat(variant.Name.Select(letter => char.IsLetterOrDigit(letter) ? letter : '-')))).FullName;
     }
 
     private static void Game(string map, string first, string second, int seed, int turns, string? saveTo)

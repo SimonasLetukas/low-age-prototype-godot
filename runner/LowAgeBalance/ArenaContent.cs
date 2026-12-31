@@ -15,6 +15,17 @@ public static class ArenaContent
     /// <summary>The content as it is.</summary>
     public static Data.Blueprint Read(string json) => JsonConvert.DeserializeObject<Data.Blueprint>(json, Settings)!;
 
+    /// <summary>The content with the changes, as JSON.</summary>
+    public static string Changed(string json, IReadOnlyList<ContentChange> changes)
+    {
+        if (changes.Count == 0)
+            return json;
+        var content = JObject.Parse(json);
+        foreach (var change in changes)
+            Apply(content, change);
+        return content.ToString(Formatting.Indented);
+    }
+
     /// <param name="armies">What each player's faction starts with (entity ids), instead of its setups.</param>
     public static Data.Blueprint Of(string json, IEnumerable<ContentChange> changes,
         IReadOnlyDictionary<Data.FactionId, IReadOnlyList<string>> armies)

@@ -1,0 +1,12 @@
+{
+  "question": "Does more room for weapons let the Revelators turn their income into an army?",
+  "variants": [
+    { "name": "today: 4 at the start" },
+    { "name": "8 at the start", "content": [
+      { "path": "$.behaviours[?(@.id=='behaviour-citadel-executive-stash-income')].resources[?(@.resource=='resource-weapon-storage')].amount", "set": 8.0 } ] },
+    { "name": "a Depot gives 6", "content": [
+      { "path": "$.behaviours[?(@.id=='behaviour-depot-weapon-storage-income')].resources[0].amount", "set": 6.0 } ] },
+    { "name": "9 Population at the start", "content": [
+      { "path": "$.behaviours[?(@.id=='behaviour-citadel-executive-stash-income')].resources[?(@.resource=='resource-population')].amount", "set": 9.0 } ] }
+  ]
+}

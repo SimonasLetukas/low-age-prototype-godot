@@ -319,7 +319,9 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
             let at = Side.AreaOf(structure)
             where _ofUseAt.ContainsValue(at) is false && ability.ValidateEffectsOn(structure).IsValid
             select (ability, structure, at, way: _walk.Distance(worker.PrimaryPosition, at))).OrderBy(use => use.way).ToList();
-        foreach (var (ability, structure, _, _) in uses.Where(use => Side.Gap(Side.AreaOf(worker), use.at) <= Around))
+        // Not from where it stands in the way: it goes there first
+        foreach (var (ability, structure, _, _) in uses.Where(use => IsKeptFree(Side.AreaOf(worker)) is false
+                                                                     && Side.Gap(Side.AreaOf(worker), use.at) <= Around))
             if (ability.ValidateActivation(new TargetRequest { Entity = structure, Tile = null }).IsValid
                 && give(new AiCommand("ability") { Actor = worker, Ability = ability, Target = structure }, () => Player.UseTarget(ability, null, structure)))
                 return true;
@@ -514,12 +516,16 @@ public sealed class Economy(Plan plan, Knowledge knowledge, GiveCommand give, IR
     private bool IsGuarded(Vector2Int at) => knowledge.Foes.Any(foe => knowledge.IsFighter(foe.Actor)
         && Side.Gap(foe.At, new Area(at, Vector2Int.One)) <= Side.ReachOf(foe.Actor) + 1);
 
-    /// <summary>Everywhere the thing would touch the ability's area.</summary>
+    /// <summary>
+    /// Everywhere the thing would touch the ability's area, those first that take the least of it: the more of a door stays
+    /// free, the more come out of it in a turn.
+    /// </summary>
     private IEnumerable<Vector2Int> PlacesInArea(Build build, Data.EntityId item)
     {
         var size = Probe(item).Size;
-        return build.GetTargetPositions().SelectMany(at => from x in Enumerable.Range(0, size.X) from y in Enumerable.Range(0, size.Y)
-            select at - new Vector2Int(x, y)).Distinct();
+        var area = build.GetTargetPositions().ToHashSet();
+        return area.SelectMany(at => from x in Enumerable.Range(0, size.X) from y in Enumerable.Range(0, size.Y)
+            select at - new Vector2Int(x, y)).Distinct().OrderBy(at => new Area(at, size).ToList().Count(area.Contains));
     }
 
     #endregion

@@ -80,6 +80,36 @@ public class WholeGamesTests
     }
 
     [Fact]
+    public void The_same_games_are_compared_between_variants_of_the_content()
+    {
+        var folder = Directory.CreateTempSubdirectory("lowage-games");
+        var experiment = Experiment.Read(Path.Combine(RealContent.RepositoryRoot(), "runner", "LowAgeBalance", "fights", "weapon-storage.json"));
+        PlayedGame Play(Variant variant) => Commands.GamesOn("TwisterSmall", variant.Content).Play(Commands.Plans["revelators-attack"], Commands.Plans["uee-grow"], 1, 5,
+            new LowAgeCore.MetricsFiles(folder.FullName));
+
+        var today = Play(experiment.Variants[0]);
+        var more = Play(experiment.Variants[1]);
+        var report = GamesReport.Compare(experiment.Question, [("today", [today, today]), ("more", [more, more])], "how");
+        folder.Delete(true);
+
+        // Four of the starting weapons fill the room there is today
+        Assert.Equal(0, today.Record.At(0, 2).ResourcesWeaponsSpaceRemaining);
+        Assert.Equal(4, more.Record.At(0, 2).ResourcesWeaponsSpaceRemaining);
+        Assert.Contains("| | today | more |", report);
+        Assert.Matches(@"\| Turn 5: lead \| [+-]?0\.\d\d \| [+-]?0\.\d\d \([+-]?0\.\d\d ±0\.\d\d\) \|", report);
+    }
+
+    [Fact]
+    public void Content_without_changes_stays_as_it_is_and_a_change_is_only_where_it_leads()
+    {
+        Assert.Same(RealContent.Json, ArenaContent.Changed(RealContent.Json, []));
+
+        var changed = ArenaContent.Changed(RealContent.Json, [new ContentChange { Path = "$.entities.units[?(@.id=='unit-hawk')].size", Set = 2 }]);
+
+        Assert.Equal(["**Hawk** (unit): size 2, before 1"], ContentChanges.Between(RealContent.Json, changed));
+    }
+
+    [Fact]
     public void An_ability_tells_on_whom_it_would_do_something_wherever_they_are()
     {
         var game = new ScenarioBuilder(RealContent.Blueprint).WithPlayers(CoreTestData.Revelators, CoreTestData.Uee).WithMap(StandardMaps.ThirtyByThirty)

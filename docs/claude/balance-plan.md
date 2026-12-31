@@ -93,6 +93,7 @@ the [watch list](balance-watch-list.md).
 7. **Bots with a plan.** *Under way.* Done: growing, attacking and turtling for both factions as files
    (`runner/LowAgeBalance/plans`), whole games from the real start with research played, on Twister and TwisterSmall, plan
    against plan as a table (balance.md, "Whole games"); the opening learned from the designer's own game (watch list, B12).
+   Changed content is tried in the same games, each variant next to today's (`games <map> --with <file>`; watch list, B13).
    Left: Revelators who raid from several sides and take the map, a UEE that expands as a person does (Power Poles,
    research, later units), abilities by quick scores fitted to the arena's tries. More recorded games help most: of raids,
    and of a game past turn 20. Until then the table says who grows faster, not who should win.
