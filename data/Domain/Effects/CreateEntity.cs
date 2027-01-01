@@ -16,7 +16,8 @@
             IList<Validator>? validators = null,
             Location? target = null,
             bool replaces = false,
-            bool takesOverWork = false) 
+            bool takesOverWork = false,
+            int fallbackDistance = 0) 
             : base(
                 id, 
                 target ?? Location.Self, 
@@ -27,6 +28,7 @@
             BehaviourOwner = behaviourOwner;
             Replaces = replaces;
             TakesOverWork = takesOverWork;
+            FallbackDistance = fallbackDistance;
         }
 
         public EntityId EntityToCreate { get; }
@@ -53,5 +55,11 @@
         /// cancelled as those of any actor that goes. False by default.
         /// </summary>
         public bool TakesOverWork { get; }
+
+        /// <summary>
+        /// Where something is in the way, it is created on the closest tile within this Distance where nothing is (on
+        /// the same level if there is one). 0 by default: there or not at all.
+        /// </summary>
+        public int FallbackDistance { get; }
     }
 }

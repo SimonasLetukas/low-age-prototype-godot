@@ -22,13 +22,37 @@ namespace LowAgeCore;
 /// created on its primary tile (a structure turned as it was), with its work when the data says so
 /// (<see cref="Data.CreateEntity.TakesOverWork"/>), and everyone is told (<see cref="IEffectHost.AnnounceReplacement"/>).
 /// Creating a structure that replaces nothing is not implemented (refused by a content check).
+/// Where something is in the way, all of this happens on the closest free tile within its
+/// <see cref="Data.CreateEntity.FallbackDistance"/>.
 /// </summary>
 public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
 {
     public new Data.CreateEntity Blueprint { get; }
 
-    private Tile? TargetTile => FoundTargets.OfType<Tile>().FirstOrDefault()
-                                ?? FoundTargets.OfType<Entity>().Select(EntityTileOf).FirstOrDefault();
+    /// <summary>The tile of its target, or the one it falls back to when something is in the way there.</summary>
+    private Tile? TargetTile => AimedTile is { } aimed && Blueprint.FallbackDistance > 0 && Fits(aimed) is false
+        ? FallbackTile(aimed) ?? aimed
+        : AimedTile;
+
+    private Tile? AimedTile => FoundTargets.OfType<Tile>().FirstOrDefault()
+                               ?? FoundTargets.OfType<Entity>().Select(EntityTileOf).FirstOrDefault();
+
+    /// <summary>
+    /// The closest tile within its fallback distance where it fits, on the same level if there is one (of equally close
+    /// ones always the same, on every peer).
+    /// </summary>
+    private Tile? FallbackTile(Tile aimed) => new Data.Circle(Blueprint.FallbackDistance)
+        .ToPositions(aimed.Position, Context.MapSize)
+        .SelectMany(position => new[] { Context.Tiles.GetTile(position, false), Context.Tiles.GetTile(position, true) })
+        .OfType<Tile>()
+        .OrderBy(tile => tile.IsHighGroundTile != aimed.IsHighGroundTile)
+        .ThenBy(tile => SquaredDistance(tile.Position, aimed.Position))
+        .ThenBy(tile => tile.Position.Y)
+        .ThenBy(tile => tile.Position.X)
+        .FirstOrDefault(Fits);
+
+    private static int SquaredDistance(Vector2Int a, Vector2Int b)
+        => (a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y);
 
     /// <summary>
     /// Where on the entity it creates: a unit or a structure on the tile of its point, a doodad on the tile it stands on in its centre,
@@ -155,16 +179,17 @@ public class CreateEntity : Effect, IClassFromBlueprint<Data.CreateEntity>
         if (TargetTile is not { } tile)
             return ValidationResult.Invalid("There is no tile to create it on.");
 
-        var fits = DoodadToCreate is { } doodad
-            ? DoodadFits(doodad, tile)
-            : StructureToCreate is { } structure
-                ? Context.Host.CanCreateStructureOn(structure, tile.Position, RotationOf(Replaced), Replaced)
-                : Context.Host.CanCreateUnitOn(UnitToCreate!, ClimbingOfCreated, InitiatorPlayer, tile, Replaced);
-
-        return fits
+        return Fits(tile)
             ? ValidationResult.Valid
             : ValidationResult.Invalid("There is something in the way already.");
     }
+
+    private bool Fits(Tile tile) => DoodadToCreate is { } doodad
+        ? DoodadFits(doodad, tile)
+        : StructureToCreate is { } structure
+            ? Context.Host.CanCreateStructureOn(structure, tile.Position, RotationOf(Replaced), Replaced)
+            : UnitToCreate is { } unit
+              && Context.Host.CanCreateUnitOn(unit, ClimbingOfCreated, InitiatorPlayer, tile, Replaced);
 
     private LowHighGroundConnector ClimbingOfCreated => MovementRules.Climbing(Context.Content.Behaviours
         .OfType<Data.Buff>()

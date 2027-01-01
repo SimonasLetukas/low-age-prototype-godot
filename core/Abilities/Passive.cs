@@ -22,6 +22,8 @@ public class Passive : Ability, IClassFromBlueprint<Data.Passive>
 
     public BehaviourId? OnBuildBehaviour => Blueprint.OnBuildBehaviour;
 
+    public override bool CannotBeDisabled => Blueprint.CannotBeDisabled;
+
     public Passive(Data.Passive blueprint, IResourceService resources) : base(blueprint, resources)
     {
         Blueprint = blueprint;

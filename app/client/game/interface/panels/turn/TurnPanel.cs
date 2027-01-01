@@ -82,6 +82,13 @@ public partial class TurnPanel : Control
 		_nextTurnText.Text = to ? "[center][b]Waiting..." : "[center][b]Next Turn";
 	}
 	
+	/// <summary>As a click on the "Next Turn" button: nothing while it can't be clicked.</summary>
+	public void PressNextTurn()
+	{
+		if (_nextTurnButton.IsDisabled is false)
+			OnNextTurnButtonClicked();
+	}
+
 	private void OnNextTurnButtonClicked()
 	{
 		if (_currentPhase.Equals(TurnPhase.Planning))

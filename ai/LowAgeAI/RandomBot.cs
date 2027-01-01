@@ -36,7 +36,8 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
 
     /// <summary>
     /// The planning phase: some of the player's actors (complete or not) use one or more planning abilities (build,
-    /// research, target, instant), help building, stop building or are cancelled; then the player ends the phase.
+    /// research, target, instant), help building, stop building, are put to sleep or are cancelled; then the player ends
+    /// the phase.
     /// </summary>
     public IEnumerable<AiStep> PlanPlanningPhase()
     {
@@ -61,6 +62,12 @@ public sealed class RandomBot(Game game, Random random, BotWeights? weights = nu
 
             foreach (var step in UseAbilities(actor))
                 yield return step;
+
+            if (Player.CanSleep(actor) && Chance(Weights.Sleep))
+            {
+                Issue(new AiCommand("sleep") { Actor = actor }, () => Player.ChangeSleep(actor));
+                yield return AiStep.Wait;
+            }
         }
 
         // Only a candidate (placed this planning phase) can be cancelled by its player: a placed entity being built has

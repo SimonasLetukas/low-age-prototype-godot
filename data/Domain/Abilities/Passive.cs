@@ -12,7 +12,8 @@
             IList<EffectId>? onHitEffects = null,
             IList<AttackType>? onHitAttackTypes = null,
             IList<EffectId>? onBirthEffects = null,
-            BehaviourId? onBuildBehaviour = null)
+            BehaviourId? onBuildBehaviour = null,
+            bool cannotBeDisabled = false)
             : base(
                 id,
                 TurnPhase.Passive,
@@ -29,6 +30,7 @@
             OnHitAttackTypes = onHitAttackTypes ?? new List<AttackType>();
             OnBirthEffects = onBirthEffects ?? new List<EffectId>();
             OnBuildBehaviour = onBuildBehaviour;
+            CannotBeDisabled = cannotBeDisabled;
         }
 
         /// <summary>
@@ -56,5 +58,11 @@
         /// <see cref="Buildable"/> behaviour checked before and applied after <see cref="Build"/> start.
         /// </summary>
         public BehaviourId? OnBuildBehaviour { get; }
+
+        /// <summary>
+        /// It works on whatever disables its actor's abilities (a silence, a lack of Power, an actor that can't act at
+        /// all): for what an actor is, rather than what it does. False by default.
+        /// </summary>
+        public bool CannotBeDisabled { get; }
     }
 }

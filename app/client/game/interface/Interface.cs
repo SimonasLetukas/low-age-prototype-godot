@@ -10,6 +10,7 @@ public partial class Interface : CanvasLayer
     public event Action<ResearchNode, ResearchId> SelectedToResearch = delegate { };
     public event Action<bool, AttackType?> AttackSelected = delegate { };
     public event Action NextTurnClicked = delegate { };
+    public event Action NextTurnKeyPressed = delegate { };
     public event Action Resigned = delegate { };
     public event Action<bool> MenuToggled = delegate { };
     public event Action<ActorNode?> InitiativePanelActorHovered = delegate { };
@@ -26,6 +27,8 @@ public partial class Interface : CanvasLayer
     private TurnPanel _turnPanel = null!;
     private InitiativePanel _initiativePanel = null!;
     private GameMenu _gameMenu = null!;
+
+    private bool _paused = true;
     
     public override void _Ready()
     {
@@ -91,8 +94,26 @@ public partial class Interface : CanvasLayer
         _hoveringPanel.SetMapSize(mapSize);
     }
 
-    /// <summary>While the game is loading, its menu can't be opened.</summary>
-    public void SetPaused(bool to) => _gameMenu.SetPaused(to);
+    public override void _UnhandledInput(InputEvent inputEvent)
+    {
+        base._UnhandledInput(inputEvent);
+
+        if (_paused || _gameMenu.Visible || inputEvent.IsActionPressed(Constants.Input.NextTurn) is false)
+            return;
+
+        GetViewport().SetInputAsHandled();
+        NextTurnKeyPressed();
+    }
+
+    /// <summary>While the game is loading, its menu can't be opened, nor a turn ended with the key.</summary>
+    public void SetPaused(bool to)
+    {
+        _paused = to;
+        _gameMenu.SetPaused(to);
+    }
+
+    /// <summary>As a click on the "Next Turn" button (see <see cref="TurnPanel.PressNextTurn"/>).</summary>
+    public void PressNextTurn() => _turnPanel.PressNextTurn();
 
     public void OnEntityIsBeingPlaced(EntityNode entity)
     {

@@ -21,11 +21,12 @@ public class BuffFlagsAndCopiesTests
         []);
     private static readonly Data.Instant Act = new(new AbilityId("test-act"), TurnPhase.Action, "", "", []);
     private static readonly Data.Passive Aura = new(new AbilityId("test-aura"), "", "");
+    private static readonly Data.Passive Nature = new(new AbilityId("test-nature"), "", "", cannotBeDisabled: true);
     private static readonly Data.Unit Slow = TestBlueprints.Unit("test-slow", movement: 3, meleeAttack: 1,
-        abilities: [Plan.Id, Act.Id, Aura.Id]);
+        abilities: [Plan.Id, Act.Id, Aura.Id, Nature.Id]);
     private static readonly Data.Unit Fast = TestBlueprints.Unit("test-fast", movement: 6);
 
-    private readonly Game _game = new(new TestContent().With(Slow, Fast).With(Plan, PlanOther, Act, Aura)
+    private readonly Game _game = new(new TestContent().With(Slow, Fast).With(Plan, PlanOther, Act, Aura, Nature)
             .With(Copying("setmax-source", Change.SetMax, Location.Source, 0),
                 Copying("setmax-origin", Change.SetMax, Location.Origin, 0),
                 Copying("addmax-self", Change.AddMax, Location.Self, 1), Flagged("held", EntityModificationFlag.MovementDisabled),
@@ -105,6 +106,7 @@ public class BuffFlagsAndCopiesTests
 
     [Theory]
     [InlineData(nameof(EntityModificationFlag.AbilitiesDisabled), true, true, true)]
+    [InlineData(nameof(EntityModificationFlag.FullyDisabled), true, true, true)]
     [InlineData(nameof(EntityModificationFlag.PlanningAbilitiesDisabled), true, false, false)]
     [InlineData(nameof(EntityModificationFlag.ActionAbilitiesDisabled), false, true, false)]
     [InlineData(nameof(EntityModificationFlag.MustExecuteAttack), false, true, false)]
@@ -119,6 +121,7 @@ public class BuffFlagsAndCopiesTests
         owner.GetAbility(Plan.Id)!.Disabled.Should().Be(planning);
         owner.GetAbility(Act.Id)!.Disabled.Should().Be(action);
         owner.GetAbility(Aura.Id)!.Disabled.Should().Be(passive);
+        owner.GetAbility(Nature.Id)!.Disabled.Should().BeFalse("nothing disables it");
 
         owner.ReplaceAbility(owner.GetAbility(Plan.Id)!, PlanOther);
         owner.GetAbility(PlanOther.Id)!.Disabled.Should().Be(planning, "a replacement follows the same rule");

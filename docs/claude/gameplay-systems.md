@@ -174,8 +174,9 @@ phase's end, an earlier creation), nothing is created and no cooldown starts, as
 validate (decided). What it creates keeps the creating chain (`Entity.CreatedBy`, decided: a build passes none, and it
 handles help, cost and progress), and its initial behaviours continue it (a `Wait` with a next behaviour times what
 happens to it); the unit's own abilities start chains of their own. A unit dying leaves its tiles before its
-behaviours end, so one lasting until death can create another where it died (the Surfer's Dismount; nothing where its
-tile is taken, e.g. by a Parasite freed onto it).
+behaviours end, so one lasting until death can create another where it died (the Surfer's Dismount). Where that tile is
+taken, e.g. by the Parasite that possessed it, a creation with a `FallbackDistance` takes the closest free tile within it
+(the Dismount's: 3); one without creates nothing.
 
 A creation that can't happen as it executes tells its player why (decided): an effect type says what its refusal tells
 (`Effect.RefusalToTell`, a creation's when it creates a unit or a structure, or a doodad on a place its player chose:
@@ -310,7 +311,7 @@ Extractor's bonuses and the Temple's Faith follow Power at once (`GameEventAppli
 
 Entity flags with rules (their meaning in `EntityModificationFlag`'s summaries): `AbilitiesDisabled`,
 `PlanningAbilitiesDisabled`, `ActionAbilitiesDisabled` and `MustExecuteAttack` (which abilities, one rule:
-`Actor.Disables`), `CannotAttack` and `MovementDisabled` (the action economy), `CanAttackAnyTeam`
+`Actor.Disables`; never a passive that `CannotBeDisabled`, so far the Surfer's Dismount), `CannotAttack` and `MovementDisabled` (the action economy), `CanAttackAnyTeam`
 (`Combat.ValidateAttack`), `OnlyVisibleToAllies` and `OnlyVisibleInFogOfWar` (`Vision.IsVisibleTo`; a view asks it for
 an entity with either, `EntityNode.SetRevealed`), `CannotBeHealed`, `MovesThroughEnemyUnits`, `BlocksEveryone`,
 `BlocksNobody`, and

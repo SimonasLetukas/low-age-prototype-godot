@@ -1512,15 +1512,18 @@ namespace LowAgeData.Collections
                         AttackType.Ranged
                     }),
 
+                // Possessed, it still reemerges: the freed Parasite stands on its tile, so the Horrior appears next to it
                 new Passive(
                     id: AbilityId.Surfer.Dismount,
                     displayName: nameof(AbilityId.Surfer.Dismount).CamelCaseToWords(),
-                    description: "Upon death, reemerges as Horrior.",
+                    description: "Upon death, reemerges as Horrior, on the closest free tile within 3 Distance. " +
+                                 "Cannot be disabled.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Surfer.DismountApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Mortar.DeadlyAmmunition,

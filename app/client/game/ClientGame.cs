@@ -128,6 +128,7 @@ public partial class ClientGame : GameNode, IGameHost
         _interface.SelectedToResearch += _map.OnInterfaceSelectedToResearch;
         _interface.AttackSelected += _map.OnInterfaceAttackSelected;
         _interface.NextTurnClicked += OnNextTurnClicked;
+        _interface.NextTurnKeyPressed += OnNextTurnKeyPressed;
         _interface.Resigned += OnResigned;
         _interface.MenuToggled += SetInputPaused;
         _interface.InitiativePanelActorHovered += _map.OnInitiativePanelActorHovered;
@@ -165,6 +166,7 @@ public partial class ClientGame : GameNode, IGameHost
         _interface.SelectedToResearch -= _map.OnInterfaceSelectedToResearch;
         _interface.AttackSelected -= _map.OnInterfaceAttackSelected;
         _interface.NextTurnClicked -= OnNextTurnClicked;
+        _interface.NextTurnKeyPressed -= OnNextTurnKeyPressed;
         _interface.Resigned -= OnResigned;
         _interface.MenuToggled -= SetInputPaused;
         _interface.InitiativePanelActorHovered -= _map.OnInitiativePanelActorHovered;
@@ -354,6 +356,25 @@ public partial class ClientGame : GameNode, IGameHost
         var result = Game.LocalPlayer!.EndTurn();
         if (result.IsValid is false)
             ClientState.Instance.RaiseValidationError(result.Message);
+    }
+
+    /// <summary>
+    /// In the planning phase, on to the next actor that could still start something (<see cref="Core.LocalPlayer.GoOnToNextActor"/>),
+    /// shown and selected; with nobody left, and in the action phase, as the "Next Turn" button.
+    /// </summary>
+    private void OnNextTurnKeyPressed()
+    {
+        var player = Game.LocalPlayer!;
+        if (player.ActorsWithPlanningAbilities().Count == 0)
+        {
+            _interface.PressNextTurn();
+            return;
+        }
+
+        var next = player.GoOnToNextActor(_map.Entities.SelectedEntity?.Entity as Core.Actor)?.ToNode() as ActorNode;
+        _map.GoOnTo(next);
+        if (next is not null)
+            _camera.FocusOn(next);
     }
 
     private void OnResigned()

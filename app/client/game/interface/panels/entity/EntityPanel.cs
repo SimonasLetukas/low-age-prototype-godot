@@ -13,6 +13,7 @@ public partial class EntityPanel : Control
     private GridContainer _behaviours = null!;
     private EntityName _entityName = null!;
     private CancelButton _cancelButton = null!;
+    private SleepButton _sleepButton = null!;
     private AbilityButtons _abilityButtons = null!;
     private InfoDisplay _display = null!;
     private bool _isShowingAbility;
@@ -21,6 +22,7 @@ public partial class EntityPanel : Control
     private EntityNode? _selectedEntity;
     private Abilities? _selectedAbilities;
     private TurnFlow<Core.Actor> _turnFlow = null!;
+    private Core.LocalPlayer _localPlayer = null!;
     private int _biggestPreviousDisplayHeight = 0;
     // With the panel this tall less the height of its info display's content, the content ends just above the bottom
     // of the screen
@@ -40,10 +42,12 @@ public partial class EntityPanel : Control
         _behaviours = GetNode<GridContainer>($"Behaviours");
         _entityName = GetNode<EntityName>($"{nameof(EntityName)}");
         _cancelButton = GetNode<CancelButton>($"{nameof(CancelButton)}");
+        _sleepButton = GetNode<SleepButton>($"{nameof(EntityName)}/{nameof(HBoxContainer)}/{nameof(SleepButton)}");
         _abilityButtons = GetNode<AbilityButtons>($"{nameof(Panel)}/{nameof(AbilityButtons)}");
         _display = GetNode<InfoDisplay>($"{nameof(Panel)}/{nameof(InfoDisplay)}");
 
         _cancelButton.Clicked += OnCancelButtonClicked;
+        _sleepButton.Clicked += OnSleepButtonClicked;
         _abilityButtons.AbilitiesPopulated += OnAbilityButtonsPopulated;
         _display.AbilitiesClosed += OnInfoDisplayAbilitiesClosed;
         _display.AbilityTextResized += OnInfoDisplayTextResized;
@@ -51,6 +55,8 @@ public partial class EntityPanel : Control
         _display.AbilityCancelled += OnInfoDisplayAbilityCancelled;
         _display.AbilityActivated += OnInfoDisplayAbilityActivated;
         _turnFlow = this.GetGameContext().TurnFlow;
+        _localPlayer = this.GetGameContext().Game.LocalPlayer!;
+        _localPlayer.SleepChanged += OnSleepChanged;
         _turnFlow.PlanningPhaseEndRequested += OnPlanningPhaseEndRequested;
         _turnFlow.AfterPhaseStarted += OnAfterPhaseStarted;
         
@@ -61,12 +67,14 @@ public partial class EntityPanel : Control
     {
         StopFollowingAbilities();
         _cancelButton.Clicked -= OnCancelButtonClicked;
+        _sleepButton.Clicked -= OnSleepButtonClicked;
         _abilityButtons.AbilitiesPopulated -= OnAbilityButtonsPopulated;
         _display.AbilitiesClosed -= OnInfoDisplayAbilitiesClosed;
         _display.AbilityTextResized -= OnInfoDisplayTextResized;
         _display.AttackSelected -= OnInfoDisplayAttackSelected;
         _display.AbilityCancelled -= OnInfoDisplayAbilityCancelled;
         _display.AbilityActivated -= OnInfoDisplayAbilityActivated;
+        _localPlayer.SleepChanged -= OnSleepChanged;
         _turnFlow.PlanningPhaseEndRequested -= OnPlanningPhaseEndRequested;
         _turnFlow.AfterPhaseStarted -= OnAfterPhaseStarted;
         
@@ -125,8 +133,8 @@ public partial class EntityPanel : Control
     }
 
     /// <summary>
-    /// The selected entity's cancel button (a candidate's) and available actions: none once the player ended the
-    /// planning phase.
+    /// The selected entity's cancel button (a candidate's), available actions and sleep: nothing to do with them once
+    /// the player ended the planning phase.
     /// </summary>
     private void ShowWhatCanBeOrdered()
     {
@@ -135,6 +143,25 @@ public partial class EntityPanel : Control
         _availableActions.Reset();
         if (_selectedEntity is ActorNode actor && planningEnded is false)
             _availableActions.Populate(actor.ActionEconomy);
+        ShowSleep();
+    }
+
+    /// <summary>Only for an actor of the local player's that can sleep; changed only while they plan.</summary>
+    private void ShowSleep()
+    {
+        var actor = (_selectedEntity as ActorNode)?.Actor;
+        _sleepButton.Visible = actor is not null && _localPlayer.CanSleep(actor);
+        if (actor is null)
+            return;
+
+        _sleepButton.SetSleep(_localPlayer.SleepOf(actor));
+        _sleepButton.SetDisabled(_turnFlow.CurrentPhase.Equals(TurnPhase.Planning) is false || _turnFlow.TakesOrders is false);
+    }
+
+    private void OnSleepChanged(Core.Actor actor)
+    {
+        if (actor.Equals(_selectedEntity?.Entity))
+            ShowSleep();
     }
 
     private void ChangeDisplay()
@@ -342,6 +369,19 @@ public partial class EntityPanel : Control
             return;
 
         CandidatePlacementCancelled(_selectedEntity);
+    }
+
+    private void OnSleepButtonClicked()
+    {
+        if (_selectedEntity is not ActorNode actor)
+            return;
+
+        if (_isShowingAbility)
+            OnInfoDisplayAbilitiesClosed();
+
+        var result = _localPlayer.ChangeSleep(actor.Actor);
+        if (result.IsValid is false)
+            ClientState.Instance.RaiseValidationError(result.Message);
     }
 
     private void OnAbilityButtonClicked(AbilityButton abilityButton)

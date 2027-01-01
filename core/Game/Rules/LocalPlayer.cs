@@ -84,8 +84,8 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
     /// In the planning phase, the player's actors that could start something now and work on nothing yet: completed,
     /// with no ability activated nor worked on, and with a planning ability that is ready
     /// (<see cref="Ability.IsReady"/>) and, when it takes the actor's action, an ability action left. Passives are not
-    /// started by the player. Ordered as the game's entities are; none in the action phase, after the player ended the
-    /// planning phase or once the game is over.
+    /// started by the player. Not those the player put to sleep (<see cref="SleepOf"/>). Ordered as the game's entities
+    /// are; none in the action phase, after the player ended the planning phase or once the game is over.
     /// </summary>
     public IList<Actor> ActorsWithPlanningAbilities()
     {
@@ -96,15 +96,100 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
             .OfType<Actor>()
             .Where(actor => actor.Player.Equals(Player)
                             && actor.Lifecycle.IsCompleted
+                            && SleepOf(actor) is Sleep.None
                             && actor.WorkingOn.Count == 0
                             && actor.Abilities.Any(ability => ability.IsActivated) is false
-                            && actor.Abilities.Any(ability => ability is not Passive
-                                                              && ability.Blueprint.TurnPhase.Equals(TurnPhase.Planning)
-                                                              && ability.IsReady
-                                                              && (ability.CasterConsumesAction is false
-                                                                  || actor.ActionEconomy.CanUseAbilityAction)))
+                            && PlanningAbilitiesOf(actor).Any(ability => ability.IsReady
+                                                                         && (ability.CasterConsumesAction is false
+                                                                             || actor.ActionEconomy.CanUseAbilityAction)))
             .ToList();
     }
+
+    #region Sleeping actors
+
+    /// <summary>
+    /// An actor of the player fell asleep or woke. Who sleeps is this player's own note of whom they don't want to be
+    /// asked about: no rule looks at it, no other peer hears of it and no save keeps it.
+    /// </summary>
+    public event Action<Actor> SleepChanged = delegate { };
+
+    private readonly HashSet<Guid> _asleepForGood = [];
+
+    /// <summary>The turn in whose planning phase each actor was last put to sleep.</summary>
+    private readonly Dictionary<Guid, int> _asleepInTurn = [];
+
+    /// <summary>
+    /// Whether the actor is left out of those that could start something
+    /// (<see cref="ActorsWithPlanningAbilities"/>), and for how long.
+    /// </summary>
+    public Sleep SleepOf(Actor actor) => _asleepForGood.Contains(actor.InstanceId)
+        ? Sleep.ForGood
+        : _asleepInTurn.TryGetValue(actor.InstanceId, out var turn) && turn == turns.CurrentTurn
+            ? Sleep.ThisTurn
+            : Sleep.None;
+
+    /// <summary>
+    /// Whether sleep means anything to the actor: it is the player's, completed, and has an ability the player can start
+    /// in the planning phase.
+    /// </summary>
+    public bool CanSleep(Actor actor) => actor.Player.Equals(Player)
+                                         && actor.Lifecycle.IsCompleted
+                                         && PlanningAbilitiesOf(actor).Any();
+
+    /// <summary>
+    /// The actor's next state of sleep: awake, asleep in this planning phase, asleep for good, awake again. Falling asleep
+    /// cancels everything it is planning (refunded as any cancellation). Only while the player can plan.
+    /// </summary>
+    public ValidationResult ChangeSleep(Actor actor)
+    {
+        var owner = CanActWith(actor);
+        if (owner.IsValid is false)
+            return owner;
+
+        if (CanSleep(actor) is false || turns.CurrentPhase.Equals(TurnPhase.Planning) is false)
+            return ValidationResult.Invalid("Only who can plan something can sleep, in the planning phase.");
+
+        if (SleepOf(actor) is Sleep.ForGood)
+        {
+            _asleepForGood.Remove(actor.InstanceId);
+            _asleepInTurn.Remove(actor.InstanceId);
+            SleepChanged(actor);
+            return ValidationResult.Valid;
+        }
+
+        foreach (var ability in PlanningAbilitiesOf(actor).Where(ability => ability.IsActivated).ToList())
+            CancelActivations(ability);
+
+        if (SleepOf(actor) is Sleep.ThisTurn)
+            _asleepForGood.Add(actor.InstanceId);
+        else
+            _asleepInTurn[actor.InstanceId] = turns.CurrentTurn;
+        SleepChanged(actor);
+        return ValidationResult.Valid;
+    }
+
+    /// <summary>
+    /// The player is done with the actor they look at, if any, and goes on to the next one that could start something
+    /// (<see cref="ActorsWithPlanningAbilities"/>; after the last one, the first): the actor left behind sleeps in this
+    /// planning phase if it still could, otherwise (it works on something, or sleeps already) it stays as it is. None
+    /// when nobody is left.
+    /// </summary>
+    public Actor? GoOnToNextActor(Actor? from)
+    {
+        var actors = ActorsWithPlanningAbilities();
+        var index = from is null ? -1 : actors.IndexOf(from);
+        if (index < 0)
+            return actors.FirstOrDefault();
+
+        _asleepInTurn[from!.InstanceId] = turns.CurrentTurn;
+        SleepChanged(from);
+        return actors.Count == 1 ? null : actors[(index + 1) % actors.Count];
+    }
+
+    private static IEnumerable<Ability> PlanningAbilitiesOf(Actor actor) => actor.Abilities.Where(ability =>
+        ability is not Passive && ability.Blueprint.TurnPhase.Equals(TurnPhase.Planning));
+
+    #endregion Sleeping actors
 
     /// <inheritdoc cref="Placement.PlaceCandidate"/>
     public bool PlaceCandidate(Entity entity) => placement.PlaceCandidate(entity);

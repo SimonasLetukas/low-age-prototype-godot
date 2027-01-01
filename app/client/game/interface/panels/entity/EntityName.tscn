@@ -1,7 +1,8 @@
-[gd_scene load_steps=4 format=3 uid="uid://dhihaeur1rr0g"]
+[gd_scene load_steps=5 format=3 uid="uid://dhihaeur1rr0g"]
 
 [ext_resource type="FontFile" uid="uid://bufso40qbg61j" path="res://assets/fonts/Karla-SemiBold.ttf" id="1"]
 [ext_resource type="Script" uid="uid://ur210u7ro4lh" path="res://app/client/game/interface/panels/entity/EntityName.cs" id="2"]
+[ext_resource type="PackedScene" path="res://app/client/game/interface/panels/entity/SleepButton.tscn" id="3_sleep"]
 
 [sub_resource type="FontFile" id="1"]
 fallbacks = Array[Font]([ExtResource("1"), ExtResource("1")])
@@ -29,7 +30,16 @@ theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 7
 script = ExtResource("2")
 
-[node name="NameLabel" type="Label" parent="."]
+[node name="HBoxContainer" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="SleepButton" parent="HBoxContainer" instance=ExtResource("3_sleep")]
+visible = false
+layout_mode = 2
+
+[node name="NameLabel" type="Label" parent="HBoxContainer"]
 custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.756863, 0.843137, 0.87451, 1)

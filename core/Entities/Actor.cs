@@ -50,7 +50,7 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     public bool CannotBeHealed => HasModificationFlag(EntityModificationFlag.CannotBeHealed);
     /// <summary>
     /// Every ability of the actor is disabled, its passives included (<see cref="EntityModificationFlag.AbilitiesDisabled"/>,
-    /// or <see cref="FullyDisabled"/>).
+    /// or <see cref="FullyDisabled"/>), but for those that can't be (<see cref="Ability.CannotBeDisabled"/>).
     /// </summary>
     public bool AbilitiesDisabled => HasModificationFlag(EntityModificationFlag.AbilitiesDisabled) || FullyDisabled;
 
@@ -70,10 +70,13 @@ public class Actor : Entity, IClassFromBlueprint<Data.Actor>, ITurnActor
     /// <see cref="EntityModificationFlag.PlanningAbilitiesDisabled"/>; one of the action phase with
     /// <see cref="EntityModificationFlag.ActionAbilitiesDisabled"/> or <see cref="EntityModificationFlag.MustExecuteAttack"/>
     /// (its action may hold only attacks and moves, so not one standing in for an attack). Passives, of a phase of their
-    /// own, only by the first.
+    /// own, only by the first. Never one that can't be disabled (<see cref="Ability.CannotBeDisabled"/>).
     /// </summary>
     public bool Disables(Ability ability)
     {
+        if (ability.CannotBeDisabled)
+            return false;
+
         if (AbilitiesDisabled)
             return true;
 

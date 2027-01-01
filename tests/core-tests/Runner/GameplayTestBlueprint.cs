@@ -476,7 +476,8 @@ public static class GameplayTestBlueprint
         // Hits hard, near and far
         TestBlueprints.Unit(Crusher.ToString(), health: 30, movement: 6, initiative: 6, vision: 10, meleeAttack: 9,
             rangedAttack: 5, rangedDistance: 4, abilities: [InProduction, Smite], faction: FactionId.Revelators),
-        // Faction B's fragile rider: when it dies, a hoplite reemerges on its tile (like the Surfer's Dismount); it can
+        // Faction B's fragile rider: when it dies, a hoplite reemerges on its tile, or next to it when that is taken
+        // (like the Surfer's Dismount, nothing disables it); it can
         // alight, turning into a hoplite in its place after a wait, unable to act meanwhile (like the Horrior's Mount)
         TestBlueprints.Unit(Rider.ToString(), health: 2, movement: 6, initiative: 5, vision: 5, meleeAttack: 1,
             abilities: [InProduction, Reemerge, Alight]),
@@ -786,7 +787,8 @@ public static class GameplayTestBlueprint
         new Data.Instant(Entrench, TurnPhase.Action, "Entrench", "", [new EffectId("test-entrench-create")]),
         new Data.Passive(Aegis, "Aegis", "", periodicSearchEffect: new EffectId("test-aegis-search")),
         new Data.Passive(Formation, "Formation", "", periodicSearchEffect: new EffectId("test-formation-search")),
-        new Data.Passive(Reemerge, "Reemerge", "", onBirthEffects: [new EffectId("test-reemerging-apply")]),
+        new Data.Passive(Reemerge, "Reemerge", "", onBirthEffects: [new EffectId("test-reemerging-apply")],
+            cannotBeDisabled: true),
         new Data.Passive(Fuse, "Fuse", "", onHitEffects: [new EffectId("test-fuse-destroy")],
             onHitAttackTypes: [AttackType.Melee], onBirthEffects: [new EffectId("test-fused-apply")]),
         new Data.Passive(Spot, "Spot", "", onHitEffects: [new EffectId("test-spotted-apply")],
@@ -1050,8 +1052,8 @@ public static class GameplayTestBlueprint
             filters: [new FilterGroup(Policy.Include, Quantifier.Any, [new SpecificFlag(FilterFlag.Player),
                 new SpecificFlag(FilterFlag.Ally)]), new SpecificFlag(FilterFlag.Unit),
                 new SpecificCombatAttribute(ActorAttribute.Ranged)]),
-        // On the initiator by default: the hoplite reemerges on the rider's tile
-        new Data.CreateEntity(new EffectId("test-reemerge-create"), Hoplite),
+        // On the initiator by default: the hoplite reemerges on the rider's tile, or next to it when that is taken
+        new Data.CreateEntity(new EffectId("test-reemerge-create"), Hoplite, fallbackDistance: 1),
         new Data.ApplyBehaviour(new EffectId("test-fused-apply"), [Fused], target: Location.Self),
         new Data.ApplyBehaviour(new EffectId("test-dazed-apply"), [Dazed], target: Location.Entity, filters: Enemies),
         new Data.ApplyBehaviour(new EffectId("test-alighting-apply"), [AlightingWait, Alighting], target: Location.Self),
