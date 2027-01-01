@@ -12,7 +12,7 @@ using Unit = LowAgeCore.Unit;
 
 /// <summary>
 /// Scenario section J (testing.md, "Scenario sections and names") (game end), on the gameplay test blueprint: losing the
-/// key unit (J1) or the last entity on the map (J3). Losing the key
+/// key unit (J1) or the last entity on the map (J3), resigning (J6). Losing the key
 /// structure is in <see cref="BlueprintSmokeScenarios"/>; enemies appearing and hiding (J2) in
 /// <see cref="MovementAndVisionScenarios"/> (F6).
 /// </summary>
@@ -228,5 +228,119 @@ public class GameEndScenarios
             foreach (var peer in going.Peers)
                 peer.Game.Defeat.IsDefeated(A).Should().BeTrue("the new one is the key structure");
         }
+    }
+
+    [Theory]
+    [InlineData("while planning")]
+    [InlineData("after ending the planning phase")]
+    [InlineData("in the other's action")]
+    public void J6_Resigning_ShouldLoseTheGameOnEveryPeer_AtAnyTime_AndReplayToTheSameResult(string when)
+    {
+        IList<EntityId> startingEntities = [Leader, Fighter];
+        var session = Scenario(startingEntities).WithMap("00..11").Start();
+        var (peerA, peerB) = (session.Peer(A), session.Peer(B));
+        var fighterB = (Unit)Play.Own(peerB, Fighter);
+        if (when == "after ending the planning phase")
+            peerA.LocalPlayer.EndTurn().IsValid.Should().BeTrue();
+        if (when == "in the other's action")
+            Play.UntilInAction(session, fighterB);
+
+        peerA.LocalPlayer.CanResign().IsValid.Should().BeTrue();
+        peerA.LocalPlayer.Resign().IsValid.Should().BeTrue();
+        peerA.LocalPlayer.Resign().Message.Should().Be("You already lost.");
+        session.Run();
+
+        session.Log.OfType<GameLostEvent>().Should().ContainSingle().Which.Should().BeOfType<PlayerResignedEvent>()
+            .Which.PlayerStableId.Should().Be(A.StableId);
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Defeat.IsDefeated(A).Should().BeTrue();
+            peer.Game.Defeat.IsDefeated(B).Should().BeFalse();
+            peer.Game.Defeat.IsGameOver.Should().BeTrue();
+            peer.Game.Entities.All.Should().OnlyContain(entity => entity.Player.Equals(B));
+            peer.LocalPlayer.CanResign().Message.Should().Be("The game is over.");
+        }
+
+        var save = Save.Of(peerB.Game, SaveReplay.Serializer.Serialize, "", DateTimeOffset.UnixEpoch);
+        var expected = GameSnapshot.Capture(peerB.Game, sharedOnly: true);
+        foreach (var player in new[] { A, B })
+        {
+            var replayed = SaveReplay.Replay(Content(startingEntities), Save.FromJson(save.ToJson()), player.StableId,
+                new GameOptions(UseLineOfSight: false));
+            replayed.Defeat.IsDefeated(A).Should().BeTrue();
+            GameSnapshot.Capture(replayed, sharedOnly: true).Should().Be(expected);
+        }
+    }
+
+    [Fact]
+    public void J6_WhatWasRequestedBeforeAResignationArrived_ShouldChangeNothing_NorShouldTheOtherLoseByResigningToo()
+    {
+        var session = Scenario([Leader, Fighter]).WithMap("00..11").Start();
+        var (peerA, peerB) = (session.Peer(A), session.Peer(B));
+        var fighterB = (Unit)Play.Own(peerB, Fighter);
+        Play.UntilInAction(session, fighterB);
+        var from = fighterB.PrimaryPosition;
+
+        peerA.LocalPlayer.Resign().IsValid.Should().BeTrue();
+        peerB.LocalPlayer.RequestMove(fighterB, peerB.LocalPlayer.GetMoveTargets(fighterB)
+            .First(point => point.Position != from)).IsValid.Should().BeTrue("the resignation didn't arrive yet");
+        peerB.LocalPlayer.Resign().IsValid.Should().BeTrue();
+        session.Run();
+
+        session.Log.SkipWhile(e => e is not PlayerResignedEvent).Select(e => e.GetType()).Should()
+            .ContainInOrder(typeof(PlayerResignedEvent), typeof(UnitMovedAlongPathEvent), typeof(PlayerResignedEvent));
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Defeat.IsDefeated(A).Should().BeTrue();
+            peer.Game.Defeat.IsDefeated(B).Should().BeFalse("the first to resign lost");
+            peer.Game.Entities.GetById(fighterB.InstanceId)!.PrimaryPosition.Should().Be(from);
+        }
+    }
+
+    [Fact]
+    public void J6_WhatIsPlacedWhenAResignationArrives_ShouldNotComeToTheMap()
+    {
+        var session = Scenario([Leader, Builder]).WithMap(PlacementAndBuildingScenarios.Field).Start();
+        foreach (var peer in session.Peers)
+        {
+            var construct = (LowAgeCore.Build)Play.Own(peer, Builder).GetAbility(Construct)!;
+            PlacementAndBuildingScenarios.TryPlace(peer, peer.LocalPlayer.BeginPlacement(construct, Marker))
+                .Message.Should().BeNullOrEmpty();
+        }
+        var before = session.Peers[0].Game.Entities.All.Count(entity => entity.Player.Equals(B));
+
+        // B ends the phase before A's resignation arrives there: the server still places what both planned
+        session.Peer(A).LocalPlayer.EndTurn();
+        session.Peer(A).LocalPlayer.Resign().IsValid.Should().BeTrue();
+        session.Peer(B).LocalPlayer.EndTurn();
+        session.Run();
+        session.Log.SkipWhile(e => e is not PlayerResignedEvent).OfType<EntityPlacedResponseEvent>().Should().NotBeEmpty();
+
+        foreach (var peer in session.Peers)
+        {
+            peer.Game.Entities.All.Should().OnlyContain(entity => entity.Player.Equals(B));
+            peer.Game.Entities.All.Count(entity => entity.Lifecycle.IsOnEveryPeer).Should().Be(before);
+        }
+    }
+
+    [Fact]
+    public void J6_WhatTheOtherPlannedWhenAResignationArrives_ShouldStayTheirOwn_AndReplayToTheSameSharedState()
+    {
+        var session = Scenario([Leader, Builder]).WithMap(PlacementAndBuildingScenarios.Field).Start();
+        var peerB = session.Peer(B);
+        var before = Play.Stockpile(peerB, B, Material);
+        PlacementAndBuildingScenarios.TryPlace(peerB, peerB.LocalPlayer.BeginPlacement(
+            (LowAgeCore.Build)Play.Own(peerB, Builder).GetAbility(Construct)!, Marker)).Message.Should().BeNullOrEmpty();
+        Play.Stockpile(peerB, B, Material).Should().BeLessThan(before, "the plan has paid already");
+
+        session.Peer(A).LocalPlayer.Resign().IsValid.Should().BeTrue();
+        session.Run();
+
+        var expected = GameSnapshot.Capture(peerB.Game, sharedOnly: true);
+        GameSnapshot.Capture(session.Peer(A).Game, sharedOnly: true).Should().Be(expected);
+        var save = Save.Of(peerB.Game, SaveReplay.Serializer.Serialize, "", DateTimeOffset.UnixEpoch);
+        foreach (var player in new[] { A, B })
+            GameSnapshot.Capture(SaveReplay.Replay(Content([Leader, Builder]), Save.FromJson(save.ToJson()), player.StableId,
+                new GameOptions(UseLineOfSight: false)), sharedOnly: true).Should().Be(expected);
     }
 }

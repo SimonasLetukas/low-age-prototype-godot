@@ -18,6 +18,14 @@ Omen, and for the Gorger half of the time. It does **not** yet for the Pyre (it 
 Horrior through its flames), the Mortar (it hardly reloads) and the Vessel (it doesn't fortify): those are probably
 stronger than it says.
 
+**Whole games by bots prove nothing yet** (decided by the user, 2026-12-31): the bots don't play well enough to say
+anything about the factions, so B10 to B13 and W22 to W24 are about the bots. No balance is concluded or changed from them
+until the bots have learned from the user's recorded games. Until then they play on TwisterSmall only.
+
+**Match-ups neither** (the user, 2027-01-01): who should beat whom is in the [counter
+target](../balance/counter-target.md); what the arena says about single match-ups below is most likely off where abilities
+and positioning matter, and never a reason to change the target.
+
 | # | Claim | Evidence | Level | Next |
 |---|---|---|---|---|
 | W1 | Ranged units aren't worth building in the open (*price*) | 0% ranged in the best mix of both factions (B1); in fights, shooters are worth up to 38% less than they cost, melee fighters about twice what they cost (B3) | 2 | Shooting after a move doesn't mend it (B10). So prices |
@@ -30,8 +38,8 @@ stronger than it says.
 | W8 | The Shaman is the answer to shooters | its goo grows to 5×5 now ([log](../balance/log/2026-12-30-goo-grows-twice.md)): +0.17 ±0.14 over 40 pairs of fights, most of it beside other units (B8) | 2 | In a playtest: does it take a place away from Marksmen, or just a turn? |
 | W9 | Counters fade as armies grow | Quickdraw against Horrior: +0.20 with 2 against 1, −0.41 with 7 against 4 (B1) | 2 | Matters for the UEE's ball; Revelators shouldn't fight that way |
 | W10 | The Revelators expand faster | in the user's own games, yes: they take most of the map. Bots with a plan: no, W22 | 4 | W22 |
-| W23 | An army costs the Revelators far more than its price | by turn 25 on TwisterSmall they spent 247 Scraps on Shacks, Smiths and Depots for 100 Scraps of fighters; the UEE 103 on Military Bases for 341 (B13). All 7 Population are taken at the start, so nobody is trained before the first Shack in turn 9 or 10; a Bull needs half a Shack and 4 weapons | 4 | Is it meant (weapons are banked, instant production)? Small steps in the price or speed of Shack and Smith changed the lead by 0.04 at most, more room for weapons by 0.02 (B13), so if anything, something larger or of another kind: what the first Shack holds back, or Population without a building |
-| W24 | A Hut on the Scraps next to the Citadel closes its door to Bulls | on TwisterSmall the Slaves working there and a Bull or two at home leave no 3×3 free (B12). Blocking the Citadel is meant to be the UEE's way to win, not the Revelators' own doing | 4 | A playtest: does it happen to a person? Otherwise it is the bot's |
+| W23 | An army costs the Revelators more than its price | bots only: by turn 25 on TwisterSmall 247 Scraps on Shacks, Smiths and Depots for 100 Scraps of fighters, the UEE 103 on Military Bases for 341 (B13) | – | The same count in the user's recorded games past turn 20 |
+| W24 | A Hut on the Scraps next to the Citadel closes its door to Bulls | on TwisterSmall the Slaves working there and a Bull or two at home leave no 3×3 free (B12). Blocking the Citadel is meant to be the UEE's way to win, not the Revelators' own doing | – | The user's recorded games: does it happen to a person? Otherwise it is the bot's |
 | W12 | The Mummy can besiege | UEE structures are Mechanical and Armoured now ([log](../balance/log/2026-12-30-roaches-besiege-omen-and-mortar-dearer.md)): 7 bites for a Power Pole, 12 for a Battery Core, 3 bites a Roach (B5) | 1 | In a playtest: can the UEE answer several Mummies, or does the core fall too fast? |
 | W13 | The Omen doesn't pay in small skirmishes | costs 35 Scraps and 110 Celestium now, before 30 and 90 | 1 | Is it still built, and for the ball? |
 | W14 | Mortars are hard to mass | take 100 Celestium now, a Marksman 60 | 1 | How many are there in a playtest's late ball? |
@@ -40,7 +48,7 @@ stronger than it says.
 | W19 | No Revelator clearly beats a Surfer | same table: at best even (Parasite, Quickdraw, Slave) | 2 | Fine if a Surfer has to be ignored and its Horrior kited; otherwise the Quickdraw is the one meant to |
 | W20 | Infiltration pays on a Bastion, not on a Watchtower | Leader and 2 Camous against a Ballista: on a Bastion −0.51 without, +0.86 with; on a Watchtower +0.82 and +0.78 (B9). The tower has one tile, the Ballista's; Silent Assassin tears it down (95 Health) but not a Bastion (550) | 2 | As meant |
 | W21 | A Ballista alone doesn't hold a fortification | with a Gate beside it, 53 to 68 Scraps, it loses to every attacker of about 53 but Bulls (B9) | 2 | What does it take: a Horrior on the Gate, two Ballistas on a Bastion? |
-| W22 | On a small map the Revelators lead early, are even until turn 15, then the UEE runs away; on Twister it is even until turn 30 | bots with a plan at today's incomes, TwisterSmall: ahead +0.18 in turn 5, even in turns 10 to 15, then the UEE wins all 36 games around turn 32; one lead change a game. On Twister it won 2 of 9, the rest undecided (B12). In the designer's own game the same: Revelators ahead in turns 5 and 6, the UEE from turn 12 | 4 | Not the opening any more: what an army costs them (W23). And they don't raid yet (plan, step 7) |
+| W22 | Among bots on a small map the Revelators lead early, are even until turn 15, then the UEE runs away; on Twister it is even until turn 30 | bots with a plan at today's incomes, TwisterSmall: ahead +0.18 in turn 5, even in turns 10 to 15, then the UEE wins all 36 games around turn 32; one lead change a game. On Twister it won 2 of 9, the rest undecided (B12). In the designer's own game the same: Revelators ahead in turns 5 and 6, the UEE from turn 12 | – | The user's recorded games past turn 20, then bots that learned from them (plan, step 7) |
 
 To watch: whether the Citadel is too easy to block. If so, the Leader may bring units out where he stands (the user's
 second choice for the Revelators' dilemma).
@@ -61,11 +69,11 @@ Answered or dropped:
 - *The UEE outgrows the Revelators between turns 12 and 16:* the same search, fought head-on. That is the UEE's kind of
   fight, so it says little about a game.
 - *Nobody can circle a lone Horrior:* wrong. A Pyre does it with its flames alone (B3).
-- *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 13).
+- *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 15).
 
 ## Baselines
 
-### B13. What the Revelators' army costs (2026-12-31, v0.6.8, data 56f8992ef24e)
+### B13. What the Revelators' army costs the bots (2026-12-31, v0.6.8, data 56f8992ef24e)
 
 Bots as in B12, who build Depots in time, leave the Citadel's door free (a Bull stood in the middle of it, so only one
 came out a turn) and use the 4 weapons of the start. TwisterSmall, spent by turn 25 in Scraps:
@@ -88,7 +96,7 @@ lead (+ Revelators) in turn 20, 25 and 30:
 | Shack 30 Celestium (40), Smith 38 (50) | +0.03 ±0.02 | 0.00 ±0.03 | 0.00 ±0.04 |
 | Military Base 18 Scraps (14) | +0.01 ±0.01 | +0.01 ±0.03 | +0.01 ±0.02 |
 
-So room for weapons isn't the reason on this map: a Depot in time is enough. Something cheaper can't make a side worse, so the bot's
+So more room for weapons doesn't help these bots on this map: a Depot in time is enough. Something cheaper can't make a side worse, so the bot's
 fixed plans don't use it; read the table as "no small step turns it", no more. The Revelators have the larger army once,
 around turn 15 (42 against 24), and the UEE's bases, paid until then, bring 85 Scraps of army in the next five turns.
 Attacking with the first Bull didn't change that: it arrives in turn 16 or 17.

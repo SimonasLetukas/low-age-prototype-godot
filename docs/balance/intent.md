@@ -19,5 +19,7 @@ designer decides each difference; the data changes together, measured before and
 | Big Bad Bull | Meant to push enemies into something solid. It may push after a single step only, and where the bot pushed (2 times a fight), it gained nothing over striking | It should walk up and push, and push 2 tiles. *Done:* [log](log/2026-12-30-bull-walks-up-and-pushes.md) |
 | Mummy | Meant to besiege from a distance. A Roach lives for 3 bites, one hatches every second turn; with the change above a bite does 10 to a Power Pole, so one Mummy brings it down in five turns | Sounds right, but nobody can tell yet what five turns mean. Reference points: [balance.md](../claude/balance.md), "What a turn is worth" |
 
+Whom a unit should beat is settled in the [counter target](counter-target.md) first.
+
 No difference found: Leader, Slave, Marksman. Still to compare: Parasite, Hawk, Vessel, Engineer, the machines, and the
 structures.

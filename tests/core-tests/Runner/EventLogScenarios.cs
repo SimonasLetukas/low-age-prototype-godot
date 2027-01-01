@@ -346,4 +346,36 @@ public class EventLogScenarios
             LogOf(peer).Should().NotContain(entry => entry.Kind == Kinds.Destroyed);
         }
     }
+
+    [Fact]
+    public void L13_AResignation_ShouldBeToldAsOne_ToBothPlayers()
+    {
+        var session = Logged(Scenario([Fighter]).WithMap("01"));
+
+        session.Peer(A).LocalPlayer.Resign().IsValid.Should().BeTrue();
+        session.Run();
+
+        foreach (var peer in session.Peers)
+        {
+            LogOf(peer).Should().ContainSingle(entry => entry.Kind == Kinds.PlayerDefeated)
+                .Which.Brief.Should().Be($"{A.Name} resigned");
+            LogOf(peer).Where(entry => entry.IsNews).Should()
+                .ContainSingle("what goes with a defeat isn't news of its own").Which.Kind.Should().Be(Kinds.PlayerDefeated);
+            LogOf(peer).Should().Contain(entry => entry.Kind == Kinds.Destroyed);
+        }
+    }
+
+    [Fact]
+    public void L14_ADefeat_ShouldNotTellOfShortages()
+    {
+        var session = Logged(new ScenarioBuilder(RealContent.Blueprint)
+            .WithPlayers(CoreTestData.Revelators, CoreTestData.Uee).WithSeed(1));
+
+        session.Peer(A).LocalPlayer.Resign().IsValid.Should().BeTrue();
+        session.Run();
+
+        foreach (var peer in session.Peers)
+            LogOf(peer).Should().NotContain(entry => entry.Kind == Kinds.ResourceNegative,
+                "what the loser's buildings made room for is gone with the loser");
+    }
 }

@@ -61,17 +61,20 @@ public class MetricsTests : GameTestBed
         (hit.X, hit.Y).Should().Be((1, 0));
     }
 
-    [Fact]
-    public void ALostGame_ShouldPublishItsLastTurn_TheDefeatedPlayersEntitiesBeingNoLossesOfTheirOwn()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ALostGame_ShouldPublishItsLastTurn_TheDefeatedPlayersEntitiesBeingNoLossesOfTheirOwn(bool isResigned)
     {
         Sut.Apply(new ActionPhaseStartedEvent { Turn = 0 }, Host);
         PlacedUnit(CoreTestData.Uee, meleeAttack: 3);
         PlacedUnit(CoreTestData.Revelators, meleeAttack: 2, at: new Vector2Int(1, 0));
 
-        Sut.Apply(new GameLostEvent { PlayerStableId = CoreTestData.Revelators.StableId }, Host);
+        Sut.Apply(isResigned ? new PlayerResignedEvent { PlayerStableId = CoreTestData.Revelators.StableId }
+            : new GameLostEvent { PlayerStableId = CoreTestData.Revelators.StableId }, Host);
 
         _published.Select(row => (row.PlayerStableId, row.Turn)).Should().BeEquivalentTo([(0, 1), (1, 1)]);
-        _happened.Should().ContainSingle(each => each.Kind == MetricsHappeningKind.Defeated)
+        _happened.Should().ContainSingle(each => each.Kind == (isResigned ? MetricsHappeningKind.Resigned : MetricsHappeningKind.Defeated))
             .Which.PlayerStableId.Should().Be(CoreTestData.Revelators.StableId);
         _happened.Should().NotContain(each => each.Kind == MetricsHappeningKind.Lost);
     }

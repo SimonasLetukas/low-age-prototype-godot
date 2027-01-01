@@ -56,7 +56,7 @@ public sealed record EventLogEntry
 
     /// <summary>
     /// A detail the entity's own panel shows anyway: a behaviour coming or going, unless another player put it on the
-    /// perspective's entity.
+    /// perspective's entity. Or an entity gone with its player's defeat, which is told itself.
     /// </summary>
     public bool Minor { get; init; }
 

@@ -29,7 +29,7 @@ Networking is Godot ENet high-level multiplayer: `Constants.ENet` (port 3000, se
 | `ContentData` | Reads `res://data/data.json` into `Blueprint`; holds the current `Save`. `GetEntityBlueprintById` |
 | `VisualData` | What the game draws for its content, by content id (`Of(id)`), from `res://data/visual.json`; read on first use, so only by clients |
 | `Network` → `Client`, `Server` | RPC plumbing for lobby/registration; `ResetNetwork()` resets players + blueprint |
-| `Config` | User settings persisted to `user://` |
+| `Config` | User settings persisted to `user://`. `PreferenceSettings` edits those that take effect at once, in the main menu's `Settings` and in a running game's `GameMenu` (Escape; the game goes on, the map, mouse and camera take no input): a setting belongs there if it is read when needed or announced (`ShownPreferenceChanged`), otherwise only in `Settings` |
 | `InterfaceScaler` | Clients only: draws the whole interface at the size chosen in the settings (`Config.InterfaceScale`), by the window's content scale: the game's own window grows to make room for it, one it can't resize (maximized, inside the editor) gets the largest quarter step that fits (2x: 2560x1200), which the settings and the log tell; the `Camera` and the patches' outlines undo it for the map |
 | `ClientState` | Client-only view state (flattened view, movement/attack overlay toggle, UI loading) and the local presentation events (validation messages, tile focus, targeting, z-index, flatten, overlay) |
 | `Players` | Lobby/game players (`Player`: Id = peer id, `StableId` = stable across reconnects/saves, Team, Faction; `IsAi`: an AI seat, whose Id no peer has, see `AiSeats`) |
@@ -93,7 +93,7 @@ Game._Process -> ExecutePendingEvents -> ClientGame.ExecuteGameEvent -> core Gam
   `ClientGame.SavingEnabled`. Nothing is animated meanwhile: what moved stands where it went once the save has loaded
   (`EntityNode.FinishMove`). The `LoadingScreen` covers a new or loaded game until every player can play.
 - **Metrics** (`core/Game/Rules/Metrics.cs`) are the one record of what happens in games (decided): a row per player and
-  turn and a list of happenings (placed, upgraded, researched, lost, hits, defeat). Every peer records both players, the
+  turn and a list of happenings (placed, upgraded, researched, lost, hits, defeat or resignation). Every peer records both players, the
   same (`MetricsOnEveryPeerTests`), so one client's files tell the whole game, against people and against the AI.
   `MetricsFiles` writes and reads them (a file is kept to one client from reading to writing, as several on one
   machine write to the same one) for the client, the headless runner and the dashboard alike; a replayed save

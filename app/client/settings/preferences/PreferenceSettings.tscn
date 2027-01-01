@@ -1,0 +1,131 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" uid="uid://bij1s510y2cfr" path="res://app/client/settings/preferences/PreferenceSettings.cs" id="1_script"]
+
+[node name="PreferenceSettings" type="GridContainer"]
+theme_override_constants/h_separation = 60
+theme_override_constants/v_separation = 10
+columns = 2
+script = ExtResource("1_script")
+
+[node name="AnimationSpeed" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "Determines how fast all
+animations play out."
+alignment = 1
+
+[node name="Title" type="Label" parent="AnimationSpeed"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+size_flags_horizontal = 2
+mouse_filter = 1
+text = "Animation Speed:"
+
+[node name="Animation" type="OptionButton" parent="AnimationSpeed"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+size_flags_horizontal = 2
+size_flags_vertical = 4
+item_count = 3
+popup/item_0/text = "Slow"
+popup/item_0/id = 0
+popup/item_1/text = "Medium"
+popup/item_1/id = 1
+popup/item_2/text = "Fast"
+popup/item_2/id = 2
+
+[node name="AiSpeed" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "How long the AI players you host wait
+between their moves in the action phase,
+so you can follow them."
+alignment = 1
+
+[node name="Title" type="Label" parent="AiSpeed"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+size_flags_horizontal = 2
+mouse_filter = 1
+text = "AI Speed:"
+
+[node name="Ai" type="OptionButton" parent="AiSpeed"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+size_flags_horizontal = 2
+size_flags_vertical = 4
+item_count = 4
+popup/item_0/text = "Slow"
+popup/item_0/id = 0
+popup/item_1/text = "Medium"
+popup/item_1/id = 1
+popup/item_2/text = "Fast"
+popup/item_2/id = 2
+popup/item_3/text = "Instant"
+popup/item_3/id = 3
+
+[node name="InterfaceScale" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "How large the menus and panels are.
+Double enlarges the window when
+it can. In a window under 2560 x 1200
+they are as large as fits."
+alignment = 1
+
+[node name="Title" type="Label" parent="InterfaceScale"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+size_flags_horizontal = 2
+mouse_filter = 1
+text = "Interface Size:"
+
+[node name="Scale" type="OptionButton" parent="InterfaceScale"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+size_flags_horizontal = 2
+size_flags_vertical = 4
+item_count = 2
+popup/item_0/text = "Normal"
+popup/item_0/id = 1
+popup/item_1/text = "Double (2x)"
+popup/item_1/id = 2
+
+[node name="CursorSize" type="HBoxContainer" parent="."]
+layout_mode = 2
+tooltip_text = "If checked, cursor becomes
+larger in-game. This is useful
+for screens with big resolution."
+alignment = 1
+
+[node name="Title" type="Label" parent="CursorSize"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+size_flags_horizontal = 2
+mouse_filter = 1
+text = "Large Cursor:"
+
+[node name="BigCursor" type="CheckBox" parent="CursorSize"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+size_flags_horizontal = 2
+size_flags_vertical = 4
+
+[node name="Hints" type="HBoxContainer" parent="."]
+layout_mode = 2
+tooltip_text = "If checked, hints about controls will follow the mouse during the game."
+alignment = 1
+
+[node name="Title" type="Label" parent="Hints"]
+custom_minimum_size = Vector2(180, 0)
+layout_mode = 2
+size_flags_horizontal = 2
+mouse_filter = 1
+text = "Show Hints:"
+
+[node name="ShowHints" type="CheckBox" parent="Hints"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+size_flags_horizontal = 2
+size_flags_vertical = 4

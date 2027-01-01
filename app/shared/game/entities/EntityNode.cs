@@ -117,7 +117,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
 
     private IList<Vector2> _moveGlobalPositionPath = [];
     private readonly Dictionary<Vector2Int, int> _providingHighGroundHeightByLocalEntityPosition = new();
-    private float _movementDuration;
     
     private GameMap? _gameMap;
     private EntityPatch? _patch;
@@ -134,8 +133,6 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         VitalsBars = GetNode<VitalsBars>(nameof(VitalsBars));
         Renderer = GetNode<EntityRenderer>($"{nameof(EntityRenderer)}");
         Behaviours = GetNode<Behaviours>(nameof(Behaviours));
-        
-        _movementDuration = Config.Instance.AnimationStepSeconds;
         
         ClientState.Instance.WhenFlattenedChanged += OnWhenFlattenedChanged;
         _gameMap = Context.Map.GameMap;
@@ -662,7 +659,7 @@ public partial class EntityNode : Node2D, INodeFromBlueprint<Data.Entity>, ITarg
         Renderer.AimSprite(nextMoveTarget);
 
         var tween = CreateTween();
-        tween.TweenProperty(this, "global_position", nextMoveTarget, _movementDuration)
+        tween.TweenProperty(this, "global_position", nextMoveTarget, Config.Instance.AnimationStepSeconds)
             .FromCurrent()
             .SetTrans(Tween.TransitionType.Quad)
             .SetEase(Tween.EaseType.InOut);

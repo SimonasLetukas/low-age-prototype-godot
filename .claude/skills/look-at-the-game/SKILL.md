@@ -45,4 +45,9 @@ Gotchas:
 - After `SetupEvents`, the replayed player's own planned abilities (a build, a repair) don't hold their actors'
   actions (a live peer reserved them when activating), so the initiative queue can drift and the replay log an error
   the game doesn't have: check with the switch off before chasing it.
+- On macOS the user data can't be redirected by the environment: give the throwaway worktree's `project.godot` another
+  `config/name`, so it has its own folder under `app_userdata` (settings can then be changed too); delete the folder after.
+- To press a button, push the events into the viewport (`GetViewport().PushInput(event, true)`: motion, press, release).
+- The map reads the physical mouse, so a pushed click selects nothing: to see whether clicks reach it, send them with
+  `Input.ParseInputEvent` and count `Mouse.LeftReleasedWithoutDrag`, always with a click that should arrive as a control.
 - The probe runs every frame: guard one-off steps (a flag, the delivered count `_delivered`).

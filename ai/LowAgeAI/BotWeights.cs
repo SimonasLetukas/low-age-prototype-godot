@@ -4,7 +4,7 @@ namespace LowAgeAI;
 
 /// <summary>
 /// How likely the random bot (<see cref="RandomBot"/>) is to make each decision (each a probability between 0 and 1,
-/// never 0 or 1). A choice among several options is a chain of probabilities: the first option's, then the next one's
+/// never 0 or 1, but for <see cref="Resign"/>). A choice among several options is a chain of probabilities: the first option's, then the next one's
 /// if the first wasn't taken.
 /// </summary>
 public sealed record BotWeights
@@ -61,6 +61,10 @@ public sealed record BotWeights
     /// <summary>Otherwise, it moves to a random tile next to a seen enemy (if it can reach one).</summary>
     public double MoveNextTo { get; init; } = 0.4;
     // Otherwise it moves to a random reachable tile.
+
+    // Giving up
+    /// <summary>The player gives up, at the end of a planning phase (0: never, so an opponent to play against doesn't).</summary>
+    public double Resign { get; init; }
 
     /// <summary>Abilities an actor tries in one go at most.</summary>
     public int MaximumAbilities { get; init; } = 3;

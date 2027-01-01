@@ -312,6 +312,12 @@ public sealed class LocalPlayer(Player player, GameWorld world, Placement placem
         return canEndTurn;
     }
 
+    /// <summary>Whether the player can give up now (see <see cref="Defeat.CanResign"/>), not once the game is over.</summary>
+    public ValidationResult CanResign() => defeat.IsGameOver ? GameIsOver : defeat.CanResign();
+
+    /// <summary>The player gives up and loses the game (see <see cref="CanResign"/>).</summary>
+    public ValidationResult Resign() => defeat.IsGameOver ? GameIsOver : defeat.Resign();
+
     /// <summary>Uses an instant ability now (paying its consumable cost now), when it can be used.</summary>
     public ValidationResult UseInstant(Instant ability) => CanUse(ability)
         ? ability.Activate(new InstantRequest { IsRequeued = false, UseConsumableResources = true }).Result

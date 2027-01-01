@@ -10,6 +10,8 @@ public partial class Interface : CanvasLayer
     public event Action<ResearchNode, ResearchId> SelectedToResearch = delegate { };
     public event Action<bool, AttackType?> AttackSelected = delegate { };
     public event Action NextTurnClicked = delegate { };
+    public event Action Resigned = delegate { };
+    public event Action<bool> MenuToggled = delegate { };
     public event Action<ActorNode?> InitiativePanelActorHovered = delegate { };
     public event Action<ActorNode?> InitiativePanelActorSelected = delegate { };
     public event Action<ActorNode> InitiativePanelActorDoubleClicked = delegate { };
@@ -23,6 +25,7 @@ public partial class Interface : CanvasLayer
     private HoveringPanel _hoveringPanel = null!;
     private TurnPanel _turnPanel = null!;
     private InitiativePanel _initiativePanel = null!;
+    private GameMenu _gameMenu = null!;
     
     public override void _Ready()
     {
@@ -34,6 +37,7 @@ public partial class Interface : CanvasLayer
         _hoveringPanel = GetNode<HoveringPanel>($"{nameof(HoveringPanel)}");
         _turnPanel = GetNode<TurnPanel>($"{nameof(TurnPanel)}");
         _initiativePanel = GetNode<InitiativePanel>($"{nameof(InitiativePanel)}");
+        _gameMenu = GetNode<GameMenu>($"{nameof(GameMenu)}");
 
         foreach (var firstLevel in GetChildren().OfType<Control>())
         {
@@ -58,6 +62,8 @@ public partial class Interface : CanvasLayer
         _initiativePanel.ActorHovered += OnInitiativePanelActorHovered;
         _initiativePanel.ActorSelected += OnInitiativePanelActorSelected;
         _initiativePanel.ActorDoubleClicked += OnInitiativePanelActorDoubleClicked;
+        _gameMenu.Toggled += OnGameMenuToggled;
+        _gameMenu.Resigned += OnGameMenuResigned;
     }
     
     public override void _ExitTree()
@@ -74,6 +80,8 @@ public partial class Interface : CanvasLayer
         _initiativePanel.ActorHovered -= OnInitiativePanelActorHovered;
         _initiativePanel.ActorSelected -= OnInitiativePanelActorSelected;
         _initiativePanel.ActorDoubleClicked -= OnInitiativePanelActorDoubleClicked;
+        _gameMenu.Toggled -= OnGameMenuToggled;
+        _gameMenu.Resigned -= OnGameMenuResigned;
         
         base._ExitTree();
     }
@@ -82,6 +90,9 @@ public partial class Interface : CanvasLayer
     {
         _hoveringPanel.SetMapSize(mapSize);
     }
+
+    /// <summary>While the game is loading, its menu can't be opened.</summary>
+    public void SetPaused(bool to) => _gameMenu.SetPaused(to);
 
     public void OnEntityIsBeingPlaced(EntityNode entity)
     {
@@ -95,8 +106,11 @@ public partial class Interface : CanvasLayer
     {
         var game = this.GetGameContext().Game;
         var currentPlayerDefeated = game.Defeat.IsDefeated(game.Perspective!);
-        if (game.Defeat.IsGameOver || currentPlayerDefeated)
-            _turnPanel.SetGameEnd(currentPlayerDefeated);
+        if (game.Defeat.IsGameOver is false && currentPlayerDefeated is false)
+            return;
+
+        _turnPanel.SetGameEnd(currentPlayerDefeated);
+        _gameMenu.OnGameLost();
     }
     
     private void OnControlMouseEntered(Control which)
@@ -163,6 +177,14 @@ public partial class Interface : CanvasLayer
     private void OnCandidatePlacementCancelled(EntityNode entity) => CandidatePlacementCancelled(entity);
     
     private void OnTurnPanelNextTurnClicked() => NextTurnClicked();
+
+    private void OnGameMenuToggled(bool open)
+    {
+        _informationalText.SetHintsHidden(open);
+        MenuToggled(open);
+    }
+
+    private void OnGameMenuResigned() => Resigned();
 
     private void OnInitiativePanelActorHovered(ActorNode? actor) => InitiativePanelActorHovered(actor);
     

@@ -263,7 +263,7 @@ public static class Commands
                 File.WriteAllText(saveTo, save.ToJson());
         });
         var record = played.Record;
-        Console.WriteLine($"{(record.Winner is { } winner ? $"won by {(winner == 0 ? first : second)}" : "undecided")} after turn {record.LastTurn}, " +
+        Console.WriteLine($"{(record.Winner is { } winner ? $"won by {(winner == 0 ? first : second)}{(record.IsResigned ? ", the other resigned," : "")}" : "undecided")} after turn {record.LastTurn}, " +
                           $"lead {record.LeadAt(record.LastTurn):+0.00;-0.00}, swings {string.Join(", ", record.Swings)}, {played.Seconds:0.0} s\n{played.Commands}");
         ShowDashboard(folder, openBrowser: false);
     }

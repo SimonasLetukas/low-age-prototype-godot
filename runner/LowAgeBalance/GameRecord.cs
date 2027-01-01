@@ -72,7 +72,12 @@ public sealed class GameRecord
         => Happenings.Where(each => SideOf(each) == side && kinds.Contains(each.Kind));
 
     /// <summary>Who won (0 or 1), none while undecided.</summary>
-    public int? Winner => Happenings.FirstOrDefault(each => each.Kind is MetricsHappeningKind.Defeated) is { } defeated ? 1 - SideOf(defeated) : null;
+    public int? Winner => Loss is { } loss ? 1 - SideOf(loss) : null;
+
+    /// <summary>Whether the loser gave up.</summary>
+    public bool IsResigned => Loss is { Kind: MetricsHappeningKind.Resigned };
+
+    private MetricsHappening? Loss => Happenings.FirstOrDefault(each => each.Kind is MetricsHappeningKind.Defeated or MetricsHappeningKind.Resigned);
 
     /// <summary>
     /// Who is ahead at the start of a turn, from -1 (the second) to 1: the mean of what each has more of in army and in

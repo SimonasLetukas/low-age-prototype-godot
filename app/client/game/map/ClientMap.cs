@@ -209,6 +209,7 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		_paused = to;
 		// ReSharper disable once ConditionalAccessQualifierIsNonNullableAccordingToAPIContract
 		_focusedTile?.SetPaused(to);
+		Entities.SetPaused(to);
 	}
 	
 	/// <summary>

@@ -45,6 +45,9 @@ public sealed class EventLog
     private int _applying;
     private bool _commanded;
 
+    /// <summary>Who loses the game with the event being applied, and everything they had with it.</summary>
+    private Player? _defeated;
+
     public EventLog(GameWorld world, Player player, Vision vision, AbilityExecution abilityExecution)
     {
         _world = world;
@@ -79,6 +82,7 @@ public sealed class EventLog
                 OnAttacked(attacked);
                 break;
             case GameLostEvent lost:
+                _defeated = _world.PlayerOf(lost.PlayerStableId);
                 OnGameLost(lost);
                 break;
         }
@@ -93,6 +97,7 @@ public sealed class EventLog
 
         Flush();
         _commanded = false;
+        _defeated = null;
     }
 
     private void Flush()
@@ -336,7 +341,7 @@ public sealed class EventLog
         var by = source is null || source.Equals(entity) ? string.Empty : $" by {NameOf(source)}";
         Add(EventLogEntry.Kinds.Destroyed, $"{entity.Blueprint.DisplayName} destroyed{by}",
             $"{Owned(entity)} was destroyed{by} at {entity.PrimaryPosition}.",
-            source?.Player, source is null ? [entity] : [entity, source]);
+            source?.Player, source is null ? [entity] : [entity, source], minor: entity.Player.Equals(_defeated));
     }
 
     /// <summary>
@@ -415,7 +420,7 @@ public sealed class EventLog
 
     private void OnPlayerResourcesUpdated(Player player, IList<Payment> stockpile)
     {
-        if (player.Equals(_player) is false)
+        if (player.Equals(_player) is false || player.Equals(_defeated))
             return;
 
         foreach (var payment in stockpile)
@@ -440,8 +445,10 @@ public sealed class EventLog
     private void OnGameLost(GameLostEvent lost)
     {
         var player = _world.PlayerOf(lost.PlayerStableId);
-        Add(EventLogEntry.Kinds.PlayerDefeated, $"{player.Name} was defeated", $"{player.Name} lost the game.",
-            player, []);
+        var (title, text) = lost is PlayerResignedEvent
+            ? ($"{player.Name} resigned", $"{player.Name} gave up and lost the game.")
+            : ($"{player.Name} was defeated", $"{player.Name} lost the game.");
+        Add(EventLogEntry.Kinds.PlayerDefeated, title, text, player, []);
     }
 
     private void OnEntityAdded(Entity entity)

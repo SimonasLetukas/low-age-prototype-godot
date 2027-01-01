@@ -125,7 +125,7 @@ function overview(){
     stat(short(mean(decided.map(g=>g.turns.length))),'turns until decided'));
   fill($('games'),['Played','Game','By','Map','Won by',{n:'Turns'},{n:'Lead changed'},{n:'Lead at the end'}],games.map(g=>[
     el('button',{type:'button',onclick:()=>show(g)},g.played),`${g.players[0].faction} (${g.players[0].name}) against ${g.players[1].faction} (${g.players[1].name})`,who(g),g.map,
-    g.winner==null?'undecided':names(g)[g.winner],{n:g.turns.length},{n:g.swings.length},{n:signed(g.turns.at(-1).lead)}]));
+    g.winner==null?'undecided':`${names(g)[g.winner]}${g.isResigned?` (${names(g)[1-g.winner]} resigned)`:''}`,{n:g.turns.length},{n:g.swings.length},{n:signed(g.turns.at(-1).lead)}]));
   [...$('games').tBodies[0].rows].forEach((tr,i)=>{tr.className='pick';tr.dataset.id=games[i].id;tr.onclick=()=>show(games[i])});
   $('built').replaceChildren(...factions.map(f=>{
     const sides=games.flatMap(g=>g.players.map((p,i)=>p.faction===f?g.had[i]:null).filter(Boolean)),table=el('table');
@@ -144,7 +144,7 @@ function show(g){
   $('title').textContent=`${n[0]} against ${n[1]}`;
   $('gameAbout').textContent=`${g.map}, ${last} turns, ${g.played} (${g.version}, data ${g.data}). ${g.players.map((p,i)=>`${n[i]}: ${p.name}${p.isAi?' (AI)':''}`).join(', ')}. ${g.id}`;
   $('gameStats').replaceChildren(
-    stat(g.winner==null?'Undecided':n[g.winner],g.winner==null?'when it stopped':`won in turn ${last}`),
+    stat(g.winner==null?'Undecided':n[g.winner],g.winner==null?'when it stopped':`won in turn ${last}${g.isResigned?`: ${n[1-g.winner]} resigned`:''}`),
     stat(signed(g.turns.at(-1).lead),`lead at the end (+ ${n[0]})`),
     stat(String(g.swings.length),g.swings.length?`times the lead changed, last in turn ${g.swings.at(-1)}`:'times the lead changed'),
     ...[0,1].map(side=>stat(String(lost(side)),`Scraps ${n[side]} lost in fights`)),

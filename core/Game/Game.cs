@@ -351,6 +351,11 @@ public class Game : IGameSession
                 LocalPlayer?.StartGame();
                 return true;
 
+            // Requested before the loss reached its peer or the server: the game no longer changes. Nor does whoever
+            // gives up after the other did lose as well
+            case UnitMovedAlongPathEvent or EntityPlacedResponseEvent or PlayerResignedEvent when Defeat.IsGameOver:
+                return true;
+
             case UnitMovedAlongPathEvent unitMoved:
                 Movement.Apply(unitMoved, host);
                 LocalPlayer?.EndActionWithNothingToDo();
@@ -405,7 +410,7 @@ public class Game : IGameSession
 
             case GameLostEvent gameLost:
                 Defeat.Apply(gameLost);
-                Metrics.OnGameLost(_world.PlayerOf(gameLost.PlayerStableId), Defeat.IsGameOver);
+                Metrics.OnGameLost(gameLost, Defeat.IsGameOver);
                 host.OnGameLost(gameLost);
                 return true;
 

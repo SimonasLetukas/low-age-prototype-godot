@@ -53,13 +53,13 @@ public sealed class Metrics
     }
 
     /// <summary>A player lost; once the game is over, so is its last turn.</summary>
-    public void OnGameLost(Player player, bool isGameOver)
+    public void OnGameLost(GameLostEvent lost, bool isGameOver)
     {
         if (_world.Perspective is null)
             return;
 
-        _happenings.Add(new MetricsHappening { PlayerStableId = player.StableId, Turn = _world.Turns.CurrentTurn,
-            Kind = MetricsHappeningKind.Defeated });
+        _happenings.Add(new MetricsHappening { PlayerStableId = lost.PlayerStableId, Turn = _world.Turns.CurrentTurn,
+            Kind = lost is PlayerResignedEvent ? MetricsHappeningKind.Resigned : MetricsHappeningKind.Defeated });
         if (isGameOver)
             Publish();
     }

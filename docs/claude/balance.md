@@ -2,7 +2,9 @@
 
 How the game is balanced: how strength is measured, how a change is decided and how playtests are run and read. What
 each faction should be: [identities](../balance/identities.md). What was changed, and why: [the
-log](../balance/README.md) (both for people, not only for Claude). What is suspected and measured so far:
+log](../balance/README.md) (both for people, not only for Claude). Who should
+beat whom: the [counter target](../balance/counter-target.md), the reference for every balance decision once it is checked
+for gaps. What is suspected and measured so far:
 [balance-watch-list.md](balance-watch-list.md). The tools still to be built: [balance-plan.md](balance-plan.md).
 
 ## The loop
@@ -160,6 +162,9 @@ What the numbers mean:
 - **Payback**: cost / income gained per turn, plus the build time. Below a few turns, expanding isn't a decision.
 
 ### Whole games (level 4)
+
+**Not evidence yet** (decided by the user, 2026-12-31): the bots play too badly for a conclusion about the factions, or a
+change, until they have learned from the user's recorded games. Until then, only on TwisterSmall.
 
 Two plans play from the real start, with research, on one of the game's maps:
 

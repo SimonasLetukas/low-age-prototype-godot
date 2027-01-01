@@ -44,6 +44,7 @@ public static class Dashboard
         Players = new[] { 0, 1 }.Select(side => game.About(side))
             .Select(row => new { Name = row.PlayerName, Faction = name(row.FactionId), row.IsAi }),
         game.Winner,
+        game.IsResigned,
         game.Swings,
         Turns = Enumerable.Range(1, game.LastTurn).Select(turn => new
         {

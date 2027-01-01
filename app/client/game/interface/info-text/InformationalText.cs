@@ -17,22 +17,25 @@ public partial class InformationalText : Control
 
     private Vector2 _textSize = new(300, 20);
     private VBoxContainer _vBoxContainer = null!;
+    private bool _hintsHidden;
     
     public override void _Ready()
     {
         _vBoxContainer = GetNode<VBoxContainer>(nameof(VBoxContainer));
 
-        Visible = Config.Instance.ShowHints;
+        UpdateHintsVisibility();
         SwitchToDefault();
 
         ClientState.Instance.MovementAttackOverlayChanged += OnMovementAttackOverlayChanged;
         ClientState.Instance.ValidationError += OnValidationError;
+        Config.Instance.ShownPreferenceChanged += UpdateHintsVisibility;
     }
 
     public override void _ExitTree()
     {
         ClientState.Instance.MovementAttackOverlayChanged -= OnMovementAttackOverlayChanged;
         ClientState.Instance.ValidationError -= OnValidationError;
+        Config.Instance.ShownPreferenceChanged -= UpdateHintsVisibility;
 
         base._ExitTree();
     }
@@ -53,6 +56,7 @@ public partial class InformationalText : Control
             case InfoTextType.Default:
                 AddText($"Left-click: select");
                 AddText($"{GetInput(Constants.Input.FocusSelection)}: focus selection");
+                AddText($"{GetInput(Constants.Input.Menu)}: menu");
                 break;
             case InfoTextType.Selected:
                 AddText($"Left-click: select");
@@ -98,10 +102,21 @@ public partial class InformationalText : Control
         AddText($"{GetInput(Constants.Input.Flatten)}: flat mode");
     }
     
+    /// <summary>Hides the hints whatever the setting says (e.g. under the menu).</summary>
+    public void SetHintsHidden(bool to)
+    {
+        _hintsHidden = to;
+        UpdateHintsVisibility();
+    }
+
     public void SwitchToDefault()
     {
         SwitchTo(InfoTextType.Default);
     }
+
+    /// <summary>Only the hints: errors are shown without them too.</summary>
+    private void UpdateHintsVisibility()
+        => _vBoxContainer.Visible = Config.Instance.ShowHints && _hintsHidden is false;
 
     private void Reset()
     {

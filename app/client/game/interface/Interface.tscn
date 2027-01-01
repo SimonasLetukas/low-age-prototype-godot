@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3 uid="uid://ognkssytefqy"]
+[gd_scene load_steps=13 format=3 uid="uid://ognkssytefqy"]
 
 [ext_resource type="PackedScene" uid="uid://cai8kctsxyqal" path="res://app/client/game/interface/panels/entity/EntityPanel.tscn" id="1"]
 [ext_resource type="Script" uid="uid://mypd4tgabc4f" path="res://app/client/game/interface/Interface.cs" id="2"]
@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" uid="uid://bwhiskb2143fg" path="res://app/client/game/interface/panels/initiative/InitiativePanel.tscn" id="9_tavor"]
 [ext_resource type="PackedScene" path="res://app/client/game/interface/panels/research/ResearchPanel.tscn" id="10_rsrch"]
 [ext_resource type="PackedScene" path="res://app/client/game/interface/panels/notifications/NotificationPanel.tscn" id="11_notif"]
+[ext_resource type="PackedScene" path="res://app/client/game/interface/menu/GameMenu.tscn" id="12_menu"]
 
 [node name="Interface" type="CanvasLayer"]
 script = ExtResource("2")
@@ -61,3 +62,5 @@ anchor_left = 0.5
 anchor_right = 0.5
 offset_right = 0.0
 grow_horizontal = 2
+
+[node name="GameMenu" parent="." instance=ExtResource("12_menu")]
