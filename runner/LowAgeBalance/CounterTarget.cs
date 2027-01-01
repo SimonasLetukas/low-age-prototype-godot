@@ -18,9 +18,18 @@ public sealed record TargetPair(string First, string Second, int? Result, string
 /// <summary>A row of the changes to decide on; rows with the same number belong together.</summary>
 public sealed record TargetChange(string Number, string Why, IReadOnlyList<TargetPair> Pairs);
 
+/// <summary>How a counter works.</summary>
+/// <param name="By">What makes it: a bonus, armour and so on, or an ability, by name.</param>
+/// <param name="InTheGame">What that looks like.</param>
+public sealed record TargetReason(string Winner, string Loser, IReadOnlyList<string> By, string InTheGame);
+
+/// <summary>An army without an answer that the designer is fine with.</summary>
+/// <param name="From">The faction that has none.</param>
+public sealed record AcceptedGap(IReadOnlyList<string> Army, string From, string Why);
+
 /// <summary>
-/// Who should beat whom, read from the designer's table (docs/balance/counter-target.md) with the changes proposed under it.
-/// It knows how the tables are written, but no unit and no faction.
+/// Who should beat whom, and how, read from the designer's tables (docs/balance/counter-target.md). It knows how they are
+/// written, but no unit and no faction.
 /// </summary>
 public sealed class CounterTarget
 {
@@ -37,7 +46,13 @@ public sealed class CounterTarget
     /// <summary>Every pair once, whoever has the upper row as its first.</summary>
     public IReadOnlyList<TargetPair> Pairs { get; }
 
+    /// <summary>What is proposed, if anything.</summary>
     public IReadOnlyList<TargetChange> Changes { get; }
+
+    /// <summary>One for each counter that has one; "all" beats a unit in the same way where nothing else is said.</summary>
+    public IReadOnlyList<TargetReason> Reasons { get; }
+
+    public IReadOnlyList<AcceptedGap> AcceptedGaps { get; }
 
     /// <param name="factionOf">The faction of each unit there is, both by their names.</param>
     public CounterTarget(string markdown, IReadOnlyDictionary<string, string> factionOf)
@@ -59,6 +74,24 @@ public sealed class CounterTarget
         Pairs = Units.SelectMany((first, index) => Units.Skip(index + 1).Select(second => PairOf(first.Name, second.Name))).ToList();
         Changes = TableWith(markdown, "#", "Unit", "Against", "Should be", "Why")
             .Select(row => new TargetChange(row["#"], row["Why"], PairsOf(row).ToList())).ToList();
+        Reasons = ReasonsIn(TableWith(markdown, "Unit", "Beats", "By", "In the game"));
+        AcceptedGaps = TableWith(markdown, "Army", "No answer from", "Why it is fine").Select(row => new AcceptedGap(
+            NamesIn(row["Army"]).Select(each => UnitNamed(each.Name, "An army without an answer").Name).ToList(),
+            row["No answer from"], row["Why it is fine"])).ToList();
+    }
+
+    private List<TargetReason> ReasonsIn(IReadOnlyList<IReadOnlyDictionary<string, string>> rows)
+    {
+        var said = rows.SelectMany(row => NamesIn(row["Beats"]).Select(loser => (Winner: NamesIn(row["Unit"]).Single().Name, Loser: loser.Name, Row: row)))
+            .ToDictionary(each => (each.Winner, each.Loser), each => each.Row);
+        var counters = Pairs.Where(pair => pair.Result is 1 or -1)
+            .Select(pair => pair.Result == 1 ? (Winner: pair.First, Loser: pair.Second) : (Winner: pair.Second, Loser: pair.First)).ToList();
+        foreach (var (winner, loser) in said.Keys.Where(each => each.Winner != All && counters.Contains(each) is false))
+            throw new InvalidOperationException($"It is said how {winner} beats {loser}, which it doesn't.");
+
+        return counters.Select(each => (each, Row: said.GetValueOrDefault(each) ?? said.GetValueOrDefault((All, each.Loser)))).Where(each => each.Row is not null)
+            .Select(each => new TargetReason(each.each.Winner, each.each.Loser, NamesIn(each.Row!["By"]).Select(by => by.Name).ToList(), each.Row["In the game"]))
+            .ToList();
     }
 
     /// <summary>What a unit's row says about another one, by its name or by "all" of its faction.</summary>

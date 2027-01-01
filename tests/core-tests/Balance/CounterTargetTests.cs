@@ -99,6 +99,53 @@ public class CounterTargetTests
         Assert.Equal([new TargetPair("Ox", "Dog", -1, "in numbers")], target.Changes[2].Pairs);
     }
 
+    private const string Ways = """
+
+        | Unit | Beats | By | In the game |
+        |---|---|---|---|
+
+        """;
+
+    private static readonly string[] OxBeatsBoth =
+    [
+        "| Ox | | | Dog, Cat | | Giant | | |", "| Dog | | Ox | | | Light | | |", "| Cat | | Ox | | | Light | | |"
+    ];
+
+    [Fact]
+    public void How_a_counter_works_is_said_for_the_two_or_for_whoever_beats_the_one()
+    {
+        var target = new CounterTarget(Head + string.Join("\n", OxBeatsBoth) + "\n" + Ways + """
+            | Ox | Dog | Bonus, Long Horns | Keeps it away |
+            | *all* | Cat | Health | It is soft |
+            """, Factions);
+
+        Assert.Equal(2, target.Reasons.Count);
+        var dog = target.Reasons.Single(reason => reason is { Winner: "Ox", Loser: "Dog" });
+        Assert.Equal(["Bonus", "Long Horns"], dog.By);
+        Assert.Equal("Keeps it away", dog.InTheGame);
+        Assert.Equal("It is soft", target.Reasons.Single(reason => reason is { Winner: "Ox", Loser: "Cat" }).InTheGame);
+    }
+
+    [Fact]
+    public void How_somebody_wins_who_doesnt_is_refused()
+        => Assert.Throws<InvalidOperationException>(() => new CounterTarget(Head + string.Join("\n", OxBeatsBoth) + "\n" + Ways
+            + "| Dog | Cat | Bonus | It barks |", Factions));
+
+    [Fact]
+    public void An_army_without_an_answer_that_is_fine_says_why()
+    {
+        var gap = Assert.Single(new CounterTarget(Head + string.Join("\n", OxBeatsBoth) + """
+
+
+            | Army | No answer from | Why it is fine |
+            |---|---|---|
+            | Dog, Cat | Red | Nobody has both |
+            """, Factions).AcceptedGaps);
+
+        Assert.Equal(["Dog", "Cat"], gap.Army);
+        Assert.Equal(("Red", "Nobody has both"), (gap.From, gap.Why));
+    }
+
     private static string Markdown => File.ReadAllText(Path.ChangeExtension(Commands.TargetPage, "md")).ReplaceLineEndings("\n");
 
     [Fact]
@@ -113,6 +160,11 @@ public class CounterTargetTests
         var traits = content.Entities.Units.Cast<Data.Actor>().Concat(content.Entities.Structures)
             .SelectMany(actor => actor.ActorAttributes).Select(trait => trait.ToString()!.Split('.')[^1]).ToHashSet();
         Assert.All(target.Units.SelectMany(unit => unit.Attributes.Append(unit.AttackBonus)).Where(trait => trait != ""), trait => Assert.Contains(trait, traits));
+
+        Assert.All(target.Pairs.Where(pair => pair.Result is 1 or -1), pair => Assert.Contains(target.Reasons, reason => pair.Result == 1
+            ? reason.Winner == pair.First && reason.Loser == pair.Second : reason.Winner == pair.Second && reason.Loser == pair.First));
+        string[] levers = ["Bonus", "Armour", "Health", "Range", "Movement", "Initiative", "Price", "Open", ..content.Abilities.Select(ability => ability.DisplayName)];
+        Assert.All(target.Reasons.SelectMany(reason => reason.By), by => Assert.Contains(by, levers));
     }
 
     [Fact]

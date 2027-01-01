@@ -44,7 +44,7 @@ and positioning matter, and never a reason to change the target.
 | W13 | The Omen doesn't pay in small skirmishes | costs 35 Scraps and 110 Celestium now, before 30 and 90 | 1 | Is it still built, and for the ball? |
 | W14 | Mortars are hard to mass | take 100 Celestium now, a Marksman 60 | 1 | How many are there in a playtest's late ball? |
 | W16 | Two Gorgers for a group of Marksmen is a fair trade | yes when the group is caught together: 13 to 14 Scraps for 18 to 24; no when it stands apart: 13 for 9 (B6). Against Horriors they die for nothing: 12 to 23 for 0 | 2 | Keep the numbers. Whether Revelators lack an answer to Horriors: a Pyre beats a marching one; for the same price Camous are only even ([counters](../balance/counters.md)). Not the Gorger's job either way |
-| W18 | The UEE can't bring an answer to a Big Bad Bull along | of what moves, a Horrior holds it (−0.02) and a Surfer comes closest (−0.14); the rest loses clearly. A Ballista on its tower stops it: thinking Bulls stay away, charging ones die. The Bull is there in turn 13, the first Ballista in turn 31 ([counters](../balance/counters.md)) | 2 | Is holding a place enough of an answer (the user)? What holds the UEE's side until the first Ballista? |
+| W18 | The UEE can't bring an answer to a Big Bad Bull along | of what moves, a Horrior holds it (−0.02) and a Surfer comes closest (−0.14); the rest loses clearly. A Ballista on its tower stops it: thinking Bulls stay away, charging ones die. The Bull is there in turn 13, the first Ballista in turn 31 ([counters](../balance/counters.md)) | 2 | Decided (the user, 2027-01-01): the Mortar should pay against it, in small numbers, too. What makes it do so is open (plan, step 13) |
 | W19 | No Revelator clearly beats a Surfer | same table: at best even (Parasite, Quickdraw, Slave) | 2 | Fine if a Surfer has to be ignored and its Horrior kited; otherwise the Quickdraw is the one meant to |
 | W20 | Infiltration pays on a Bastion, not on a Watchtower | Leader and 2 Camous against a Ballista: on a Bastion −0.51 without, +0.86 with; on a Watchtower +0.82 and +0.78 (B9). The tower has one tile, the Ballista's; Silent Assassin tears it down (95 Health) but not a Bastion (550) | 2 | As meant |
 | W21 | A Ballista alone doesn't hold a fortification | with a Gate beside it, 53 to 68 Scraps, it loses to every attacker of about 53 but Bulls (B9) | 2 | What does it take: a Horrior on the Gate, two Ballistas on a Bastion? |
@@ -69,7 +69,7 @@ Answered or dropped:
 - *The UEE outgrows the Revelators between turns 12 and 16:* the same search, fought head-on. That is the UEE's kind of
   fight, so it says little about a game.
 - *Nobody can circle a lone Horrior:* wrong. A Pyre does it with its flames alone (B3).
-- *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 15).
+- *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 16).
 
 ## Baselines
 

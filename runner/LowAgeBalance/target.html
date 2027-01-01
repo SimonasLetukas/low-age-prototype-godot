@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Low Age counter target</title>
-<meta name="claude:search" content="Who should beat whom in The Low Age, a turn-based war game: a grid of all units on olive ground, with proposed changes to tick. Tap a pair to change who wins, and see at once which armies have no answer, which units have only one, and which side is ahead. Also: counter table, unit matchups, balance target, gap check.">
+<meta name="claude:search" content="Who should beat whom in The Low Age, a turn-based war game, and how: a grid of all units on olive ground. Tap a pair to see who wins and what makes it so, or choose another winner and see at once which armies have no answer and which units have only one. Also: counter table, unit matchups, balance target, gap check.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@400;600;800&display=swap">
 <style>
@@ -33,17 +33,17 @@ thead th:first-child{width:25%}
 td{padding:0;height:34px}
 td button{display:block;width:100%;height:34px;border:0;padding:0;background:var(--tile);color:var(--groundink);position:relative;font-size:13px}
 td button.w{background:var(--goodbg);color:var(--goodink)}td button.l{background:var(--badbg);color:var(--badink)}
-td button.q{background:repeating-linear-gradient(45deg,var(--tile) 0 5px,#82835f 5px 10px)}
+td button.off{opacity:.55}td button.q{background:repeating-linear-gradient(45deg,var(--tile) 0 5px,#82835f 5px 10px)}
 td button.new::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--mark);box-shadow:0 0 0 1px #1f2018}
 td button[aria-pressed=true]{outline:3px solid var(--mark);outline-offset:-1px;z-index:1}
 #pair{min-height:104px;margin-top:10px}#pair p{margin:0 0 6px}#pair fieldset{margin:0}
-.sum{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);margin:0 calc(-1*max(4vw,16px));padding:10px max(4vw,16px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sum{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);margin:0 calc(-1*max(4vw,16px));padding:10px max(4vw,16px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .sum dt{font-size:13px;line-height:1.2;color:var(--soft)}.sum dd{margin:0;font-size:24px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}.sum div{display:flex;flex-direction:column;justify-content:space-between}
 #changes li{border-top:1px solid var(--line)}#changes li:last-child{border-bottom:1px solid var(--line)}
 #changes label{display:grid;grid-template-columns:26px 20px minmax(0,1fr);gap:8px;padding:10px 0;min-height:44px;cursor:pointer}
 #changes input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--good)}#changes b{font-variant-numeric:tabular-nums}
 #changes small{display:block;color:var(--soft);line-height:1.35}#changes span span{display:block}#changes span+span{margin-top:8px}
-#open li{padding:2px 0}
+#open li{padding:2px 0}#open small{display:block;color:var(--soft);line-height:1.35}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 footer{color:var(--soft);font-size:14px;margin-top:28px}footer h2{color:var(--ink);font-size:20px}footer p{margin:0 0 6px}
 @media(min-width:980px){.all{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.board{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 32px}.board>*{margin-left:auto;margin-right:0;max-width:600px}.rest{padding:0 32px 40px;max-width:640px}.sum{margin:0 -32px;padding:14px 32px}}
@@ -55,14 +55,14 @@ footer{color:var(--soft);font-size:14px;margin-top:28px}footer h2{color:var(--in
 <section class="board">
   <h1>Who should beat whom</h1>
   <fieldset id="sides"><legend>Which units</legend></fieldset>
-  <fieldset id="size"><legend>Size of the fight</legend></fieldset>
+  <fieldset id="up"><legend>Upgrades</legend></fieldset>
   <table id="table"></table>
   <div id="pair" aria-live="polite"></div>
 </section>
 <section class="rest">
   <dl class="sum" id="sum" aria-live="polite"></dl>
-  <h2>Proposed changes</h2>
-  <ul id="changes"></ul>
+  <div id="proposed"><h2>Proposed changes</h2>
+  <ul id="changes"></ul></div>
   <h2>Still open</h2>
   <div id="open"></div>
   <h2>Your choice</h2>
@@ -71,9 +71,8 @@ footer{color:var(--soft);font-size:14px;margin-top:28px}footer h2{color:var(--in
   <p class="soft"><small>As table: every row as it stands now, to paste over the units in a spreadsheet.</small></p>
   <footer>
     <h2>How to read it</h2>
-    <p>▲ the row's unit wins, ▼ the column's, · even, ? both are countered by all, so nobody says. △ ▽ only under a condition. Yellow dot: changed.</p>
+    <p>▲ the row's unit wins, ▼ the column's, · even, ? both are countered by all, so nobody says. △ ▽ only under a condition, pale when it isn't met. Yellow dot: changed.</p>
     <p><b>No answer</b>: armies of 1 to 3 kinds of unit in which every unit that beats one of them loses to another of them. <span id="single"></span></p>
-    <p><b>Ahead</b>: with the best mix on both sides. 0 is even, 1 wins every pair.</p>
     <p>It knows only who beats whom: no front line, no walls, and not what units do for each other.</p>
   </footer>
 </section>
@@ -89,33 +88,26 @@ const tabs=factions.flatMap((f,i)=>factions.slice(i+1).map(g=>[f,g])).concat(fac
 const first=(a,b)=>unit[a].at<unit[b].at,key=(a,b)=>first(a,b)?`${a}|${b}`:`${b}|${a}`;
 const numbers=[...new Set(D.changes.map(c=>c.number))];
 const target=Object.fromEntries(D.pairs.map(p=>[key(p.first,p.second),{r:p.result,c:p.condition}]));
-const KEY='low-age-target',start=()=>({on:[],own:{},tab:0,size:'any',at:null});
-let s=start(),now={},sized=false;
+const reason=Object.fromEntries(D.reasons.map(r=>[`${r.winner}|${r.loser}`,r]));
+const KEY='low-age-target',start=()=>({on:[],own:{},tab:0,up:[],at:null});
+let s=start(),now={},upgradable=[];
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
 
 const settle=()=>{now={...target};
   D.changes.filter(c=>s.on.includes(c.number)).forEach(c=>c.pairs.forEach(p=>now[key(p.first,p.second)]={r:p.result,c:p.condition}));
-  for(const k in s.own)if(target[k])now[k]={r:s.own[k],c:''}
-  // The size of a fight only matters where a condition names one
-  sized=Object.values(now).some(p=>ALONE.test(p.c)||MANY.test(p.c));if(!sized)s.size='any'};
-const ALONE=/\balone\b/,MANY=/\bin numbers\b/,holds=c=>!(s.size==='large'&&ALONE.test(c)||s.size==='small'&&MANY.test(c));
+  for(const k in s.own)if(target[k])now[k]={r:s.own[k],c:''};
+  upgradable=[...new Set(Object.values(now).map(p=>upgrade(p.c)?.[2]).filter(Boolean))]};
+// A condition that waits for an upgrade says so: "once the Mummy is upgraded", "until the Mummy is upgraded"
+const upgrade=c=>c.match(/\b(once|until) the (.+?) is upgraded\b/),holds=c=>{const u=upgrade(c);return!u||(u[1]==='once')===s.up.includes(u[2])};
 // 1 when a beats b, -1 the other way around
 const beats=(a,b)=>{if(a===b)return 0;const p=now[key(a,b)],r=p.r&&holds(p.c)?p.r:0;return first(a,b)?r:-r};
 
 const armies=(list,n)=>n?list.flatMap((u,i)=>armies(list.slice(i+1),n-1).map(a=>[u,...a])):[[]];
 const answers=(army,foes)=>foes.filter(f=>!unit[f].isSingle&&army.some(u=>beats(f,u)>0)&&army.every(u=>beats(f,u)>=0));
 const unanswered=(mine,foes)=>[1,2,3].flatMap(n=>armies(mine,n)).filter(a=>!answers(a,foes).length);
+// Why the designer is fine with it, where that is known of it or of a part of it that has no answer already
+const fine=(army,from)=>D.acceptedGaps.find(g=>g.from===from&&g.army.every(u=>army.includes(u))&&!answers(g.army,of(from)).length);
 const smallest=list=>list.filter(a=>!list.some(b=>b.length<a.length&&b.every(u=>a.includes(u))));
-// How far ahead the rows are with the best mix on both sides: a matrix game, solved by the simplex method
-const ahead=A=>{
-  const m=A.length,n=A[0].length,end=n+m,T=A.map((r,i)=>[...r.map(v=>v+2),...A.map((_,k)=>+(k===i)),1]),z=[...Array(n).fill(-1),...Array(m+1).fill(0)];
-  for(let step=0;step<999;step++){
-    const c=z.findIndex((v,k)=>k<end&&v<-1e-9);if(c<0)break;
-    let r=-1;T.forEach((row,i)=>{if(row[c]>1e-9&&(r<0||row[end]/row[c]<T[r][end]/T[r][c]))r=i});
-    const by=T[r][c];T[r]=T[r].map(v=>v/by);
-    [...T.filter((_,i)=>i!==r),z].forEach(row=>{const f=row[c];if(f)T[r].forEach((v,k)=>{row[k]-=f*v})});
-  }
-  return 1/z[end]-2};
 const sides=()=>{const [f,g]=tabs[s.tab];return{rows:of(f),cols:of(g),f,g,mirror:f===g}};
 const says=(a,b,p)=>{const r=first(a,b)?p.r:p.r&&-p.r,c=p.c?`, ${p.c}`:'';return r===null?`${a} and ${b}: nobody says`:r===0?`${a} and ${b} even`:`${r>0?a:b} beats ${r>0?b:a}${c}`};
 
@@ -125,26 +117,30 @@ function draw(){
   settle();keep();
   const {rows,cols,f,g,mirror}=sides();
   options('sides',tabs.map(([a,b],i)=>[i,a===b?`${a} only`:`${a} and ${b}`]),s.tab);
-  options('size',sized?[['any','Any size'],['large','Large fights'],['small','Small fights']]:[],s.size);$('size').hidden=!sized;
+  $('up').innerHTML=`<legend>Upgrades</legend>${upgradable.map(u=>`<button class="opt" id="up-${unit[u]?.at}" data-u="${esc(u)}" aria-pressed="${s.up.includes(u)}">${esc(u)} upgraded</button>`).join('')}`;$('up').hidden=!upgradable.length;
   $('table').innerHTML=`<thead><tr><th></th>${cols.map(u=>`<th scope="col"><span>${esc(u)}</span></th>`).join('')}</tr></thead><tbody>${rows.map(a=>`<tr><th scope="row">${esc(a)}</th>${cols.map(b=>{
     if(a===b)return'<td></td>';
-    const k=key(a,b),p=now[k],r=beats(a,b),open=p.r===null,was=target[k],c=p.c&&r?1:0;
-    return `<td><button data-k="${esc(k)}" data-a="${esc(a)}" data-b="${esc(b)}" aria-pressed="${s.at===k}" class="${open?'q':r>0?'w':r<0?'l':''}${p.r!==was.r||p.c!==was.c?' new':''}" aria-label="${esc(says(a,b,p))}">${open?'?':r>0?'▲△'[c]:r<0?'▼▽'[c]:'·'}</button></td>`}).join('')}</tr>`).join('')}</tbody>`;
+    const k=key(a,b),p=now[k],r=first(a,b)?p.r:p.r&&-p.r,open=p.r===null,was=target[k],c=p.c?1:0,off=r&&!holds(p.c);
+    return `<td><button data-k="${esc(k)}" data-a="${esc(a)}" data-b="${esc(b)}" aria-pressed="${s.at===k}" class="${open?'q':off?'off':r>0?'w':r<0?'l':''}${p.r!==was.r||p.c!==was.c?' new':''}" aria-label="${esc(says(a,b,p))}">${open?'?':r>0?'▲△'[c]:r<0?'▼▽'[c]:'·'}</button></td>`}).join('')}</tr>`).join('')}</tbody>`;
   pair();
 
-  const mine=unanswered(rows,cols),theirs=mirror?[]:unanswered(cols,rows),single=u=>!unit[u].isSingle;
-  const lead=mirror?0:ahead(rows.filter(single).map(a=>cols.filter(single).map(b=>beats(a,b)))),even=Math.abs(lead)<.005;
+  const split=(us,foes,from)=>{const all=unanswered(us,foes);return{open:all.filter(a=>!fine(a,from)),fine:smallest(all.filter(a=>fine(a,from)))}};
+  const mine=split(rows,cols,g),theirs=mirror?{open:[],fine:[]}:split(cols,rows,f),single=u=>!unit[u].isSingle;
   const cell=(t,v)=>`<div><dt>${esc(t)}</dt><dd>${v}</dd></div>`;
-  $('sum').innerHTML=cell(`${f}, no answer`,mine.length)+(mirror?'':cell(`${g}, no answer`,theirs.length)+cell(even?'Ahead':`${lead>0?f:g} ahead by`,even?'nobody':Math.abs(lead).toFixed(2)));
+  $('sum').innerHTML=cell(`${f}, no answer`,mine.open.length)+(mirror?'':cell(`${g}, no answer`,theirs.open.length));
 
   const list=(title,all,none)=>`<h3>${esc(title)}</h3>${all.length?`<ul>${all.map(t=>`<li>${t}</li>`).join('')}</ul>`:`<p class="soft">${none}</p>`}`;
   const bold=a=>a.map(u=>`<b>${esc(u)}</b>`).join(' + ');
   const one=(us,foes)=>us.map(u=>[u,foes.filter(x=>single(x)&&beats(x,u)>0)]).filter(x=>x[1].length===1).map(([u,[x]])=>`<b>${esc(u)}</b>: ${esc(x)}`);
   const open=[...new Set(rows.flatMap(a=>cols.filter(b=>a!==b&&now[key(a,b)].r===null).map(b=>key(a,b))))];
-  $('open').innerHTML=list(`${f}, no answer`,smallest(mine).map(bold),'None up to 3 kinds.')+(mirror?'':list(`${g}, no answer`,smallest(theirs).map(bold),'None up to 3 kinds.'))
-    +list('Only one answer',one(rows,cols).concat(mirror?[]:one(cols,rows)),'None.')+list('Nobody says who wins',open.map(k=>esc(k.replace('|',' and '))),'None.');
+  const accepted=mine.fine.map(a=>[a,g]).concat(theirs.fine.map(a=>[a,f])).map(([a,from])=>`${bold(a)}<small>${esc(fine(a,from).why)}</small>`);
+  const how=rows.flatMap(a=>cols.flatMap(b=>mirror?[[a,b]]:[[a,b],[b,a]])).filter(([a,b])=>a!==b&&beats(a,b)>0&&reason[`${a}|${b}`]?.by.includes('Open')).map(([a,b])=>`<b>${esc(a)}</b> beats ${esc(b)}<small>${esc(reason[`${a}|${b}`].inTheGame)}</small>`);
+  const maybe=(title,all)=>all.length?list(title,all):'';
+  $('open').innerHTML=list(`${f}, no answer`,smallest(mine.open).map(bold),'None up to 3 kinds.')+(mirror?'':list(`${g}, no answer`,smallest(theirs.open).map(bold),'None up to 3 kinds.'))
+    +maybe('No answer, and fine',accepted)+maybe('Nothing makes it work yet',how)+list('Only one answer',one(rows,cols).concat(mirror?[]:one(cols,rows)),'None.')+maybe('Nobody says who wins',open.map(k=>esc(k.replace('|',' and '))));
 
-  $('changes').innerHTML=numbers.map(n=>{const id=esc(n);return `<li><label><input type="checkbox" id="change-${id}" data-n="${id}"${s.on.includes(n)?' checked':''}><b>${id}</b><span>${D.changes.filter(c=>c.number===n).map(c=>`<span>${esc(told(c))}<small>${esc(c.why)}</small></span>`).join('')}</span></label></li>`}).join('')||'<li class="soft">None.</li>';
+  $('proposed').hidden=!numbers.length;
+  $('changes').innerHTML=numbers.map(n=>{const id=esc(n);return `<li><label><input type="checkbox" id="change-${id}" data-n="${id}"${s.on.includes(n)?' checked':''}><b>${id}</b><span>${D.changes.filter(c=>c.number===n).map(c=>`<span>${esc(told(c))}<small>${esc(c.why)}</small></span>`).join('')}</span></label></li>`}).join('');
   $('choice').textContent=choice();
 }
 const names=list=>{const f=factions.find(f=>of(f).filter(u=>list.includes(u)).length>2&&of(f).length<=list.length+1);
@@ -164,20 +160,21 @@ function asTable(){
     return(won?m.w:m.l).filter(v=>{const its=split(v,unit[u].faction);return(won?m.loses:m.wins)||!(won?its.loses:its.wins)}).map(v=>v+(inRow(u,v).c?` (${inRow(u,v).c})`:'')).join(', ')};
   return D.units.map(u=>[u.name,...factions.flatMap(f=>[cell(u.name,f,true),cell(u.name,f,false)]),u.notes,u.attributes.join(', '),u.attackBonus].join('\t')).join('\n')}
 function pair(){
-  if(!s.at||!now[s.at]){$('pair').innerHTML='<p>Tap a pair to change it, or tick a change. What stays open follows.</p>';return}
+  if(!s.at||!now[s.at]){$('pair').innerHTML='<p>Tap a pair to see how it works, or to change who wins.</p>';return}
   const [a,b]=s.at.split('|'),p=now[s.at],was=target[s.at];
-  $('pair').innerHTML=`<p><b>${esc(says(a,b,p))}.</b>${p.r!==was.r||p.c!==was.c?` Target: ${esc(says(a,b,was))}.`:''}</p><fieldset><legend>Who wins</legend>${[[1,a],[0,'Even'],[-1,b]].map(([r,t])=>`<button class="opt" id="wins-${r}" data-r="${r}" aria-pressed="${p.r===r}">${esc(t)}</button>`).join('')}</fieldset>`}
+  const changed=p.r!==was.r||p.c!==was.c,why=!changed&&p.r?reason[p.r>0?`${a}|${b}`:`${b}|${a}`]:null;
+  $('pair').innerHTML=`<p><b>${esc(says(a,b,p))}.</b>${changed?` Target: ${esc(says(a,b,was))}.`:''}${why?`<br>${esc(why.inTheGame)}. <small>${esc(why.by.join(' · '))}</small>`:''}</p><fieldset><legend>Who wins</legend>${[[1,a],[0,'Even'],[-1,b]].map(([r,t])=>`<button class="opt" id="wins-${r}" data-r="${r}" aria-pressed="${p.r===r}">${esc(t)}</button>`).join('')}</fieldset>`}
 function choice(){
   const own=Object.keys(s.own).map(k=>says(...k.split('|'),{r:s.own[k],c:''}));
-  return (s.on.length?`Changes ${[...s.on].sort((a,b)=>a-b).join(', ')}.`:'None of the changes.')+(own.length?` Also: ${own.join('; ')}.`:'')}
+  return [s.on.length?`Changes ${[...s.on].sort((a,b)=>a-b).join(', ')}.`:'',own.length?`${own.join('; ')}.`:''].filter(Boolean).join(' ')||'The target as it is.'}
 
 addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   const d=b.dataset,id=b.id;
   if(d.k)s.at=s.at===d.k?null:d.k;
   else if(d.r!==undefined){const r=+d.r,k=s.at;delete s.own[k];settle();if(now[k].r!==r)s.own[k]=r}
   else if(b.closest('#sides')){s.tab=+d.v;s.at=null}
-  else if(b.closest('#size'))s.size=d.v;
-  else if(id==='reset')s={...start(),tab:s.tab,size:s.size};
+  else if(d.u)s.up=s.up.includes(d.u)?s.up.filter(u=>u!==d.u):[...s.up,d.u];
+  else if(id==='reset')s={...start(),tab:s.tab,up:s.up};
   else if(id==='copy'||id==='rows'){const was=b.textContent,say=t=>{b.textContent=t;setTimeout(()=>{b.textContent=was},1500)};if(was==='Copied')return;
     navigator.clipboard?.writeText(id==='copy'?choice():asTable()).then(()=>say('Copied'),()=>say('Not allowed here'));return}
   else return;
