@@ -51,8 +51,8 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   its back side and its flattened look. Abilities with a button, behaviours, researches and resources need a visual with
   an icon; a behaviour providing high ground also a height per level, in the order of its areas.
 - Images are `res://assets/...` paths. Content whose icon isn't drawn yet uses `Icon.Placeholder`; `RealVisualsTests`
-  checks that nothing the Revelators' entities reach (abilities with a button, behaviours, followed through every field
-  naming one) uses it (the icon style: visual-identity.md).
+  checks that no ability, behaviour, research or entity is on a placeholder, as both factions are drawn (the icon
+  style: visual-identity.md).
 - **Tiles** are drawn from a `TileLook`: an image of 16×8 tiles in a layout (below). `TileVisualsCollection` has the
   terrain by `TileId`, in drawing order (later ones on top; a new terrain gets its own layer by itself), and
   `MapVisualsCollection` everything else on the map by `LookId` (fog, foundations, overlays). On high ground an overlay
