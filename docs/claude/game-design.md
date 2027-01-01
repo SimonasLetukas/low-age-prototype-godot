@@ -3,8 +3,9 @@
 Summary of the design concept doc (owner: the user). Source:
 https://docs.google.com/document/d/1sNrKg9Xq2k9ceoa-orReVu9UkngwSHJStL2cEDq06HI (publicly viewable; tabs: High-Level
 Concept Design, Product Design, Game System Design). Progress history & future ideas: Trello board
-https://trello.com/b/2fvhCkRV/low-age-prototype (requires sign-in; the built-in browser pane has the user's session). When rules text, data descriptions and the doc
-disagree, the **implemented data/code is the current truth**; flag the discrepancy to the user.
+https://trello.com/b/2fvhCkRV/low-age-prototype (requires sign-in; the built-in browser pane has the user's session).
+When the doc and the game disagree, the **implemented data/code is the current truth**; flag the discrepancy to the
+user. (A definition against its own description: data-pipeline.md, "Conventions".)
 
 ## Pitch
 
@@ -45,10 +46,10 @@ UEE units: Horrior, Surfer, Marksman, Mortar, Hawk, Engineer, Cannon, Ballista, 
 ## Roadmap
 
 The Trello board (lists: Ability Ideas → To Do → Doing → Testing → Done) holds the current state; read it rather than
-guess. Next milestones: *all content for the Revelators*, then *all content for the UEE*. Ability ideas there (future
-data and mechanics): Collector, Overwatch, Backstab, Taunt, attack of opportunity, units with shared health,
-line-of-sight blockers, stasis, PvE side objectives, consumable buffs, shared cooldowns, farms, a maintenance hub,
-quick travel, per-faction mobility, orders, bloodthirst, a 3rd faction.
+guess. The content of the Revelators and the UEE is complete. Ability ideas there (future data and mechanics):
+Collector, Overwatch, Backstab, Taunt, attack of opportunity, units with shared health, line-of-sight blockers, stasis,
+PvE side objectives, consumable buffs, shared cooldowns, farms, a maintenance hub, quick travel, per-faction mobility,
+orders, bloodthirst, a 3rd faction.
 
 ## Glossary
 

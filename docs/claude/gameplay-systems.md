@@ -8,16 +8,16 @@ vocabulary below matches both sides; each type's own rules are in its class summ
 
 `data`: `Entity` → `Actor` (has stats, abilities, faction) → `Unit` / `Structure`; plus `Doodad` (scenery).
 Runtime: `EntityNode` → `ActorNode` → `UnitNode` / `StructureNode`, and `DoodadNode` (`app/shared/game/entities`), each
-adapting a core `Entity` → `Actor` → `Unit` / `Structure`, or `Doodad`, that owns the state (id, player, position, size, flags, stats, action
-economy, rotation, footprint). Each entity has a core `Lifecycle` (`EntityLifecycle`: InPlacement → Candidate → Placed → Completed, placement validity, cost, destroy guard);
-each structure a core `Footprint` (`StructureFootprint`: size, center point, walkable areas, rotation). Each actor has
-children `Abilities` and `Behaviours` containers, `ActionEconomy` (pure class: move / melee / ranged / ability actions
-per phase) and `StatBlock` (core `ActorStats`: core `CombatStat`s and `AttackStat`s with base values plus
-temporary modifications, and the vitals rules — healing, shields-then-health damage, armour, attack bonus damage, vitals
-while being built; the damage pipeline is core (`Vitals`, of every entity that can be hurt), notifications are `EntityRegistry` events, and `ActorNode` keeps the
-health bars and views). Structures can be multi-tile and rotatable. The core `EntityRegistry` holds all entities;
-`Entities` (client map) creates their views and handles selection; the player's commands go through
-`Game.LocalPlayer`.
+adapting a core `Entity` → `Actor` → `Unit` / `Structure`, or `Doodad`, that owns the state (id, player, position, size,
+flags, stats, action economy, rotation, footprint). Each entity has a core `Lifecycle` (`EntityLifecycle`: InPlacement →
+Candidate → Placed → Completed, placement validity, cost, destroy guard); each structure a core `Footprint`
+(`StructureFootprint`: size, center point, walkable areas, rotation). Each actor has children `Abilities` and
+`Behaviours` containers, `ActionEconomy` (pure class: move / melee / ranged / ability actions per phase) and `StatBlock`
+(core `ActorStats`: core `CombatStat`s and `AttackStat`s with base values plus temporary modifications, and the vitals
+rules — healing, shields-then-health damage, armour, attack bonus damage, vitals while being built; the damage pipeline
+is core (`Vitals`, of every entity that can be hurt), notifications are `EntityRegistry` events, and `ActorNode` keeps
+the health bars and views). Structures can be multi-tile and rotatable. The core `EntityRegistry` holds all entities;
+`Entities` (client map) creates their views and handles selection; the player's commands go through `Game.LocalPlayer`.
 
 **Doodads** (core `Doodad`) are created by effects only (`CreateEntity`), complete at once, for the effect's player, on
 the level of the tile they are created on (the goo stays on low ground by its validator). Searches find them (their
@@ -25,17 +25,15 @@ filters decide); they are seen like units (by their player always, by others whi
 drop with the high ground under them, are hovered after the actors over them, drawn by their look (architecture.md,
 "Client composition"), and named without the actor they come from ("Wondrous Goo"). No attack or ability targets one
 but as the actor it stands for (`Tether`, below), or when it stands in as one itself. Of the data's fields these work:
-- **Standing in as a unit or structure** (`CanBeAttacked` with `StatsCopiedFromSource`: `Doodad.StandsIn`; the Omen's
-  rendition, decided): what its creator is, it is taken for wherever the rules look for a unit or structure
-  (`Entity.CountsAsUnit`, `CountsAsStructure`: filters, areas, auras, abilities, forced attacks, pushes, occupation), of
-  its player's side (the creating chain's: the enemy's for a rendition, who sees with it and passes through it). It has
-  the stats of that moment (current Health and Shields, buffs included), its creator's attributes and faction and
-  `Vitals` of its own, so it is hurt, healed, previewed and logged as an actor is. Standing in as a unit, it also stands
-  partly on high ground as one, and nothing is placed on it; as a structure, players remember it once seen and no tether
-  moves it. It isn't that very unit (no formation, no Population, no game lost with a Leader's) and no actor (no action,
-  abilities or initiative); damage of its fall is its creator's (`Entity.ActorBehind`). `CanBeAttacked` without copied
-  stats makes it only stand for whom its tether names; one that neither stands in nor shares is refused by a content
-  check.
+- **Standing in as a unit or structure** (`Doodad.StandsIn`'s summary: `CanBeAttacked` with `StatsCopiedFromSource`; the
+  Omen's rendition, decided): the rules ask `Entity.CountsAsUnit` and `CountsAsStructure`, never the class. It is of its
+  player's side (the creating chain's: the enemy's for a rendition, who passes through it), with the stats of the moment
+  it came (current Health and Shields, buffs included) and `Vitals` of its own, so it is hurt, healed, previewed and
+  logged as an actor is. As a unit, it also stands partly on high ground as one, and nothing is placed on it; as a
+  structure, players remember it once seen and no tether moves it. Not being that very unit, it makes no formation,
+  costs no Population and loses no game with a Leader's; damage of its fall is its creator's (`Entity.ActorBehind`).
+  `CanBeAttacked` without copied stats makes it only stand for whom its tether names; one that neither stands in nor
+  shares is refused by a content check.
 - **Stacking** (`AlliesCanStack`, `OnlyOneCanExist`: their summaries; `Doodad.CanShareTile`): only about doodads of
   the same type, different types always share a tile, each doing its part to who is there (decided; scenario I28).
   Checked on the tile's level when one is created (growing over another is fine).
@@ -124,7 +122,8 @@ The core `AbilityValidator` (`core/Abilities`) provides composable checks (`Acto
 reason (`AbilityValidator.ActorIsCompleted`, the first check of each type; a new type needs it too). Its ability action
 is given back only once it is completed (`Actor.RestoreActionEconomy`), so an activation of it would part the peers:
 its player's keeps it queued over the turns, while the others drop it after each and spend the action anew for the next
-(scenarios E20). Its passives act from its birth on.
+(scenarios E20). Its passives act from its birth on. Work stopped as its ability is disabled (a training without Power)
+is taken up again by its player, never by itself (decided).
 
 **An aim an ability would do nothing to is refused** (decided): a targeted ability aimed at an entity none of its
 effects finds a target for (each effect's filters rejecting it, and none acting on another target, e.g. its owner) is
@@ -142,14 +141,13 @@ only when it says so (`AttackReach`). All its effects are judged before the firs
 another in: Aim's first use only aims, the next ones only hit. One whose effects aim at a tile (`Target.TargetsTiles`;
 Heat Up) attacks tiles instead of entities (`Combat.RequestAttack` of a tile), empty ones too.
 
-**A second aim** (`Data.Target.PointAreaAfterTarget`, decided: one ability aimed twice rather than one executing
-another; the Omen's Rendition): first an entity within the ability's area, then a tile within the second area around
-that entity's footprint. Both are chosen before anything is sent, so it is one activation, one focus and one event
-(`TargetRequest` has both); the first is judged alone while aiming (`Target.ValidateFirstAim`). The effects are aimed at
-the entity, and a `Location.Point` anywhere in what follows (e.g. a buff's initial effects) is the tile the chain was
-aimed at (`EffectChain.AimedTile`). What the ability would create there is previewed by a dry run
-(`Target.PreviewCreations`: what, on which tiles, or why not), and the same check refuses the activation
-(`AbilityValidator.CreationsPass`), so what was previewed is created, unless its place is taken by the time it executes.
+**A second aim** (`Data.Target.PointAreaAfterTarget`, its summary; decided: one ability aimed twice rather than one
+executing another; the Omen's Rendition): both aims are chosen before anything is sent, so it is one activation, one
+focus and one event (`TargetRequest` has both); the first is judged alone while aiming (`Target.ValidateFirstAim`). A
+`Location.Point` anywhere in what follows (e.g. a buff's initial effects) is the tile the chain was aimed at
+(`EffectChain.AimedTile`). What the ability would create there is previewed by a dry run (`Target.PreviewCreations`),
+and the same check refuses the activation (`AbilityValidator.CreationsPass`), so what was previewed is created, unless
+its place is taken by the time it executes.
 
 **Aiming into the fog** (decided, one rule for targeted abilities and attack overrides): what is aimed at a tile may be
 aimed at one its player doesn't see; what is aimed at an entity needs it seen (`LocalPlayer`; scenarios H38, H39).
@@ -185,15 +183,13 @@ any other doodad left out, as a flame where one burns, is no news), the code exe
 (`EffectChain.TellRefusal`, `EffectContext.RefusalTold`, on every peer alike, no game event) and the client shows its
 own player's, who started the chain, as a validation error.
 
-A replacing creation (`CreateEntity.Replaces`, e.g. the Horrior's Mount, a core's upgrade) puts a unit or a structure
-(turned as the replaced one), fresh (it keeps nothing of the replaced one, decided), in the place of the entity it is
-created on; everyone is told (`EntityRegistry.EntityReplaced`: the client keeps the selection on the new one, the event
-log writes one entry); where it can't stand, nothing happens (the player is told). With `TakesOverWork` it goes on with
-what the replaced one was working on (`Actor.TakeOverWork`: a core's builds), executions still on their way to the
-replaced one included (`EntityRegistry.GetWorkingActor`). A key structure's upgrade never loses the game (decided): the
-replaced one leaves without its on-death behaviours, and a player without entities is looked for once the event is over.
-What on-birth effects give comes some events later, so what must be there at once is one of the creation's initial
-behaviours too (a core's Power Grid). What creations don't do: "Known gaps".
+A replacing creation (`CreateEntity.Replaces` and `TakesOverWork`, their summaries; the Horrior's Mount, a core's
+upgrade): everyone is told (`EntityRegistry.EntityReplaced`: the client keeps the selection on the new one, the event
+log writes one entry); executions still on their way to the replaced one find the new one
+(`EntityRegistry.GetWorkingActor`). A key structure's upgrade never loses the game (decided): the replaced one leaves
+without its on-death behaviours, and a player without entities is looked for once the event is over. What on-birth
+effects give comes some events later, so what must be there at once is one of the creation's initial behaviours too (a
+core's Power Grid). What creations don't do: "Known gaps".
 
 `ModifyAbility` (its summary; `Actor.ReplaceAbility`) turns an ability into another, in its place (the same button),
 with what is left of its cooldown (at most the new one's own: a modification neither resets nor starts one); what the
@@ -268,15 +264,15 @@ Status effects / traits attached to entities. The core creates them (`Behaviour.
 | `Ammunition`, `Ascendable`, `Buff`, `Buildable` (added separately), `Counter`, `ExtraAttack`, `HighGround`, `Income`, `InterceptDamage`, `MaskProvider`, `Tether`, `Wait` | `MovementBlock` |
 
 `Ammunition` (its summary; out of it, an actor has no attack action of its types:
-`ActionEconomy.AttackTypesOutOfAmmunition`). Decided: the attack and what its ammunition sets off are one area hit (`EffectChain.ReachedByAttack`: an area's damage counts
-the actors the attack's hit reached), so each actor is hurt once whatever its size or tethers, while a single hit among
-the effects still adds to the target. Its effects run on every peer as the attack applies (not requested by its
-owner's peer, as a passive's on-hit effects are), so they follow the attack's hit. Its count (`Behaviour.Count`: stacks,
-or what an ammunition holds) shows in its box (`AmmunitionNode`) and the snapshot; the attack preview adds its effects'
-dry run. The Mortar's shell (decided): its search covers the target's tiles and every tile next to them on both levels,
-so what stands above or below the target is hit too (with two levels, next in height is both; more levels would need a
-search height relative to the target's), every unit of any player but the Mortar, each by its own ranged armour; a
-reload at full changes nothing.
+`ActionEconomy.AttackTypesOutOfAmmunition`). Decided: the attack and what its ammunition sets off are one area hit
+(`EffectChain.ReachedByAttack`: an area's damage counts the actors the attack's hit reached), so each actor is hurt once
+whatever its size or tethers, while a single hit among the effects still adds to the target. Its effects run on every
+peer as the attack applies (not requested by its owner's peer, as a passive's on-hit effects are), so they follow the
+attack's hit. Its count (`Behaviour.Count`: stacks, or what an ammunition holds) shows in its box (`AmmunitionNode`) and
+the snapshot; the attack preview adds its effects' dry run. The Mortar's shell (decided): its search covers the target's
+tiles and every tile next to them on both levels, so what stands above or below the target is hit too (with two levels,
+next in height is both; more levels would need a search height relative to the target's), every unit of any player but
+the Mortar, each by its own ranged armour; a reload at full changes nothing.
 
 `Counter` (its summary) is changed by `ModifyCounter`; its count always shows in its box (`CounterNode`), 0 too. A
 machine (the Cannon, the Ballista, the Radar, the Vessel) counts its operators and is fully disabled until it has them
@@ -302,17 +298,15 @@ of an entity following another source, from one held in a body, or where the one
 application refused). `RealContentTests` checks that a tether's choices are ones it acts on (`Joining` only when
 calculated for the source's pathfinding, a way of sharing area damage only with `SharedDamage`).
 
-**Masks** (`Masks`' summary; the content's one is Power): areas a side has something in, from the `MaskProvider`s in
-play. One creates its mask around its owner (the UEE's cores), one with `Relays` passes it on only while the mask comes
-to a tile of its owner, through any chain from one creating it (the Power Pole): cut off, it provides nothing at once,
-with everything behind it. A `MaskCondition` asks for it (`Exists`: one tile of the targets is enough; `DoesNotExist`:
-none has it): a buildable's placement, a trigger's or an effect's validator. Decided: allies share a mask, enemies have
-nothing of it; what is judged within an event uses the masks as of the event before. A starting entity needing one is
-judged by what those placed before it will provide, so providers come first in a faction's list. `Masks.AreasFor` says
-what is shown of them (data-pipeline.md, "Visual data"). What depends on Power (the UEE's structures but its cores, the
-Collector and the Extractor; the Radar) is hurt and disabled as an action phase starts without it, not as its own action
-does (decided: it plans once more, and a planned ability is its action too); the Collector's and the Extractor's bonuses
-and the Temple's Faith follow Power at once (`GameEventApplied`).
+**Masks** (`Masks`' summary; the content's one is Power): areas a side has something in, created by the `MaskProvider`s
+in play (the UEE's cores) or only passed on (`Relays`: the Power Pole, dark at once when cut off, with everything behind
+it). A `MaskCondition` (`Exists`: one tile of the targets is enough; `DoesNotExist`: none has it) is a buildable's
+placement's, a trigger's or an effect's. Allies share a mask, enemies have nothing of it (decided). A starting entity
+needing one is judged by what those placed before it will provide, so providers come first in a faction's list.
+`Masks.AreasFor` says what is shown of them (data-pipeline.md, "Visual data"). What depends on Power (the UEE's
+structures but its cores, the Collector and the Extractor; the Radar) is hurt and disabled as an action phase starts
+without it, not as its own action does (decided, `BehaviourId.Shared.Uee.PowerDependencyBuff`); the Collector's and the
+Extractor's bonuses and the Temple's Faith follow Power at once (`GameEventApplied`).
 
 Entity flags with rules (their meaning in `EntityModificationFlag`'s summaries): `AbilitiesDisabled`,
 `PlanningAbilitiesDisabled`, `ActionAbilitiesDisabled` and `MustExecuteAttack` (which abilities, one rule:
@@ -330,14 +324,12 @@ attack nor a move (architecture.md, "Turn and phase flow"). A buff takes its fla
 however it stops, removed by its trigger too (`Behaviour.Withdraw`); a `StatCopyModification` is resolved when its buff
 starts (`ModificationApplier.Resolve`) and given back as applied.
 
-Damage pipeline: core `Vitals.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with
-its `InterceptDamage` behaviours → resolve again → armour) → `AbsorbDamage` (shields, then health, destroy) →
-`DealShares`: what interceptions share (`Data.InterceptDamage.ShareWith`, e.g. the Vessel's Absorbent Field) is dealt by
-the attacker to who applied them, through its own armour and shields, never shared on. A share isn't a hit: nothing
-reacts to it, and an area reaching who takes it hurts it by itself too. With several owners' interceptions on one entity
-the data says whether the hit is reduced once or by each in turn (`ReduceOnceForAllOwners`: decided for the Vessels).
-Decided rule: a special damage type (current/override/target melee or ranged) is sized with the raw attack damage
-against the target's attributes (no interception, no armour); the resolved total then goes once through each
+Damage pipeline: core `Vitals.ReceiveAttack` → `GetAttackDamage` → `GetDamage` (resolve damage type → intercept with its
+`InterceptDamage` behaviours → resolve again → armour) → `AbsorbDamage` (shields, then health, destroy) → `DealShares`:
+what interceptions share (`Data.InterceptDamage`'s summaries, e.g. the Vessel's Absorbent Field) is dealt by the
+attacker to who applied them. A share isn't a hit: nothing reacts to it, and an area reaching who takes it hurts it by
+itself too. Decided rule: a special damage type (current/override/target melee or ranged) is sized with the raw attack
+damage against the target's attributes (no interception, no armour); the resolved total then goes once through each
 interceptor and armour, so a hit uses each interception at most once.
 
 The core `Behaviour` owns its duration (`EndsAt`, shown by `EndsAtNode`), stacking (`CanStack`, `CanResetDuration`,
@@ -363,33 +355,32 @@ efficiencies, progress steps).
   whoever applied the behaviour (`EffectChain.SearchResult`). A trigger's validators look at the owner's tiles as they
   are at each validation, wherever it stands then.
 - `Condition` subclasses in `data/Domain/Logic` (`EntityCondition`, `BehaviourCondition`, `ResearchCondition`,
-  `ResourceCondition`, `TileCondition`, `MaskCondition`, `AttackDistanceCondition`, `TargetedAbilityCondition`, `ResultValidator`) with
-  `ConditionFlag`s. Runtime: core `ValidationHandler` (`core/Logic`, fluent: `Validate(...).With(targets).With(history,
-  resultSearch).Handle()`, over core targets `ITarget` = core `Entity`/`Tile`). An `EntityCondition` counts the entities
-  on a tile (`WithEntitiesOn`, `TileGrid.EntitiesOn`: those occupying it and a high-ground tile's provider, so the
-  Ballista's "onto a Watchtower or Bastion"). An `AttackDistanceCondition` measures as that attack's reach is, with
-  all its modifications (the Ballista's aim: decided, looked at after every applied event, as the two come apart in
-  more ways than the target's move).
+  `ResourceCondition`, `TileCondition`, `MaskCondition`, `AttackDistanceCondition`, `TargetedAbilityCondition`,
+  `ResultValidator`) with `ConditionFlag`s. Runtime: core `ValidationHandler` (`core/Logic`, fluent:
+  `Validate(...).With(targets).With(history, resultSearch).Handle()`, over core targets `ITarget` = core
+  `Entity`/`Tile`). An `EntityCondition` counts the entities on a tile (`WithEntitiesOn`, `TileGrid.EntitiesOn`: those
+  occupying it and a high-ground tile's provider, so the Ballista's "onto a Watchtower or Bastion"). An
+  `AttackDistanceCondition` measures as that attack's reach is, with all its modifications (the Ballista's aim: decided,
+  looked at after every applied event, as the two come apart in more ways than the target's move).
 - `Trigger` = `Event` (+ validators). Runtime: core `TriggerHandler`, which listens to the game's turn flow, destroyed
   entities, resources and its entity's moves once its behaviour listens (`TriggerHandler.Listen`). Events:
   `OriginIsDestroyed` and `SourceIsDestroyed` (also fired at once when that entity was destroyed before the behaviour
   started, e.g. a grasping Parasite killed by flames on its way onto its prey: `Behaviour.CatchUp`; a tether whose
-  source is gone ends then too), `OriginIsInterrupted` (an ability of the chain's origin disabled by a change of its flags:
-  silenced, stunned, its phase's abilities disabled; `Actor.Interrupted`; not damage, and not its destruction, which is
-  `OriginIsDestroyed`, so content stopped by both names both, as the Slave's Repair does), `EntityIsAttacked` (an attack
-  aimed at the entity, once its hit landed, unless it destroyed it: `Entity.Attacked`; its validators look at the
-  attacker; decided: a hit shared through another entity, an area's or an ability's damage is no attack on it, so none
-  consumes Critical Mark: to be watched in play, easy to widen),
-  `GameEventApplied` (once every applied event is over, as the high ground is looked at, by `GameEventTriggers`: fires
-  when its validators pass, once each time they come to pass; e.g. Leadership's buff, lost when its result validator's
-  search, a circle of radius 1 around the led unit on both levels filtered to its `Source`, no longer finds an actor,
-  however they came apart, the Hawk's death included; adjacent is corners included, on both levels, decided),
-  `EntityStartedAction`, `EntityStartedActionPhase`, `EntityStartedPlanningPhase`,
-  `PlayerResourcesStockpileUpdated`, `EntityLeftTile` (each tile of its footprint the entity left on a move, its own
-  or dragged, in order, once the move and its collisions are done: `Entity.LeftTile`; the behaviour's effects get that
-  tile, so a `Point` effect lands there), `EntityBehaviourEnded` (any behaviour of the entity ended or was taken off,
-  once it has left: `Entity.BehaviourEnded`, so a `BehaviourCondition` no longer finds it), ... (see
-  `data/Domain/Logic/Event.cs`).
+  source is gone ends then too), `OriginIsInterrupted` (an ability of the chain's origin disabled by a change of its
+  flags: silenced, stunned, its phase's abilities disabled; `Actor.Interrupted`; not damage, and not its destruction,
+  which is `OriginIsDestroyed`, so content stopped by both names both, as the Slave's Repair does), `EntityIsAttacked`
+  (an attack aimed at the entity, once its hit landed, unless it destroyed it: `Entity.Attacked`; its validators look at
+  the attacker; decided: a hit shared through another entity, an area's or an ability's damage is no attack on it, so
+  none consumes Critical Mark: to be watched in play, easy to widen), `GameEventApplied` (once every applied event is
+  over, as the high ground is looked at, by `GameEventTriggers`: fires when its validators pass, once each time they
+  come to pass; e.g. Leadership's buff, lost when its result validator's search, a circle of radius 1 around the led
+  unit on both levels filtered to its `Source`, no longer finds an actor, however they came apart, the Hawk's death
+  included; adjacent is corners included, on both levels, decided), `EntityStartedAction`, `EntityStartedActionPhase`,
+  `EntityStartedPlanningPhase`, `PlayerResourcesStockpileUpdated`, `EntityLeftTile` (each tile of its footprint the
+  entity left on a move, its own or dragged, in order, once the move and its collisions are done: `Entity.LeftTile`; the
+  behaviour's effects get that tile, so a `Point` effect lands there), `EntityBehaviourEnded` (any behaviour of the
+  entity ended or was taken off, once it has left: `Entity.BehaviourEnded`, so a `BehaviourCondition` no longer finds
+  it), ... (see `data/Domain/Logic/Event.cs`).
 - Filters (`FilterGroup`, `SpecificEntity`, `SpecificFaction`, `SpecificFlag`, `SpecificCombatAttribute`) → core
   `FilterEvaluator` with `FilterContext` (initiator, player, chain as `IEffectHistory`). An entity standing for an actor
   (`Entity.AimedAt`) is judged as that actor (decided: Pyre's cargo is Pyre for all purposes). One standing in as a unit
@@ -461,7 +452,12 @@ Not implemented yet (content or rules to add when needed):
 - **`SizeModification`** on units and structures (their size is a pathfinding matter).
 - **A second aim beyond the content's needs**: after an aim at a tile, or in an area that is an attack's reach (both
   refused by a content check); of several creations each is judged as if the others weren't there; what a wait or a
-  trigger would create later isn't previewed.
+  trigger would create later isn't previewed. An ability choosing two entities or two tiles needs names for the second
+  one in its effects and a list in its event; its aims then become a list of steps on the ability, not a kind of area,
+  which every other field taking an area would have to refuse (decided).
+- **Standing in beyond the rendition's needs**: custom areas around a stand-in of a turned structure aren't turned; one
+  of a climbing unit doesn't climb (buffs aren't copied); it counts in no statistic of units.
+- **A mask is shown for an entity** by its behaviours' conditions, not by its abilities' effects.
 - **What costs only consumables to build** completes at once, but with the 1 health it started with (health grows with
   the non-consumable part paid, `Buildable.Advance`): only the test content's; everything real costs Celestium too.
 - **Refused by content checks until content needs them:** a counter's changes lasting separately
@@ -500,8 +496,6 @@ Not implemented yet (content or rules to add when needed):
   once for that reason).
 - **An attack's area isn't drawn while aiming** (the Mortar's shell): the preview labels each unit it would hurt; draw
   the area too (its tiles on both levels, as an ability's preview does) only if the labels prove not enough in play.
-- **`FilterFlag.Self`'s summary says the other flags never include the initiator, but `Player` does**
-  (`FilterEvaluator`): searches that must spare their initiator exclude `Self` (the Mortar's shell does).
 - **A skip for every actor with nothing to do**: decided for an actor whose action can hold nothing at all
   (`Actor.ActionHoldsNothing`, e.g. the Cannon heating up) and for `MustExecuteAttack`'s (its
   decision area is small). One that only has nothing worth doing left (it moved and attacked, its ability is on
@@ -534,7 +528,8 @@ lists them all):
 - Content: Wondrous Goo, Wall of Flames, Unleash the Rage, Spawn Roach, Degrading Carapace, Paralysing Grasp,
   Celestium Discharge, Health Kit, the Barricade, the Shack's exchanges, population (the Revelators' deficit
   behaviour), Vantage Point, Battlement, Assemble Machine, Operate, Repair, Aim, Heat Up, Resonating
-  Sweep, Radio Location, Power Dependency.
+  Sweep, Radio Location, Power Dependency, the cores' upgrades, Excess Distribution, Keeping The Faith, Absorbent
+  Field, Fortify, Rendition.
 
 Open:
 - The Trello card "Research should consume caster's action" (no description): the Workshop's research already takes

@@ -1,9 +1,10 @@
 # CLAUDE.md — The Low Age (prototype)
 
 Competitive, asymmetric, turn-based war game (simultaneous **planning phase** + initiative-driven **action phase**) on a
-large square-tile map. Online multiplayer with an authoritative relay server. Built in **Godot 4.5.1 (.NET) + C# on
-.NET 10**. Visual fidelity is deliberately out of scope ("prototype"); the current focus is **adding missing game
-content** (units, structures, abilities, behaviours, effects), each addition usually building on the previous one.
+large square-tile map. Online multiplayer with an authoritative relay server. Built in **Godot 4.5.1 (.NET) + C# on .NET
+10**. Visual fidelity is deliberately out of scope ("prototype"). The content of both factions, the Revelators and the
+UEE, is in the game; the current focus is **balancing it**, and new content (units, structures, abilities, behaviours,
+effects) usually builds on what is there.
 
 Deeper reference (read the relevant one before working in that area):
 
@@ -19,7 +20,6 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/balance/new-faction-brief.md](docs/balance/new-faction-brief.md) | Before giving the Revelators or the UEE a new kind of ability: what is reserved for the third faction |
 | [docs/claude/balance-watch-list.md](docs/claude/balance-watch-list.md) | What is suspected and measured about the balance so far, before suspecting or measuring it again |
 | [docs/claude/balance-plan.md](docs/claude/balance-plan.md) | Implementation plan (steps 1 to 3 done, one point open): the tools for balancing: two starts, the arena, abilities after a move, bots with a plan, swing charts, kept games |
-| [docs/claude/uee-plan.md](docs/claude/uee-plan.md) | Implementation plan (agreed; steps 1 to 10 done): the rest of the UEE: Power (masks, chains of Power Poles, Power Dependency), the Temple, the cores' upgrades, training and research, the Vessel's Absorbent Field and Fortify, the Omen's Rendition (a doodad standing in as a unit), and both factions' missing descriptions |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
 (screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle gotchas,
