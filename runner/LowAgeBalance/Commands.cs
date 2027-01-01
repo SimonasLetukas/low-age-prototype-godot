@@ -14,6 +14,7 @@ public static class Commands
           run <file> [--times <n>] [--minutes <m>] [--only <text>]   fights a file's fights and writes a report
           puzzles [--only <text>]                                    whether the trying fighter finds the designer's tricks
           page <fights.json>                                         the counters page and what the plans' bots go by, from a run of counters.json
+          target                                                     the page to check the counter target for gaps, from docs/balance/counter-target.md
           games <map> [--times <n>] [--turns <n>] [--with <file>]    whole games, each side's plans against each other's; with
                                                                      each variant of the content in a file of fights
           game <map> <plan> <plan> [--seed <n>] [--turns <n>] [--save <file>]   one whole game between two plans, turn by turn
@@ -42,6 +43,9 @@ public static class Commands
                 return 0;
             case "page":
                 WritePage(args[1]);
+                return 0;
+            case "target":
+                WriteTarget();
                 return 0;
             case "games":
                 Games(args[1], int.Parse(Option(args, "--times") ?? "4"), int.Parse(Option(args, "--turns") ?? "40"), Option(args, "--with"));
@@ -93,6 +97,24 @@ public static class Commands
             .Select(each => $"\"{each.second}\": {each.values.Average():0.##}")) + " }");
         File.WriteAllText(MatchupsFile, $"{{\n{string.Join(",\n", lines)}\n}}\n");
         Console.WriteLine($"Written {Path.GetFullPath(MatchupsFile)}");
+    }
+
+    private static void WriteTarget()
+    {
+        File.WriteAllText(TargetPage, TargetPageOf(File.ReadAllText(Path.ChangeExtension(TargetPage, "md"))));
+        Console.WriteLine($"Written {TargetPage}");
+    }
+
+    /// <summary>The page over the counter target, next to the file it is made from.</summary>
+    public static string TargetPage => Path.Combine(Root(), "docs", "balance", "counter-target.html");
+
+    /// <param name="markdown">The file with the target.</param>
+    public static string TargetPageOf(string markdown)
+    {
+        var content = ArenaContent.Read(DataJson());
+        var factionOf = content.Entities.Units.ToDictionary(unit => unit.DisplayName,
+            unit => content.Factions.Single(faction => faction.Id.Equals(unit.OriginalFaction)).DisplayName);
+        return PageTemplate.Fill(File.ReadAllText(Path.Combine(Root(), "runner", "LowAgeBalance", "target.html")), new CounterTarget(markdown, factionOf));
     }
 
     private static string? Option(string[] args, string name)

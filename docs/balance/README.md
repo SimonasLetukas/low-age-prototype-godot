@@ -2,7 +2,8 @@
 
 - [Faction identities](identities.md): what each side should feel like, and what its strength and weakness come from.
 - [Intent against data](intent.md): where a unit's data and its purpose disagree, and what was decided.
-- [Counter target](counter-target.md): who should beat whom, the reference for balance decisions (a draft being checked).
+- [Counter target](counter-target.md): who should beat whom, and how, the reference for balance decisions. To look at it and to
+  try changes: [counter-target.html](counter-target.html) (open it in a browser).
 - [Counters](counters.md): who beats whom today, what each answer takes, and where one side has none; to look things up:
   [counters.html](counters.html) (open it in a browser).
 - [Ability tricks](tricks.md): how each ability is used well, one line each; the balance bot has to find them.

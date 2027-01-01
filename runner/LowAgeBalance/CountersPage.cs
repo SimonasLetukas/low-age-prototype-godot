@@ -1,4 +1,3 @@
-using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
 namespace LowAgeBalance;
@@ -18,8 +17,6 @@ public sealed record Fought(IReadOnlyDictionary<string, int> First, IReadOnlyDic
 /// </summary>
 public static class CountersPage
 {
-    private const string DataMark = "/*DATA*/null";
-
     public static string Of(string template, Experiment experiment, IReadOnlyList<Fought> fights, string dataJson, string visualJson,
         Func<string, byte[]> readAsset, string about)
     {
@@ -63,13 +60,6 @@ public static class CountersPage
                     strikes = strikes[(first, second)], madeToCome = all.Count(fight => fight.WasMadeToCome)
                 }).ToList()
         };
-        var json = JsonConvert.SerializeObject(data, new JsonSerializerSettings
-        {
-            ContractResolver = new Newtonsoft.Json.Serialization.CamelCasePropertyNamesContractResolver
-                { NamingStrategy = new Newtonsoft.Json.Serialization.CamelCaseNamingStrategy { ProcessDictionaryKeys = false } }
-        });
-        return template.Contains(DataMark)
-            ? template.Replace(DataMark, json.Replace("</", "<\\/"))
-            : throw new ArgumentException($"The template has no {DataMark}.");
+        return PageTemplate.Fill(template, data);
     }
 }

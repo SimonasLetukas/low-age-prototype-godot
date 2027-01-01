@@ -1,7 +1,7 @@
 # Plan: the tools for balancing
 
-Status: **steps 1 to 3, 5, 6, 9 and 10 done**, 7 waits for the user's saves; **next: step 11**, the counter target. 4 and 8 go
-on through it (the user, 2027-01-01).
+Status: **steps 1 to 3, 5, 6, 9 and 10 done**, 7 waits for the user's saves; **11, the counter target, is settled but for
+how each counter works**, a draft the user goes through. Then 12, the cheat sheet, and 13. 4 and 8 go on through them.
 
 ## Goal
 
@@ -46,11 +46,13 @@ the [watch list](balance-watch-list.md).
 - **Kept games** go into a storage bucket.
 - **No balance conclusions from bot games** until the bots learned from the user's recorded games, which the user is
   playing; until then bots play on TwisterSmall only, and the plan goes on with what needs neither (2026-12-31).
-- **The counter target** ([counter-target.md](../balance/counter-target.md), 2027-01-01) says who should beat whom. It is a
-  target and the reference for every balance decision; its assumptions are in the file. The arena and the bots can't play
-  these fights properly, so what they measured about match-ups may be, and most likely is, wrong: a difference to the
-  target is no reason to change the target. Attributes and bonus damage may differ from `data.json`, which follows in
-  time; first the target itself must have no gaps.
+- **The counter target** ([counter-target.md](../balance/counter-target.md), 2027-01-01) says who should beat whom and
+  how, and is the reference for every balance decision. A counter is a matter of price, not of winning one against one,
+  and neutralising a unit counts. No number of today is an argument for or against it, and no strength is calculated from
+  it before cost, power and cost-efficiency can be trusted; the arena and the bots can't play these fights properly
+  anyway. The data follows it in time. The Mortar has to pay against the Big Bad Bull in small numbers, too, as the UEE's
+  only mobile answer; Engineers beat everything Mechanical. It assumes that a possessed Surfer leaves its Horrior (today
+  it doesn't: a bug the user has fixed apart from this plan).
 - **One thing at a time** (2027-01-01): keeping games on the server waits until the counters are settled.
 
 ## Steps (one PR each)
@@ -80,7 +82,7 @@ the [watch list](balance-watch-list.md).
    user's own tricks, one line each. With it: what each unit is worth and what it counters without assuming prices, army
    sizes and mixes, together or apart, the meta unit, mirrors, with ranges and the health checks, and for each ability
    how often it was the best thing to do and what it gained. What it plays is a file, not code.
-4. **The intent into the data, for every unit and structure.** *Goes on in steps 11 and 12:* the three changes below are made; the table
+4. **The intent into the data, for every unit and structure.** *Goes on in steps 11 and 13:* the three changes below are made; the table
    ([intent.md](../balance/intent.md)) has the user's answers on the first units, and lacks Parasite,
    Hawk, Vessel, Engineer, the machines and the structures. One table, unit by unit: what it is for and its traps
    ([tricks.md](../balance/tricks.md)), its traits, whom it should beat and who should beat it, how costly and how slow
@@ -119,29 +121,30 @@ the [watch list](balance-watch-list.md).
    then; an AI opponent doesn't.
    The menu also has the settings that take effect at once, and no others: no gameplay options, nothing that needs the
    game to load again (the user, 2027-01-01).
-11. **The counter target, without gaps** (the user, 2027-01-01). The target ([counter-target.md](../balance/counter-target.md))
-   is read as a theory, before any number: is there a situation without an answer? Each finding goes to the user, who
-   changes the target or says why it is fine. What to look for:
-   - *Contradictions:* the rows agree wherever both name each other. Undefined are the 9 pairs of two units that are both
-     countered by all: Slave with Surfer, Engineer and Ballista; Surfer, Engineer, Cannon and Ballista among themselves.
-   - *One answer only:* Hawk (Quickdraw), Cannon (Leader), Gorger (Vessel), Camou (Horrior), Mummy (Mortar) and Parasite
-     (Hawk) have one counter on the other side. What if that one is late, dear, dead, or can't get there?
-   - *Mixed armies:* two or three units that cover each other's counters, so that the answer to each loses to its
-     companion. For every pair and trio of a side: does the other side have a mix that beats it?
-   - *Massed armies:* one unit in numbers, areas and range growing with numbers, and room to stand on the map; a counter
-     that works one against one but not ten against ten, or the other way round ("counter" means either).
-   - *Time:* which answers exist when the unit first appears (what it costs, what has to be built and researched before).
-   - *Units that can't be counters by themselves:* machines that need operators or don't move, the only Leader, the
-     Surfer that leaves a Horrior, and structures, which the target has no rows for (only the bonuses against them).
-   - *Attributes:* whether attributes and bonuses can carry the target at all: who is hit by which bonus, where a counter
-     has none (16 of the 52 named) and has to come from stats or abilities, and where a bonus also hits units it shouldn't.
-12. **From today to the target.** Once the target is settled: single scenarios fleshed out (what the fight looks like, what
-   each side does, what decides it), then what today's data gives next to it and the way there in small steps, attributes
-   and bonuses in the data first, each with its log entry. The open questions wait for it: the intents of step 4 (Parasite,
-   Hawk, Vessel, Engineer, the machines, the structures), the guesses in [tricks.md](../balance/tricks.md), and whether
-   a mobile unit should beat the Big Bad Bull. What can't be measured until a bot plays it properly is settled by reasoning
-   and playtests.
-13. **Every game kept** (waits, see "Decisions"). When a game ends or breaks off, its save and its metrics go to the
+11. **The counter target, without gaps** (the user, 2027-01-01). *Settled after three rounds; the levers are a first
+    draft.* Who should beat whom, and how: [the target](../balance/counter-target.md), with the page to look at it and to
+    try changes ([counter-target.html](../balance/counter-target.html), made by `target`; balance.md, "The counter
+    target"). Every army of up to three kinds of unit has an answer, but for a few the user is fine with, each with its
+    reason there.
+    - *Left:* the user goes through how each counter works (the page tells it for each pair). Two have nothing yet: the Mortar
+      against the Big Bad Bull in small numbers, and the Leader against a Parasite that can possess him.
+12. **A cheat sheet for players** (the user, 2027-01-01; after 11). A quick overview of each faction to hand out: its tech
+    tree, and for each unit what it is strong and weak against and how, in a few words. StarCraft 2's tech trees and
+    counter descriptions are the example. Made from the content (what needs what) and from the counter target, so that it
+    stays right when they change; until the data follows the target (step 13) it has to say which of the two it shows.
+13. **From today to the target.** Single scenarios fleshed out (what the fight looks like, what each side does, what
+    decides it), then what today's data gives next to it and the way there in small steps, attributes and bonuses in the
+    data first, each with its log entry. What can't be measured until a bot plays it properly is settled by reasoning and
+    playtests.
+    - *Farthest away in the data:* the target's traits take away what makes it today (Camou and Mortar against the Leader,
+      Quickdraw against Camou, Shaman against the Cannon); the bonus is small so far (Hawk against Leader and Omen, Camou
+      against the Bull); nothing makes it yet (Mortar against the Bull in small numbers, Cannon against the Vessel, which can
+      walk away). A bonus against a rare trait can be large: Celestial are 3 of the 20 units, Giant 2.
+    - *The Mummy's upgrade:* how it makes machines its prey is open (the user); Corrosive Spit is the nearest there is.
+    - *Not in the target yet:* walls, structures, and who stands in front.
+    - *Open questions:* the intents of step 4 (Parasite, Hawk, Vessel, Engineer, the machines, the structures), and the
+      guesses in [tricks.md](../balance/tricks.md).
+14. **Every game kept** (waits, see "Decisions"). When a game ends or breaks off, its save and its metrics go to the
     server and into the storage bucket, with `data.json` once per hash, and the dashboard reads them from there (the
     user). Any client has all of it, so one is enough to send it. A save is written when a planning phase starts, so it
     lacks how the game ended (only the metrics tell): it has to be written then too, without taking away the save from
@@ -151,16 +154,16 @@ the [watch list](balance-watch-list.md).
 
 ### While people play
 
-14. **The dashboard over many games.** What step 9's lacks once there are many: seats, ranges by map and setup, the watch
+15. **The dashboard over many games.** What step 9's lacks once there are many: seats, ranges by map and setup, the watch
     list's numbers over versions.
-15. **Maps.** The map measures as a check on every map, and the arena on a map's own ground.
-16. **The lead by playing on.** A saved game played on from any turn many times by bots, to check the cheap lead and to
+16. **Maps.** The map measures as a check on every map, and the arena on a map's own ground.
+17. **The lead by playing on.** A saved game played on from any turn many times by bots, to check the cheap lead and to
     look closely at people's games.
 
 **Playtest B**, then:
 
-17. **Review** of the whole change for hard-coded solutions.
-18. **Clean-up**: what lasts into balance.md and testing.md, this plan deleted.
+18. **Review** of the whole change for hard-coded solutions.
+19. **Clean-up**: what lasts into balance.md and testing.md, this plan deleted.
 
 ## Experiments to try
 
