@@ -11,6 +11,7 @@ public partial class Interface : CanvasLayer
     public event Action<bool, AttackType?> AttackSelected = delegate { };
     public event Action NextTurnClicked = delegate { };
     public event Action Resigned = delegate { };
+    public event Action<bool> MenuToggled = delegate { };
     public event Action<ActorNode?> InitiativePanelActorHovered = delegate { };
     public event Action<ActorNode?> InitiativePanelActorSelected = delegate { };
     public event Action<ActorNode> InitiativePanelActorDoubleClicked = delegate { };
@@ -23,8 +24,8 @@ public partial class Interface : CanvasLayer
     private InformationalText _informationalText = null!;
     private HoveringPanel _hoveringPanel = null!;
     private TurnPanel _turnPanel = null!;
-    private ResignPanel _resignPanel = null!;
     private InitiativePanel _initiativePanel = null!;
+    private GameMenu _gameMenu = null!;
     
     public override void _Ready()
     {
@@ -35,8 +36,8 @@ public partial class Interface : CanvasLayer
         _informationalText = GetNode<InformationalText>($"{nameof(InformationalText)}");
         _hoveringPanel = GetNode<HoveringPanel>($"{nameof(HoveringPanel)}");
         _turnPanel = GetNode<TurnPanel>($"{nameof(TurnPanel)}");
-        _resignPanel = GetNode<ResignPanel>($"{nameof(ResignPanel)}");
         _initiativePanel = GetNode<InitiativePanel>($"{nameof(InitiativePanel)}");
+        _gameMenu = GetNode<GameMenu>($"{nameof(GameMenu)}");
 
         foreach (var firstLevel in GetChildren().OfType<Control>())
         {
@@ -58,10 +59,11 @@ public partial class Interface : CanvasLayer
         _selectionPanel.SelectedToBuild += OnSelectionPanelSelectedToBuild;
         _selectionPanel.SelectedToResearch += OnSelectionPanelSelectedToResearch;
         _turnPanel.NextTurnClicked += OnTurnPanelNextTurnClicked;
-        _resignPanel.Resigned += OnResignPanelResigned;
         _initiativePanel.ActorHovered += OnInitiativePanelActorHovered;
         _initiativePanel.ActorSelected += OnInitiativePanelActorSelected;
         _initiativePanel.ActorDoubleClicked += OnInitiativePanelActorDoubleClicked;
+        _gameMenu.Toggled += OnGameMenuToggled;
+        _gameMenu.Resigned += OnGameMenuResigned;
     }
     
     public override void _ExitTree()
@@ -75,10 +77,11 @@ public partial class Interface : CanvasLayer
         _selectionPanel.SelectedToBuild -= OnSelectionPanelSelectedToBuild;
         _selectionPanel.SelectedToResearch -= OnSelectionPanelSelectedToResearch;
         _turnPanel.NextTurnClicked -= OnTurnPanelNextTurnClicked;
-        _resignPanel.Resigned -= OnResignPanelResigned;
         _initiativePanel.ActorHovered -= OnInitiativePanelActorHovered;
         _initiativePanel.ActorSelected -= OnInitiativePanelActorSelected;
         _initiativePanel.ActorDoubleClicked -= OnInitiativePanelActorDoubleClicked;
+        _gameMenu.Toggled -= OnGameMenuToggled;
+        _gameMenu.Resigned -= OnGameMenuResigned;
         
         base._ExitTree();
     }
@@ -87,6 +90,9 @@ public partial class Interface : CanvasLayer
     {
         _hoveringPanel.SetMapSize(mapSize);
     }
+
+    /// <summary>While the game is loading, its menu can't be opened.</summary>
+    public void SetPaused(bool to) => _gameMenu.SetPaused(to);
 
     public void OnEntityIsBeingPlaced(EntityNode entity)
     {
@@ -104,7 +110,7 @@ public partial class Interface : CanvasLayer
             return;
 
         _turnPanel.SetGameEnd(currentPlayerDefeated);
-        _resignPanel.Visible = false;
+        _gameMenu.OnGameLost();
     }
     
     private void OnControlMouseEntered(Control which)
@@ -172,7 +178,13 @@ public partial class Interface : CanvasLayer
     
     private void OnTurnPanelNextTurnClicked() => NextTurnClicked();
 
-    private void OnResignPanelResigned() => Resigned();
+    private void OnGameMenuToggled(bool open)
+    {
+        _informationalText.SetHintsHidden(open);
+        MenuToggled(open);
+    }
+
+    private void OnGameMenuResigned() => Resigned();
 
     private void OnInitiativePanelActorHovered(ActorNode? actor) => InitiativePanelActorHovered(actor);
     

@@ -11,7 +11,7 @@
 [ext_resource type="PackedScene" uid="uid://bwhiskb2143fg" path="res://app/client/game/interface/panels/initiative/InitiativePanel.tscn" id="9_tavor"]
 [ext_resource type="PackedScene" path="res://app/client/game/interface/panels/research/ResearchPanel.tscn" id="10_rsrch"]
 [ext_resource type="PackedScene" path="res://app/client/game/interface/panels/notifications/NotificationPanel.tscn" id="11_notif"]
-[ext_resource type="PackedScene" path="res://app/client/game/interface/panels/resign/ResignPanel.tscn" id="12_resign"]
+[ext_resource type="PackedScene" path="res://app/client/game/interface/menu/GameMenu.tscn" id="12_menu"]
 
 [node name="Interface" type="CanvasLayer"]
 script = ExtResource("2")
@@ -56,19 +56,11 @@ offset_left = -332.0
 offset_right = -332.0
 grow_horizontal = 0
 
-[node name="ResignPanel" parent="." instance=ExtResource("12_resign")]
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -332.0
-offset_top = 108.0
-offset_right = -332.0
-offset_bottom = 108.0
-grow_horizontal = 0
-
 [node name="InitiativePanel" parent="." instance=ExtResource("9_tavor")]
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_right = 0.0
 grow_horizontal = 2
+
+[node name="GameMenu" parent="." instance=ExtResource("12_menu")]

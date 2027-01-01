@@ -7,6 +7,9 @@ public partial class Config : Node, IGameOptions
 {
     public const string SavePath = @"user://config.json";
     public static Config Instance = null!;
+
+    /// <summary>A preference changed that the running game has to show at once (the others are read when needed).</summary>
+    public event Action ShownPreferenceChanged = delegate { };
     
     public void Save()
     {
@@ -105,7 +108,11 @@ public partial class Config : Node, IGameOptions
     public bool LargeCursor
     {
         get => GetData().LargeCursor;
-        set => GetData().LargeCursor = value;
+        set
+        {
+            GetData().LargeCursor = value;
+            ShownPreferenceChanged();
+        }
     }
 
     /// <summary>How many times its normal size the interface is drawn at (see <see cref="InterfaceScaler"/>).</summary>
@@ -118,7 +125,11 @@ public partial class Config : Node, IGameOptions
     public bool ShowHints
     {
         get => GetData().ShowHints;
-        set => GetData().ShowHints = value;
+        set
+        {
+            GetData().ShowHints = value;
+            ShownPreferenceChanged();
+        }
     }
     
     public bool WaitForCompletedMovement

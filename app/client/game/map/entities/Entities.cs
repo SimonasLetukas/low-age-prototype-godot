@@ -26,6 +26,7 @@ public partial class Entities : Node2D, IEntityQueries
     public EntityNode? SelectedEntity { get; private set; } = null;
     public EntityNode? EntityInPlacement { get; private set; } = null;
     private Core.PlacementPreview? _placement;
+    private bool _paused;
     public EntityNode? HoveredEntity { get; private set; } = null;
     
     private EntityRenderers _renderers = null!;
@@ -88,13 +89,16 @@ public partial class Entities : Node2D, IEntityQueries
         if (EntitiesBeingDestroyed)
             return;
         
-        if (Input.IsActionJustPressed(Constants.Input.Rotate)) 
+        if (_paused is false && Input.IsActionJustPressed(Constants.Input.Rotate)) 
             _placement?.Rotate();
         
         if (EntityMoving || EntityInPlacement != null)
             _renderers.UpdateSorting();
     }
     
+    /// <summary>While paused, the player can't rotate what they place.</summary>
+    public void SetPaused(bool to) => _paused = to;
+
     public EntityNode? GetEntityById(Guid instanceId) => GetEntityByInstanceId(instanceId);
 
     public EntityNode? GetEntityByInstanceId(Guid instanceId) => _entitiesByIds.ContainsKey(instanceId)

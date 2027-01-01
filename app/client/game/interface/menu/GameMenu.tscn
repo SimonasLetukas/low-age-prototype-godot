@@ -1,0 +1,217 @@
+[gd_scene load_steps=19 format=3]
+
+[ext_resource type="Theme" uid="uid://dp1nuutqxoubu" path="res://app/shared/theme/Theme.tres" id="1_theme"]
+[ext_resource type="Script" uid="uid://mrajq6inabyu" path="res://app/client/game/interface/menu/GameMenu.cs" id="2_script"]
+[ext_resource type="PackedScene" path="res://app/client/settings/preferences/PreferenceSettings.tscn" id="3_preferences"]
+[ext_resource type="Texture2D" uid="uid://cm3buoaa3qnhe" path="res://assets/sprites/interface/panel-x4.png" id="4_panel"]
+[ext_resource type="Texture2D" uid="uid://c186x0by72l26" path="res://assets/sprites/interface/selection-panel-x4.png" id="5_header"]
+[ext_resource type="Texture2D" uid="uid://chxp7ger6n0vp" path="res://assets/sprites/interface/panel-28x28.png" id="6_button"]
+[ext_resource type="Texture2D" uid="uid://dv475wcs5rrlr" path="res://assets/sprites/interface/panel-clicked-28x28.png" id="7_pressed"]
+[ext_resource type="Texture2D" uid="uid://b0vrseudaxcrp" path="res://assets/sprites/interface/checkbox-x4.png" id="8_unchecked"]
+[ext_resource type="Texture2D" uid="uid://cv5wfcd3hp7xi" path="res://assets/sprites/interface/checkbox-checked-x4.png" id="9_checked"]
+[ext_resource type="FontFile" uid="uid://d0w7npripgnag" path="res://assets/fonts/Karla-Regular.ttf" id="10_font"]
+
+[sub_resource type="StyleBoxTexture" id="Panel"]
+content_margin_left = 24.0
+content_margin_top = 20.0
+content_margin_right = 24.0
+content_margin_bottom = 24.0
+texture = ExtResource("4_panel")
+texture_margin_left = 8.0
+texture_margin_top = 8.0
+texture_margin_right = 8.0
+texture_margin_bottom = 8.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+
+[sub_resource type="StyleBoxTexture" id="Header"]
+texture = ExtResource("5_header")
+texture_margin_left = 96.0
+texture_margin_top = 40.0
+texture_margin_right = 96.0
+texture_margin_bottom = 40.0
+axis_stretch_horizontal = 1
+
+[sub_resource type="StyleBoxTexture" id="Normal"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+texture = ExtResource("6_button")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxTexture" id="Hover"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+texture = ExtResource("6_button")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+modulate_color = Color(1.3, 1.3, 1.3, 1)
+
+[sub_resource type="StyleBoxTexture" id="Pressed"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+texture = ExtResource("7_pressed")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+
+[sub_resource type="StyleBoxEmpty" id="Empty"]
+
+[sub_resource type="StyleBoxTexture" id="Popup"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+texture = ExtResource("7_pressed")
+texture_margin_left = 4.0
+texture_margin_top = 4.0
+texture_margin_right = 4.0
+texture_margin_bottom = 4.0
+
+[sub_resource type="Theme" id="MenuTheme"]
+Button/styles/focus = SubResource("Empty")
+Button/styles/hover = SubResource("Hover")
+Button/styles/normal = SubResource("Normal")
+Button/styles/pressed = SubResource("Pressed")
+CheckBox/icons/checked = ExtResource("9_checked")
+CheckBox/icons/unchecked = ExtResource("8_unchecked")
+CheckBox/styles/focus = SubResource("Empty")
+CheckBox/styles/hover = SubResource("Empty")
+CheckBox/styles/hover_pressed = SubResource("Empty")
+CheckBox/styles/normal = SubResource("Empty")
+CheckBox/styles/pressed = SubResource("Empty")
+OptionButton/styles/focus = SubResource("Empty")
+OptionButton/styles/hover = SubResource("Hover")
+OptionButton/styles/normal = SubResource("Normal")
+OptionButton/styles/pressed = SubResource("Pressed")
+PopupMenu/colors/font_color = Color(0.878431, 0.819608, 0.74902, 1)
+PopupMenu/fonts/font = ExtResource("10_font")
+PopupMenu/styles/hover = SubResource("Normal")
+PopupMenu/styles/panel = SubResource("Popup")
+
+[node name="GameMenu" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1_theme")
+script = ExtResource("2_script")
+
+[node name="Dim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.5)
+
+[node name="CenterContainer" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Window" type="VBoxContainer" parent="CenterContainer"]
+custom_minimum_size = Vector2(480, 0)
+layout_mode = 2
+theme = SubResource("MenuTheme")
+theme_override_constants/separation = -4
+
+[node name="Header" type="PanelContainer" parent="CenterContainer/Window"]
+custom_minimum_size = Vector2(0, 80)
+layout_mode = 2
+theme_override_styles/panel = SubResource("Header")
+
+[node name="Title" type="Label" parent="CenterContainer/Window/Header"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "Menu"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Panel" type="PanelContainer" parent="CenterContainer/Window"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Panel")
+
+[node name="Pages" type="MarginContainer" parent="CenterContainer/Window/Panel"]
+layout_mode = 2
+
+[node name="MainPage" type="VBoxContainer" parent="CenterContainer/Window/Panel/Pages"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Continue" type="Button" parent="CenterContainer/Window/Panel/Pages/MainPage"]
+custom_minimum_size = Vector2(260, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Back to Game"
+
+[node name="Settings" type="Button" parent="CenterContainer/Window/Panel/Pages/MainPage"]
+custom_minimum_size = Vector2(260, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Settings"
+
+[node name="Resign" type="Button" parent="CenterContainer/Window/Panel/Pages/MainPage"]
+custom_minimum_size = Vector2(260, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Resign"
+
+[node name="SettingsPage" type="VBoxContainer" parent="CenterContainer/Window/Panel/Pages"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="PreferenceSettings" parent="CenterContainer/Window/Panel/Pages/SettingsPage" instance=ExtResource("3_preferences")]
+layout_mode = 2
+columns = 1
+
+[node name="Back" type="Button" parent="CenterContainer/Window/Panel/Pages/SettingsPage"]
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Back"
+
+[node name="ResignPage" type="VBoxContainer" parent="CenterContainer/Window/Panel/Pages"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Question" type="Label" parent="CenterContainer/Window/Panel/Pages/ResignPage"]
+layout_mode = 2
+text = "Are you sure you want to resign?
+You lose the game, and it can't be undone."
+horizontal_alignment = 1
+
+[node name="Answers" type="HBoxContainer" parent="CenterContainer/Window/Panel/Pages/ResignPage"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Resign" type="Button" parent="CenterContainer/Window/Panel/Pages/ResignPage/Answers"]
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Resign"
+
+[node name="Cancel" type="Button" parent="CenterContainer/Window/Panel/Pages/ResignPage/Answers"]
+custom_minimum_size = Vector2(160, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "Cancel"

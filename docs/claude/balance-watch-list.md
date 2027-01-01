@@ -22,6 +22,10 @@ stronger than it says.
 anything about the factions, so B10 to B13 and W22 to W24 are about the bots. No balance is concluded or changed from them
 until the bots have learned from the user's recorded games. Until then they play on TwisterSmall only.
 
+**Match-ups neither** (the user, 2027-01-01): who should beat whom is in the [counter
+target](../balance/counter-target.md); what the arena says about single match-ups below is most likely off where abilities
+and positioning matter, and never a reason to change the target.
+
 | # | Claim | Evidence | Level | Next |
 |---|---|---|---|---|
 | W1 | Ranged units aren't worth building in the open (*price*) | 0% ranged in the best mix of both factions (B1); in fights, shooters are worth up to 38% less than they cost, melee fighters about twice what they cost (B3) | 2 | Shooting after a move doesn't mend it (B10). So prices |
@@ -65,7 +69,7 @@ Answered or dropped:
 - *The UEE outgrows the Revelators between turns 12 and 16:* the same search, fought head-on. That is the UEE's kind of
   fight, so it says little about a game.
 - *Nobody can circle a lone Horrior:* wrong. A Pyre does it with its flames alone (B3).
-- *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 13).
+- *Nothing on the map is worth meeting for:* to be looked at with the map checks (plan, step 15).
 
 ## Baselines
 

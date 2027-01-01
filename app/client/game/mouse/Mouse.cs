@@ -33,6 +33,9 @@ public partial class Mouse : Node2D
 
     private bool _paused;
 
+    /// <summary>Whether the left button went down while paused (or before it): its release is no click then.</summary>
+    private bool _ignoresLeft;
+
     public override void _Ready()
     {
         _arrowCursor = GD.Load(ArrowCursorFileLocation);
@@ -41,6 +44,14 @@ public partial class Mouse : Node2D
         _grabSmallCursor = GD.Load(GrabCursorSmallFileLocation);
         
         SetCursorToArrow();
+        Config.Instance.ShownPreferenceChanged += SetCursorToArrow;
+    }
+
+    public override void _ExitTree()
+    {
+        Config.Instance.ShownPreferenceChanged -= SetCursorToArrow;
+
+        base._ExitTree();
     }
 
     public override void _Input(InputEvent inputEvent)
@@ -52,12 +63,16 @@ public partial class Mouse : Node2D
 	    
 	    var mousePos = GetViewport().GetMousePosition();
 
+	    // By the event: the frame's state still tells of a press made while paused, when its click ended the pause
+	    if (inputEvent.IsActionPressed(Constants.Input.MouseLeft))
+		    _ignoresLeft = false;
+
 	    if (Input.IsActionJustPressed(Constants.Input.MouseLeft))
 	    {
 		    _startPosition = mousePos;
 	    }
         
-	    if (Input.IsActionPressed(Constants.Input.MouseLeft))
+	    if (_ignoresLeft is false && Input.IsActionPressed(Constants.Input.MouseLeft))
 	    {
 		    if (_cameraIsMoving)
 		    {
@@ -78,7 +93,7 @@ public partial class Mouse : Node2D
 		    }
 	    }
 
-	    if (Input.IsActionJustReleased(Constants.Input.MouseLeft))
+	    if (_ignoresLeft is false && Input.IsActionJustReleased(Constants.Input.MouseLeft))
 	    {
 		    _cameraIsMoving = false;
 		    SetCursorToArrow();
@@ -101,7 +116,21 @@ public partial class Mouse : Node2D
 	    }
     }
 
-    public void SetPaused(bool to) => _paused = to;
+    /// <summary>While paused, the mouse neither clicks nor drags the map; a drag under way ends.</summary>
+    public void SetPaused(bool to)
+    {
+	    _paused = to;
+	    if (to is false)
+		    return;
+
+	    _ignoresLeft = true;
+	    if (_cameraIsMoving is false)
+		    return;
+
+	    _cameraIsMoving = false;
+	    SetCursorToArrow();
+	    EmitSignal(nameof(TakingControl), false);
+    }
     
     internal void OnInterfaceMouseEntered() => _mouseIsOnUi = true;
 

@@ -1,6 +1,7 @@
 # Plan: the tools for balancing
 
-Status: **steps 1 to 3, 5, 6 and 9 done**, 4 and 7 under way; the user's notes of 2026-12-30 are in ("Decisions").
+Status: **steps 1 to 3, 5, 6, 9 and 10 done**, 7 waits for the user's saves; **next: step 11**, the counter target. 4 and 8 go
+on through it (the user, 2027-01-01).
 
 ## Goal
 
@@ -22,7 +23,7 @@ the [watch list](balance-watch-list.md).
 | Metrics of every game, both players, on their disk | Collected in one place |
 | A save is a whole game | It stays on the players' computers; the server gets every event and drops them when the game ends |
 
-## Decisions (the user, 2026-12-30)
+## Decisions (the user, 2026-12-30 and later)
 
 - **Two simulations**: one hunts bugs (everything of a faction from the start, all researched, random bots), one
   measures balance (the real start, research played, bots with plans, an arena and a real map). balance.md, "Two
@@ -45,6 +46,12 @@ the [watch list](balance-watch-list.md).
 - **Kept games** go into a storage bucket.
 - **No balance conclusions from bot games** until the bots learned from the user's recorded games, which the user is
   playing; until then bots play on TwisterSmall only, and the plan goes on with what needs neither (2026-12-31).
+- **The counter target** ([counter-target.md](../balance/counter-target.md), 2027-01-01) says who should beat whom. It is a
+  target and the reference for every balance decision; its assumptions are in the file. The arena and the bots can't play
+  these fights properly, so what they measured about match-ups may be, and most likely is, wrong: a difference to the
+  target is no reason to change the target. Attributes and bonus damage may differ from `data.json`, which follows in
+  time; first the target itself must have no gaps.
+- **One thing at a time** (2027-01-01): keeping games on the server waits until the counters are settled.
 
 ## Steps (one PR each)
 
@@ -73,7 +80,7 @@ the [watch list](balance-watch-list.md).
    user's own tricks, one line each. With it: what each unit is worth and what it counters without assuming prices, army
    sizes and mixes, together or apart, the meta unit, mirrors, with ranges and the health checks, and for each ability
    how often it was the best thing to do and what it gained. What it plays is a file, not code.
-4. **The intent into the data, for every unit and structure.** *Under way:* the three changes below are made; the table
+4. **The intent into the data, for every unit and structure.** *Goes on in steps 11 and 12:* the three changes below are made; the table
    ([intent.md](../balance/intent.md)) has the user's answers on the first units, and lacks Parasite,
    Hawk, Vessel, Engineer, the machines and the structures. One table, unit by unit: what it is for and its traps
    ([tricks.md](../balance/tricks.md)), its traits, whom it should beat and who should beat it, how costly and how slow
@@ -106,28 +113,54 @@ the [watch list](balance-watch-list.md).
    nothing beside them). The metrics record both players on every client, and what happened; the dashboard over them has
    the swing chart, fights, purchases and units of each game, and all games together, people's and bots'. A plan can be
    read out of a game. Left: turns without a decision.
-10. **Resigning.** *Done.* A button under the turn panel that asks once more, at any time of the game
-   (`LocalPlayer.Resign`, `PlayerResignedEvent`): a loss like any other, told apart in the notifications, the metrics and
-   the dashboard, which shows the lead it ended with. The bug-hunting bots resign now and then; an AI opponent doesn't.
-11. **Every game kept.** When a game ends or breaks off, its save and its metrics go to the server and into the storage
-    bucket, with `data.json` once per hash, and the dashboard reads them from there (the user). Any client has all of it,
-    so one is enough to send it. A save is written when a planning phase starts, so it lacks how the game ended (only the
-    metrics tell): it has to be written then too, without taking away the save from before the loss. Games on a local server land in a folder to send. Players are told.
+10. **Resigning.** *Done.* In the menu that Escape opens and closes in a game (`GameMenu`), which asks once more, at any
+   time of the game (`LocalPlayer.Resign`, `PlayerResignedEvent`): a loss like any other, told apart in the
+   notifications, the metrics and the dashboard, which shows the lead it ended with. The bug-hunting bots resign now and
+   then; an AI opponent doesn't.
+   The menu also has the settings that take effect at once, and no others: no gameplay options, nothing that needs the
+   game to load again (the user, 2027-01-01).
+11. **The counter target, without gaps** (the user, 2027-01-01). The target ([counter-target.md](../balance/counter-target.md))
+   is read as a theory, before any number: is there a situation without an answer? Each finding goes to the user, who
+   changes the target or says why it is fine. What to look for:
+   - *Contradictions:* the rows agree wherever both name each other. Undefined are the 9 pairs of two units that are both
+     countered by all: Slave with Surfer, Engineer and Ballista; Surfer, Engineer, Cannon and Ballista among themselves.
+   - *One answer only:* Hawk (Quickdraw), Cannon (Leader), Gorger (Vessel), Camou (Horrior), Mummy (Mortar) and Parasite
+     (Hawk) have one counter on the other side. What if that one is late, dear, dead, or can't get there?
+   - *Mixed armies:* two or three units that cover each other's counters, so that the answer to each loses to its
+     companion. For every pair and trio of a side: does the other side have a mix that beats it?
+   - *Massed armies:* one unit in numbers, areas and range growing with numbers, and room to stand on the map; a counter
+     that works one against one but not ten against ten, or the other way round ("counter" means either).
+   - *Time:* which answers exist when the unit first appears (what it costs, what has to be built and researched before).
+   - *Units that can't be counters by themselves:* machines that need operators or don't move, the only Leader, the
+     Surfer that leaves a Horrior, and structures, which the target has no rows for (only the bonuses against them).
+   - *Attributes:* whether attributes and bonuses can carry the target at all: who is hit by which bonus, where a counter
+     has none (16 of the 52 named) and has to come from stats or abilities, and where a bonus also hits units it shouldn't.
+12. **From today to the target.** Once the target is settled: single scenarios fleshed out (what the fight looks like, what
+   each side does, what decides it), then what today's data gives next to it and the way there in small steps, attributes
+   and bonuses in the data first, each with its log entry. The open questions wait for it: the intents of step 4 (Parasite,
+   Hawk, Vessel, Engineer, the machines, the structures), the guesses in [tricks.md](../balance/tricks.md), and whether
+   a mobile unit should beat the Big Bad Bull. What can't be measured until a bot plays it properly is settled by reasoning
+   and playtests.
+13. **Every game kept** (waits, see "Decisions"). When a game ends or breaks off, its save and its metrics go to the
+    server and into the storage bucket, with `data.json` once per hash, and the dashboard reads them from there (the
+    user). Any client has all of it, so one is enough to send it. A save is written when a planning phase starts, so it
+    lacks how the game ended (only the metrics tell): it has to be written then too, without taking away the save from
+    before the loss. Games on a local server land in a folder to send. Players are told.
 
 **Playtest A** starts here. The questionnaire is a form with the game's id; the report fills its last column.
 
 ### While people play
 
-12. **The dashboard over many games.** What step 9's lacks once there are many: seats, ranges by map and setup, the watch
+14. **The dashboard over many games.** What step 9's lacks once there are many: seats, ranges by map and setup, the watch
     list's numbers over versions.
-13. **Maps.** The map measures as a check on every map, and the arena on a map's own ground.
-14. **The lead by playing on.** A saved game played on from any turn many times by bots, to check the cheap lead and to
+15. **Maps.** The map measures as a check on every map, and the arena on a map's own ground.
+16. **The lead by playing on.** A saved game played on from any turn many times by bots, to check the cheap lead and to
     look closely at people's games.
 
 **Playtest B**, then:
 
-15. **Review** of the whole change for hard-coded solutions.
-16. **Clean-up**: what lasts into balance.md and testing.md, this plan deleted.
+17. **Review** of the whole change for hard-coded solutions.
+18. **Clean-up**: what lasts into balance.md and testing.md, this plan deleted.
 
 ## Experiments to try
 

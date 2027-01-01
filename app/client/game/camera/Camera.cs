@@ -27,6 +27,7 @@ public partial class Camera : Camera2D
     
     private TurnFlow<Core.Actor> _turnFlow = null!;
     private bool _mouseIsOnUi;
+    private bool _paused;
 
     public override void _Ready()
     {
@@ -89,6 +90,9 @@ public partial class Camera : Camera2D
         SetLimits();
     }
 
+    /// <summary>While paused, the player can't zoom; it still follows the game.</summary>
+    public void SetPaused(bool to) => _paused = to;
+
     internal void OnMouseDragged(Vector2 by) => Position += by / Zoom;
 
     internal void OnMouseTakingControl(bool flag) => _cameraIsMoving = flag;
@@ -113,7 +117,7 @@ public partial class Camera : Camera2D
     {
         base._UnhandledInput(inputEvent);
 
-        if (_mouseIsOnUi)
+        if (_paused || _mouseIsOnUi)
             return;
 
         if (inputEvent.IsActionPressed("ui_zoom_in") && _currentZoomLevel is not ZoomLevel.VeryClose)

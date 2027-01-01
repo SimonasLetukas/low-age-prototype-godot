@@ -420,7 +420,7 @@ public sealed class EventLog
 
     private void OnPlayerResourcesUpdated(Player player, IList<Payment> stockpile)
     {
-        if (player.Equals(_player) is false)
+        if (player.Equals(_player) is false || player.Equals(_defeated))
             return;
 
         foreach (var payment in stockpile)

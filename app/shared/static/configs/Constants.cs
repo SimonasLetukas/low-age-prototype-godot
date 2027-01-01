@@ -11,6 +11,7 @@ public static class Constants
         public const string MovementAttackToggle = "movement_attack_toggle";
         public const string FocusSelection = "focus_selection";
         public const string RepeatPlacement = "repeat_placement";
+        public const string Menu = "ui_cancel";
     }
     
     public static class ENet

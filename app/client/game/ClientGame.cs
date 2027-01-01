@@ -129,6 +129,7 @@ public partial class ClientGame : GameNode, IGameHost
         _interface.AttackSelected += _map.OnInterfaceAttackSelected;
         _interface.NextTurnClicked += OnNextTurnClicked;
         _interface.Resigned += OnResigned;
+        _interface.MenuToggled += SetInputPaused;
         _interface.InitiativePanelActorHovered += _map.OnInitiativePanelActorHovered;
         _interface.InitiativePanelActorSelected += _map.OnInitiativePanelActorSelected;
         _interface.InitiativePanelActorDoubleClicked += OnInitiativePanelActorDoubleClicked;
@@ -165,6 +166,7 @@ public partial class ClientGame : GameNode, IGameHost
         _interface.AttackSelected -= _map.OnInterfaceAttackSelected;
         _interface.NextTurnClicked -= OnNextTurnClicked;
         _interface.Resigned -= OnResigned;
+        _interface.MenuToggled -= SetInputPaused;
         _interface.InitiativePanelActorHovered -= _map.OnInitiativePanelActorHovered;
         _interface.InitiativePanelActorSelected -= _map.OnInitiativePanelActorSelected;
         _interface.InitiativePanelActorDoubleClicked -= OnInitiativePanelActorDoubleClicked;
@@ -307,10 +309,18 @@ public partial class ClientGame : GameNode, IGameHost
     private void SetPaused(bool to)
     {
         _loadingScreen.Visible = to;
-        _mouse.SetPaused(to);
-        _map.SetPaused(to);
+        _interface.SetPaused(to);
+        SetInputPaused(to);
         return;
         GetTree().Paused = to; // Doesn't work during loading a saved game because events can't be iterated and executed
+    }
+    
+    /// <summary>The map and the camera take no input meanwhile; the game itself goes on.</summary>
+    private void SetInputPaused(bool to)
+    {
+        _mouse.SetPaused(to);
+        _camera.SetPaused(to);
+        _map.SetPaused(to);
     }
     
     private void OnClientSaveLoadingFinished()

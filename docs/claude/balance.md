@@ -2,7 +2,9 @@
 
 How the game is balanced: how strength is measured, how a change is decided and how playtests are run and read. What
 each faction should be: [identities](../balance/identities.md). What was changed, and why: [the
-log](../balance/README.md) (both for people, not only for Claude). What is suspected and measured so far:
+log](../balance/README.md) (both for people, not only for Claude). Who should
+beat whom: the [counter target](../balance/counter-target.md), the reference for every balance decision once it is checked
+for gaps. What is suspected and measured so far:
 [balance-watch-list.md](balance-watch-list.md). The tools still to be built: [balance-plan.md](balance-plan.md).
 
 ## The loop
