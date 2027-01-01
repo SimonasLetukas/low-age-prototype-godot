@@ -1,9 +1,9 @@
 # The counter target
 
-Who should beat whom once the balance is where the designer wants it: the reference for every balance decision. **Draft:** it
-was [checked for gaps](counter-target-review.md), and the [proposed changes](#proposed-changes) below are waiting for the
-designer. This is a copy of the designer's spreadsheet, for reading next to the data. What the data gives today is another
-matter: [counters.md](counters.md).
+Who should beat whom once the balance is where the designer wants it: the reference for every balance decision. It is the
+designer's diagram of 2027-01-01, newer than the spreadsheet it began as. **Draft:** it is [checked for
+gaps](counter-target-review.md), and the [proposed changes](#proposed-changes) below are waiting for the designer. What the data
+gives today is another matter: [counters.md](counters.md).
 
 To try changes and see at once which gaps they close or open: [counter-target.html](counter-target.html) (open it in a
 browser). After a change here, make it anew:
@@ -24,49 +24,42 @@ dotnet run -c Release --project runner/LowAgeBalance -- target
 
 | Unit | Counters, Revelators | Countered by, Revelators | Counters, UEE | Countered by, UEE | Attributes | Attack bonus | Notes |
 |---|---|---|---|---|---|---|---|
-| Leader | *all* | Slave, Camou | *all* | Mortar, Hawk | Celestial | Biological | Single |
-| Slave | Leader, Parasite | *all* | Omen | *all* | Biological, Light | Celestial |  |
-| Quickdraw | Camou, Pyre | Gorger, Shaman | Mortar, Hawk | Surfer, Marksman | Biological, Light, Ranged | Armoured |  |
-| Gorger | Quickdraw | Pyre | Marksman | Vessel | Biological, Light | Biological |  |
-| Camou | Leader, Big Bad Bull | Quickdraw | Vessel | Horrior | Biological, Light | Giant |  |
-| Shaman | Pyre, Quickdraw | Big Bad Bull | Mortar | Horrior, Marksman | Biological, Light, Ranged | Ranged |  |
-| Pyre | Gorger, Mummy | Quickdraw, Shaman | Horrior | Engineer, Omen | Mechanical, Armoured, Ranged | Armoured |  |
-| Big Bad Bull | Shaman | Parasite, Camou | Marksman | Mortar, Ballista | Biological, Giant | Light |  |
-| Mummy |  | Pyre |  | Mortar | Biological, Armoured | Structure | Siege; includes Roach |
-| Parasite | Big Bad Bull | Slave | Horrior, Omen | Hawk | Celestial |  |  |
-| Horrior | Camou, Shaman | Pyre, Parasite | Marksman | Mortar, Ballista | Biological, Armoured | Light |  |
-| Surfer | Quickdraw | *all* | Marksman | *all* | Biological, Light | Light | Resulting Horrior is not considered in "countered by" |
-| Marksman | Quickdraw, Shaman | Gorger, Big Bad Bull | Mortar, Hawk | Horrior, Surfer, Omen | Biological, Light, Ranged | Ranged |  |
-| Mortar | Leader, Big Bad Bull, Mummy | Quickdraw, Shaman | Vessel, Horrior | Marksman, Omen | Biological, Armoured, Ranged | Armoured |  |
-| Hawk | Leader, Parasite | Quickdraw | Omen | Marksman | Biological, Light | Celestial |  |
-| Engineer | Pyre | *all* | Vessel | *all* | Biological, Light | Mechanical |  |
-| Vessel | Gorger | Camou | Omen | Mortar, Engineer, Cannon, Ballista | Mechanical, Giant | Biological |  |
-| Cannon |  |  | Vessel | *all* | Mechanical, Armoured | Structure | Siege |
-| Ballista | Big Bad Bull | *all* | Horrior, Vessel, Omen | *all* | Mechanical, Light, Ranged | Giant | Immobile |
-| Omen | Pyre | Slave, Parasite | Marksman, Mortar | Hawk, Vessel, Ballista | Celestial | Biological |  |
+| Leader | *all* | Slave, Camou | Marksman, Engineer, Vessel, Cannon, Omen | Mortar, Hawk | Celestial | Biological | Single |
+| Slave | Leader, Parasite | *all* | Omen | Horrior, Surfer, Marksman, Mortar, Hawk, Vessel | Biological, Light | Celestial |  |
+| Quickdraw | Camou, Pyre | Gorger, Shaman | Hawk, Engineer, Cannon, Ballista | Surfer, Marksman | Biological, Light, Ranged | Armoured |  |
+| Gorger | Quickdraw | Pyre | Marksman, Engineer | Horrior, Vessel | Biological, Light | Biological |  |
+| Camou | Leader, Big Bad Bull | Quickdraw | Engineer, Vessel, Cannon, Ballista | Horrior | Biological, Light | Giant |  |
+| Shaman | Quickdraw, Pyre | Big Bad Bull | Mortar, Engineer, Cannon, Ballista | Horrior, Surfer, Omen | Biological, Light, Ranged | Ranged |  |
+| Pyre | Gorger, Mummy | Quickdraw, Shaman | Horrior, Surfer, Hawk, Cannon, Ballista | Engineer, Omen | Mechanical, Armoured, Ranged | Armoured |  |
+| Big Bad Bull | Shaman | Camou, Parasite | Marksman, Hawk, Engineer, Cannon | Mortar, Ballista | Biological, Giant | Light |  |
+| Mummy |  | Pyre | Engineer, Vessel, Ballista | Surfer, Mortar | Biological, Armoured | Structure | Siege; includes Roach |
+| Parasite | Big Bad Bull | Slave | Horrior, Surfer, Omen | Hawk | Celestial |  |  |
+| Horrior | Slave, Gorger, Camou, Shaman | Pyre, Parasite | Marksman | Mortar, Ballista | Biological, Armoured | Light |  |
+| Surfer | Slave, Quickdraw, Shaman, Mummy | Pyre, Parasite | Marksman, Hawk | Mortar, Omen | Biological, Light | Light | Resulting Horrior is not considered in "countered by" |
+| Marksman | Slave, Quickdraw | Leader, Gorger, Big Bad Bull | Mortar, Ballista | Horrior, Surfer, Omen | Biological, Light, Ranged | Ranged |  |
+| Mortar | Leader, Slave, Big Bad Bull, Mummy | Shaman | Horrior, Surfer, Vessel | Marksman, Omen | Biological, Armoured, Ranged | Armoured |  |
+| Hawk | Leader, Slave, Parasite | Quickdraw, Pyre, Big Bad Bull | Omen | Surfer | Biological, Light | Celestial |  |
+| Engineer | Pyre | Leader, Quickdraw, Gorger, Camou, Shaman, Big Bad Bull, Mummy | Vessel, Cannon, Ballista | *all* | Biological, Light | Mechanical |  |
+| Vessel | Slave, Gorger | Leader, Camou, Mummy |  | Mortar, Engineer, Cannon, Ballista | Mechanical, Giant | Biological |  |
+| Cannon |  | Leader, Quickdraw, Camou, Shaman, Pyre, Big Bad Bull | Vessel, Ballista | *all* | Mechanical, Armoured | Structure | Siege |
+| Ballista | Big Bad Bull | Quickdraw, Camou, Shaman, Pyre, Mummy | Horrior, Vessel, Omen | Marksman, Engineer, Cannon | Mechanical, Light, Ranged | Giant | Immobile |
+| Omen | Shaman, Pyre | Leader, Slave, Parasite | Surfer, Marksman, Mortar | Hawk, Ballista | Celestial | Biological |  |
 
 ## Proposed changes
 
-Not decided yet. Each number can be taken or left on its own; what they close is in [the review](counter-target-review.md).
+Not decided yet, what matters most first. Each number can be taken or left on its own; what they close is in [the
+review](counter-target-review.md). 1 to 7 are settled.
 
 | # | Unit | Against | Should be | Why |
 |---|---|---|---|---|
-| 1 | Cannon | *all* Revelators | countered | Nobody but the Leader beats it, though alone it should have no chance |
-| 2 | Horrior | Leader | counters | Nothing beats him before turn 14, though the first Horrior should make him run |
-| 3 | Horrior | Gorger | counters | Its only answer, the Vessel, comes 27 turns after it. Its blast does 3 of a Horrior's 37 |
-| 4 | Surfer | Big Bad Bull | even | Quickdraw and Bull together have no answer. The Horrior a Surfer leaves holds the Bull |
-| 5 | Mummy | Vessel | counters (in numbers, with Corrosive Spit) | In large fights nobody beats the Vessel: Camou is good alone only. A spit does 12 of its 60 |
-| 6 | Quickdraw | Mortar | even | Every Revelator army that still has no answer has a Quickdraw in it. The Mortar keeps the Shaman as its answer |
-| 7 | Surfer | Slave, Engineer, Cannon | counters | Both are countered by all: nobody says who wins. Its bonus hits Light, and it outruns a Cannon |
-| 7 | Engineer | Cannon | counters | Its bonus hits Mechanical |
-| 7 | Cannon | Ballista | counters | A Ballista can't walk away from the blast |
-| 7 | Slave | Engineer, Ballista | even | |
-| 7 | Ballista | Surfer, Engineer | even | |
+| 10 | Pyre | Hawk | even | The Hawk is the only answer to the Parasite, and next to a Pyre it isn't one any more. Leaves 1 of 4 armies without an answer |
+| 11 | Parasite | Surfer | even | Closes the last one: Shaman, Bull and Parasite. The first hit kills the hoverboard and hurts the Parasite as much, and the Horrior is left |
 | 8 | Camou | Shaman | counters | Between Revelators, Shaman with Camou or Parasite has no answer. A Shaman does 1 to it |
 | 9 | Camou | Leader, Big Bad Bull, Vessel | counters (alone) | Silent Assassin needs no friend within 4 |
 | 9 | Gorger | Quickdraw, Marksman | counters (in numbers) | A blast pays when it hits two or more |
 | 9 | Mortar | Big Bad Bull | counters (in numbers) | A shell hits every Bull next to its target; alone it lands two before the Bull is there |
 | 9 | Mortar | Leader | counters (in numbers, with Piercing Blast) | 50 shells without it, 9 with it |
+| 9 | Mummy | Vessel | counters (in numbers, with Corrosive Spit) | 15 bites without it, 5 spits with it |
 | 9 | Parasite | Big Bad Bull, Horrior | counters (in numbers) | Whom it possesses needs friends next to it to hit |
 | 9 | Quickdraw | Camou | counters (in numbers) | Alone a Camou wins, 3 strikes against 5 actions |
 | 9 | Engineer | Vessel | counters (until it fortifies) | 15 strikes before, 60 after |

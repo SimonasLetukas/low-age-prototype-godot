@@ -120,17 +120,16 @@ the [watch list](balance-watch-list.md).
    then; an AI opponent doesn't.
    The menu also has the settings that take effect at once, and no others: no gameplay options, nothing that needs the
    game to load again (the user, 2027-01-01).
-11. **The counter target, without gaps** (the user, 2027-01-01). *Checked; the changes wait for the user.* Read as a theory,
-   before any number: is there an army without an answer? Every counter's lever counts, not only the bonus, and upgraded
-   units do, too. What was found, what was tried instead and what makes each of the 52 counters work: [the
+11. **The counter target, without gaps** (the user, 2027-01-01). *Checked twice; the last changes wait for the user.* Read as
+   a theory, before any number: is there an army without an answer? Every counter's lever counts, not only the bonus, and
+   upgraded units do, too. What was found, and what makes each counter work: [the
    review](../balance/counter-target-review.md).
-   - As written, 12 of the Revelators' 175 armies of up to 3 kinds have no answer, above all Quickdraw with the Big Bad Bull
-     or the Leader, and nobody beats the Cannon. Six changes close all of it but two armies of three in small fights, and
-     leave large fights leaning to the UEE and small ones to the Revelators.
-   - Nine changes are [proposed under the target](../balance/counter-target.md#proposed-changes) (7 to 9: pairs nobody decides,
-     Revelators among themselves, conditions in brackets). `target` makes a page to tick them on and to try others.
-   - *Left:* the user decides them in the sheet. Then the copy follows, the proposals and the review's gaps go, and what makes
-     each counter work stays. New changes are checked with the page.
+   - The spreadsheet had 12 Revelator armies of up to 3 kinds without an answer, and the Cannon. The user then changed the target
+     on the page (`target` makes it, [counter-target.html](../balance/counter-target.html)), which settled changes 1 to 7 and
+     leaves 4 such armies. The target in the repository is that diagram, newer than the spreadsheet.
+   - [Proposed](../balance/counter-target.md#proposed-changes): 10 and 11 close the 4 (Pyre even with the Hawk, Parasite even with
+     the Surfer), 8 is about Revelators among themselves, 9 adds conditions in brackets. In small fights 3 armies stay.
+   - *Left:* the user decides 8 to 11. Then the proposals and the review's gaps go, and what makes each counter work stays.
 12. **From today to the target.** Once the target is settled: single scenarios fleshed out (what the fight looks like, what
    each side does, what decides it), then what today's data gives next to it and the way there in small steps, attributes
    and bonuses in the data first, each with its log entry. Eight counters lack something to work so far (the review has what

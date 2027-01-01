@@ -47,6 +47,9 @@ public sealed class CounterTarget
             factionOf.GetValueOrDefault(row["Unit"]) ?? throw new InvalidOperationException($"No unit is called {row["Unit"]}."),
             NamesIn(row["Attributes"]).Select(each => each.Name).ToList(), row["Attack bonus"], row["Notes"])).ToList();
         _units = Units.ToDictionary(unit => unit.Name);
+        if (rows.SelectMany(row => row.Keys).Where(head => head.StartsWith(Counters) || head.StartsWith(CounteredBy))
+                .Select(head => head[(head.IndexOf(',') + 2)..]).FirstOrDefault(faction => factionOf.Values.Contains(faction) is false) is { } nobodys)
+            throw new InvalidOperationException($"No faction is called {nobodys}.");
         _said = rows.ToDictionary(row => row["Unit"], row => row
             .SelectMany(cell => cell.Key.StartsWith(Counters) ? Said(cell.Value, cell.Key[Counters.Length..], 1)
                 : cell.Key.StartsWith(CounteredBy) ? Said(cell.Value, cell.Key[CounteredBy.Length..], -1) : []).ToList());

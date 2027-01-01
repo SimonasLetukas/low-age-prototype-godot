@@ -73,6 +73,11 @@ public class CounterTargetTests
         => Assert.Throws<InvalidOperationException>(() => Target(one, other));
 
     [Fact]
+    public void A_column_for_a_faction_nobody_is_of_is_refused()
+        => Assert.Throws<InvalidOperationException>(() => new CounterTarget(Head.Replace("Blue", "Green")
+            + "| Ox | | | | | Giant | | |\n| Dog | | | | | Light | | |", Factions));
+
+    [Fact]
     public void A_proposed_change_is_read_as_pairs_whoever_it_names_first()
     {
         var target = new CounterTarget(Head + """
@@ -100,7 +105,8 @@ public class CounterTargetTests
     public void The_designers_target_knows_every_fighter_and_trait_there_is()
     {
         var content = RealContent.Blueprint;
-        var target = new CounterTarget(Markdown, content.Entities.Units.ToDictionary(unit => unit.DisplayName, unit => unit.OriginalFaction.ToString()!));
+        var target = new CounterTarget(Markdown, content.Entities.Units.ToDictionary(unit => unit.DisplayName,
+            unit => content.Factions.Single(faction => faction.Id.Equals(unit.OriginalFaction)).DisplayName));
 
         var fighters = content.Entities.Units.Where(unit => unit.Statistics.OfType<Data.AttackStat>().Any()).Select(unit => unit.DisplayName);
         Assert.All(fighters, name => Assert.Contains(target.Units, unit => unit.Name == name || unit.Notes.Contains(name)));

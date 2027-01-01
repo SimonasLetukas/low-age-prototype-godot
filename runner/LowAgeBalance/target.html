@@ -67,7 +67,8 @@ footer{color:var(--soft);font-size:14px;margin-top:28px}footer h2{color:var(--in
   <div id="open"></div>
   <h2>Your choice</h2>
   <p id="choice"></p>
-  <div class="acts"><button class="opt" id="copy">Copy</button><button class="opt" id="reset">Start over</button></div>
+  <div class="acts"><button class="opt" id="copy">Copy</button><button class="opt" id="rows">Copy as table</button><button class="opt" id="reset">Start over</button></div>
+  <p class="soft"><small>As table: every row as it stands now, to paste over the units in a spreadsheet.</small></p>
   <footer>
     <h2>How to read it</h2>
     <p>▲ the row's unit wins, ▼ the column's, · even, ? both are countered by all, so nobody says. △ ▽ only under a condition. Yellow dot: changed.</p>
@@ -87,14 +88,14 @@ const factions=[...new Set(D.units.map(u=>u.faction))],of=f=>D.units.filter(u=>u
 const tabs=factions.flatMap((f,i)=>factions.slice(i+1).map(g=>[f,g])).concat(factions.map(f=>[f,f]));
 const first=(a,b)=>unit[a].at<unit[b].at,key=(a,b)=>first(a,b)?`${a}|${b}`:`${b}|${a}`;
 const numbers=[...new Set(D.changes.map(c=>c.number))];
-const sheet=Object.fromEntries(D.pairs.map(p=>[key(p.first,p.second),{r:p.result,c:p.condition}]));
+const target=Object.fromEntries(D.pairs.map(p=>[key(p.first,p.second),{r:p.result,c:p.condition}]));
 const KEY='low-age-target',start=()=>({on:[],own:{},tab:0,size:'any',at:null});
 let s=start(),now={},sized=false;
 const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
 
-const settle=()=>{now={...sheet};
+const settle=()=>{now={...target};
   D.changes.filter(c=>s.on.includes(c.number)).forEach(c=>c.pairs.forEach(p=>now[key(p.first,p.second)]={r:p.result,c:p.condition}));
-  for(const k in s.own)if(sheet[k])now[k]={r:s.own[k],c:''}
+  for(const k in s.own)if(target[k])now[k]={r:s.own[k],c:''}
   // The size of a fight only matters where a condition names one
   sized=Object.values(now).some(p=>ALONE.test(p.c)||MANY.test(p.c));if(!sized)s.size='any'};
 const ALONE=/\balone\b/,MANY=/\bin numbers\b/,holds=c=>!(s.size==='large'&&ALONE.test(c)||s.size==='small'&&MANY.test(c));
@@ -127,7 +128,7 @@ function draw(){
   options('size',sized?[['any','Any size'],['large','Large fights'],['small','Small fights']]:[],s.size);$('size').hidden=!sized;
   $('table').innerHTML=`<thead><tr><th></th>${cols.map(u=>`<th scope="col"><span>${esc(u)}</span></th>`).join('')}</tr></thead><tbody>${rows.map(a=>`<tr><th scope="row">${esc(a)}</th>${cols.map(b=>{
     if(a===b)return'<td></td>';
-    const k=key(a,b),p=now[k],r=beats(a,b),open=p.r===null,was=sheet[k],c=p.c&&r?1:0;
+    const k=key(a,b),p=now[k],r=beats(a,b),open=p.r===null,was=target[k],c=p.c&&r?1:0;
     return `<td><button data-k="${esc(k)}" data-a="${esc(a)}" data-b="${esc(b)}" aria-pressed="${s.at===k}" class="${open?'q':r>0?'w':r<0?'l':''}${p.r!==was.r||p.c!==was.c?' new':''}" aria-label="${esc(says(a,b,p))}">${open?'?':r>0?'▲△'[c]:r<0?'▼▽'[c]:'·'}</button></td>`}).join('')}</tr>`).join('')}</tbody>`;
   pair();
 
@@ -153,10 +154,19 @@ function told({pairs}){
   const [p]=pairs,u=pairs.length>1?[p.first,p.second].find(u=>pairs.every(q=>q.first===u||q.second===u)):p.result<0?p.second:p.first;
   const others=names(pairs.map(q=>q.first===u?q.second:q.first)),r=p.first===u?p.result:-p.result,text=r>0?`${u} beats ${others}`:r<0?`${others} beat ${u}`:`${u} even with ${others}`;
   return text[0].toUpperCase()+text.slice(1)+(p.condition?`, ${p.condition}`:'')}
+// The target's rows as they stand now, as short as they can be: "All" where a unit wins or loses against everyone its row
+// doesn't name, and nobody named whom the other one's "All" covers
+const inRow=(u,v)=>{const p=now[key(u,v)];return{r:first(u,v)?p.r:p.r&&-p.r,c:p.c}};
+function asTable(){
+  const split=(u,f)=>{const o=of(f).filter(v=>v!==u),w=o.filter(v=>inRow(u,v).r>0),l=o.filter(v=>inRow(u,v).r<0),all=w.length+l.length===o.length;
+    return{w,l,wins:all&&w.length>l.length&&w.every(v=>!inRow(u,v).c),loses:all&&l.length>=w.length&&l.every(v=>!inRow(u,v).c)}};
+  const cell=(u,f,won)=>{const m=split(u,f);if(won?m.wins:m.loses)return'All';
+    return(won?m.w:m.l).filter(v=>{const its=split(v,unit[u].faction);return(won?m.loses:m.wins)||!(won?its.loses:its.wins)}).map(v=>v+(inRow(u,v).c?` (${inRow(u,v).c})`:'')).join(', ')};
+  return D.units.map(u=>[u.name,...factions.flatMap(f=>[cell(u.name,f,true),cell(u.name,f,false)]),u.notes,u.attributes.join(', '),u.attackBonus].join('\t')).join('\n')}
 function pair(){
   if(!s.at||!now[s.at]){$('pair').innerHTML='<p>Tap a pair to change it, or tick a change. What stays open follows.</p>';return}
-  const [a,b]=s.at.split('|'),p=now[s.at],was=sheet[s.at];
-  $('pair').innerHTML=`<p><b>${esc(says(a,b,p))}.</b>${p.r!==was.r||p.c!==was.c?` Sheet: ${esc(says(a,b,was))}.`:''}</p><fieldset><legend>Who wins</legend>${[[1,a],[0,'Even'],[-1,b]].map(([r,t])=>`<button class="opt" id="wins-${r}" data-r="${r}" aria-pressed="${p.r===r}">${esc(t)}</button>`).join('')}</fieldset>`}
+  const [a,b]=s.at.split('|'),p=now[s.at],was=target[s.at];
+  $('pair').innerHTML=`<p><b>${esc(says(a,b,p))}.</b>${p.r!==was.r||p.c!==was.c?` Target: ${esc(says(a,b,was))}.`:''}</p><fieldset><legend>Who wins</legend>${[[1,a],[0,'Even'],[-1,b]].map(([r,t])=>`<button class="opt" id="wins-${r}" data-r="${r}" aria-pressed="${p.r===r}">${esc(t)}</button>`).join('')}</fieldset>`}
 function choice(){
   const own=Object.keys(s.own).map(k=>says(...k.split('|'),{r:s.own[k],c:''}));
   return (s.on.length?`Changes ${[...s.on].sort((a,b)=>a-b).join(', ')}.`:'None of the changes.')+(own.length?` Also: ${own.join('; ')}.`:'')}
@@ -168,7 +178,8 @@ addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   else if(b.closest('#sides')){s.tab=+d.v;s.at=null}
   else if(b.closest('#size'))s.size=d.v;
   else if(id==='reset')s={...start(),tab:s.tab,size:s.size};
-  else if(id==='copy'){navigator.clipboard?.writeText(choice()).then(()=>{b.textContent='Copied';setTimeout(()=>{b.textContent='Copy'},1500)},()=>getSelection().selectAllChildren($('choice')));return}
+  else if(id==='copy'||id==='rows'){const was=b.textContent,say=t=>{b.textContent=t;setTimeout(()=>{b.textContent=was},1500)};if(was==='Copied')return;
+    navigator.clipboard?.writeText(id==='copy'?choice():asTable()).then(()=>say('Copied'),()=>say('Not allowed here'));return}
   else return;
   draw();if(d.k)document.querySelector(`[data-k="${CSS.escape(d.k)}"]`)?.focus({preventScroll:true});else if(id)$(id)?.focus({preventScroll:true})});
 addEventListener('change',e=>{const n=e.target.dataset?.n;if(!n)return;
@@ -176,6 +187,7 @@ addEventListener('change',e=>{const n=e.target.dataset?.n;if(!n)return;
 const lone=D.units.filter(u=>u.isSingle).map(u=>u.name);
 $('single').textContent=lone.length?`There is only one ${lone.join(', ')}: fine in an army, but never counted as an answer.`:'';
 const open=kept=>{try{s={...start(),...(kept??JSON.parse(localStorage.getItem(KEY)??'{}'))}}catch{}
+  for(const k in s.own)if(!target[k]||target[k].r===s.own[k])delete s.own[k];
   s.on=s.on.filter(n=>numbers.includes(n));if(!tabs[s.tab])s.tab=0;draw()};
 window.claude?.hot?.snapshot(()=>s);
 window.claude?.hot?.ready?window.claude.hot.ready(open):open(window.claude?.hot?.data);
