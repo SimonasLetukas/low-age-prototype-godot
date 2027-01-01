@@ -19,7 +19,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/claude/balance.md](docs/claude/balance.md) | Changing costs, stats or rules for balance, measuring strength, preparing or reading playtests (the factions' [identities](docs/balance/identities.md), who should beat whom: the [counter target](docs/balance/counter-target.md), the [log](docs/balance/README.md) of balance changes: each one gets an entry) |
 | [docs/balance/new-faction-brief.md](docs/balance/new-faction-brief.md) | Before giving the Revelators or the UEE a new kind of ability: what is reserved for the third faction |
 | [docs/claude/balance-watch-list.md](docs/claude/balance-watch-list.md) | What is suspected and measured about the balance so far, before suspecting or measuring it again |
-| [docs/claude/balance-plan.md](docs/claude/balance-plan.md) | Implementation plan (next: step 11): the counter target without gaps, and the tools for balancing: two starts, the arena, abilities after a move, bots with a plan, swing charts, kept games |
+| [docs/claude/balance-plan.md](docs/claude/balance-plan.md) | Implementation plan (step 11 waits for the user's decisions, then step 12): the counter target, and the tools for balancing: two starts, the arena, abilities after a move, bots with a plan, swing charts, kept games |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
 (screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle gotchas,

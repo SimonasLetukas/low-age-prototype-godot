@@ -1,6 +1,3 @@
-using Newtonsoft.Json;
-using Newtonsoft.Json.Serialization;
-
 namespace LowAgeBalance;
 
 /// <summary>
@@ -9,12 +6,6 @@ namespace LowAgeBalance;
 /// </summary>
 public static class Dashboard
 {
-    private static readonly JsonSerializerSettings Json = new()
-    {
-        // Names of things are keys here, too, and stay as they are
-        ContractResolver = new DefaultContractResolver { NamingStrategy = new CamelCaseNamingStrategy { ProcessDictionaryKeys = false } }
-    };
-
     /// <param name="template">dashboard.html.</param>
     /// <param name="content">What things are called, and what a faction could have.</param>
     /// <param name="leftOut">How many games there are metrics of that don't tell enough.</param>
@@ -31,7 +22,7 @@ public static class Dashboard
                 .Concat(content.Entities.Units).Where(each => each.OriginalFaction.Equals(faction.Id) && sold.Contains(each.Id.ToString()))
                 .Select(each => Name(each.Id.ToString())))
         };
-        return template.Replace("null/*DATA*/", JsonConvert.SerializeObject(data, Json).Replace("</", "<\\/"));
+        return PageTemplate.Fill(template, data);
     }
 
     private static object One(GameRecord game, Func<string, string> name) => new

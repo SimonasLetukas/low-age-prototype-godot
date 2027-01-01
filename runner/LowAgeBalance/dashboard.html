@@ -60,7 +60,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var
   <details><summary>All numbers, turn by turn</summary><div class="scroll"><table id="numbers"></table></div></details>
 </section>
 <script>
-const D=null/*DATA*/;
+const D=/*DATA*/null;
 const $=id=>document.getElementById(id);
 const el=(tag,props={},...children)=>{const e=Object.assign(document.createElement(tag),props);e.append(...children.filter(c=>c!=null));return e};
 const svg=(tag,attrs={},text)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e};

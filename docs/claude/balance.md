@@ -1,10 +1,10 @@
 # Balance
 
-How the game is balanced: how strength is measured, how a change is decided and how playtests are run and read. What
-each faction should be: [identities](../balance/identities.md). What was changed, and why: [the
-log](../balance/README.md) (both for people, not only for Claude). Who should
-beat whom: the [counter target](../balance/counter-target.md), the reference for every balance decision once it is checked
-for gaps. What is suspected and measured so far:
+How the game is balanced: how strength is measured, how a change is decided and how playtests are run and read. What each
+faction should be: [identities](../balance/identities.md). What was changed, and why: [the log](../balance/README.md) (both
+for people, not only for Claude). Who should beat whom: the [counter target](../balance/counter-target.md), the reference
+for every balance decision (its changes are being decided; [what makes each counter
+work](../balance/counter-target-review.md)). What is suspected and measured so far:
 [balance-watch-list.md](balance-watch-list.md). The tools still to be built: [balance-plan.md](balance-plan.md).
 
 ## The loop
@@ -187,6 +187,18 @@ dotnet run -c Release --project runner/LowAgeBalance -- game <map> <plan> <plan>
 - **Before believing it**, compare its growth with what is possible (the power curve) and with a person's game
   (`metrics <save>`, then the same turns side by side): a gap there is the bot's, not the faction's.
 
+### The counter target (before any number)
+
+```powershell
+dotnet run -c Release --project runner/LowAgeBalance -- target   # its page, after every change of counter-target.md
+```
+
+The page ([counter-target.html](../balance/counter-target.html)) knows only who should beat whom. It tells which armies of 1
+to 3 kinds of unit have no answer (every unit that beats one of them loses to another of them), which units have only one, and
+which side is ahead with the best mix on both sides (0 is even), for fights of any size, large and small ones. Changes
+proposed under the target can be ticked, any pair can be tried. A test fails when the page is older than the target. What the
+page can't see is what the arena and playtests are for: who stands in front, walls, and what units do for each other.
+
 ### The dashboard (levels 4 and 5)
 
 ```powershell
@@ -316,10 +328,12 @@ more is needed, which should be rare. Then the entry in the log says which one.
 | A faction, only at some turns | income, first purchases, the starting setup |
 | Nothing in the numbers, but players are unhappy | what they see, how long they wait, what they can decide |
 
-**Counters are made with traits** (the user): who is strong against whom should follow from traits (Light, Armoured,
-Biological, Mechanical, Giant, Celestial, Ranged, Structure), not from a rule about one unit. So a unit meant to answer
-something needs a bonus against a trait its prey has, and a new unit is checked for who is strong against its traits. A
-trait nobody on one side is strong against is a gap or a choice, never an accident.
+**Counters are made with traits** (the user) where a bonus makes them: who is strong against whom should follow from traits
+(Light, Armoured, Biological, Mechanical, Giant, Celestial, Ranged, Structure), not from a rule about one unit. Abilities,
+armour with low or high Health, range, Movement, Initiative and upgrades make counters as well. A trait most units have
+can't tell them apart: a bonus against it is strength against everybody, one against a rare trait may be large. So a unit
+meant to answer something needs a bonus against a trait its prey has, and a new unit is checked for who is strong against
+its traits. A trait nobody on one side is strong against is a gap or a choice, never an accident.
 
 **The UEE's lever (decided):** less strength in the unit, more in what connects units
 ([identities](../balance/identities.md)). So a UEE change is checked twice: the lone unit should get weaker, the ball

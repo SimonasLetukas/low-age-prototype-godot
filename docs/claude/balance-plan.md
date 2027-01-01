@@ -1,7 +1,7 @@
 # Plan: the tools for balancing
 
-Status: **steps 1 to 3, 5, 6, 9 and 10 done**, 7 waits for the user's saves; **next: step 11**, the counter target. 4 and 8 go
-on through it (the user, 2027-01-01).
+Status: **steps 1 to 3, 5, 6, 9 and 10 done**, 7 waits for the user's saves; **11, the counter target, is checked and waits for
+the user's decisions**, then 12. 4 and 8 go on through it (the user, 2027-01-01).
 
 ## Goal
 
@@ -50,7 +50,8 @@ the [watch list](balance-watch-list.md).
   target and the reference for every balance decision; its assumptions are in the file. The arena and the bots can't play
   these fights properly, so what they measured about match-ups may be, and most likely is, wrong: a difference to the
   target is no reason to change the target. Attributes and bonus damage may differ from `data.json`, which follows in
-  time; first the target itself must have no gaps.
+  time; first the target itself must have no gaps. It stays high level: what makes a counter (a bonus, an ability, armour with
+  low or high Health, range, Movement, Initiative, an upgrade) isn't in it and may change freely.
 - **One thing at a time** (2027-01-01): keeping games on the server waits until the counters are settled.
 
 ## Steps (one PR each)
@@ -119,28 +120,24 @@ the [watch list](balance-watch-list.md).
    then; an AI opponent doesn't.
    The menu also has the settings that take effect at once, and no others: no gameplay options, nothing that needs the
    game to load again (the user, 2027-01-01).
-11. **The counter target, without gaps** (the user, 2027-01-01). The target ([counter-target.md](../balance/counter-target.md))
-   is read as a theory, before any number: is there a situation without an answer? Each finding goes to the user, who
-   changes the target or says why it is fine. What to look for:
-   - *Contradictions:* the rows agree wherever both name each other. Undefined are the 9 pairs of two units that are both
-     countered by all: Slave with Surfer, Engineer and Ballista; Surfer, Engineer, Cannon and Ballista among themselves.
-   - *One answer only:* Hawk (Quickdraw), Cannon (Leader), Gorger (Vessel), Camou (Horrior), Mummy (Mortar) and Parasite
-     (Hawk) have one counter on the other side. What if that one is late, dear, dead, or can't get there?
-   - *Mixed armies:* two or three units that cover each other's counters, so that the answer to each loses to its
-     companion. For every pair and trio of a side: does the other side have a mix that beats it?
-   - *Massed armies:* one unit in numbers, areas and range growing with numbers, and room to stand on the map; a counter
-     that works one against one but not ten against ten, or the other way round ("counter" means either).
-   - *Time:* which answers exist when the unit first appears (what it costs, what has to be built and researched before).
-   - *Units that can't be counters by themselves:* machines that need operators or don't move, the only Leader, the
-     Surfer that leaves a Horrior, and structures, which the target has no rows for (only the bonuses against them).
-   - *Attributes:* whether attributes and bonuses can carry the target at all: who is hit by which bonus, where a counter
-     has none (16 of the 52 named) and has to come from stats or abilities, and where a bonus also hits units it shouldn't.
+11. **The counter target, without gaps** (the user, 2027-01-01). *Checked; the changes wait for the user.* Read as a theory,
+   before any number: is there an army without an answer? Every counter's lever counts, not only the bonus, and upgraded
+   units do, too. What was found, what was tried instead and what makes each of the 52 counters work: [the
+   review](../balance/counter-target-review.md).
+   - As written, 12 of the Revelators' 175 armies of up to 3 kinds have no answer, above all Quickdraw with the Big Bad Bull
+     or the Leader, and nobody beats the Cannon. Six changes close all of it but two armies of three in small fights, and
+     leave large fights leaning to the UEE and small ones to the Revelators.
+   - Nine changes are [proposed under the target](../balance/counter-target.md#proposed-changes) (7 to 9: pairs nobody decides,
+     Revelators among themselves, conditions in brackets). `target` makes a page to tick them on and to try others.
+   - *Left:* the user decides them in the sheet. Then the copy follows, the proposals and the review's gaps go, and what makes
+     each counter work stays. New changes are checked with the page.
 12. **From today to the target.** Once the target is settled: single scenarios fleshed out (what the fight looks like, what
    each side does, what decides it), then what today's data gives next to it and the way there in small steps, attributes
-   and bonuses in the data first, each with its log entry. The open questions wait for it: the intents of step 4 (Parasite,
-   Hawk, Vessel, Engineer, the machines, the structures), the guesses in [tricks.md](../balance/tricks.md), and whether
-   a mobile unit should beat the Big Bad Bull. What can't be measured until a bot plays it properly is settled by reasoning
-   and playtests.
+   and bonuses in the data first, each with its log entry. Eight counters lack something to work so far (the review has what
+   would do), and three things aren't in the target yet: walls, structures, and who stands in front. The open questions wait
+   for it: the intents of step 4 (Parasite, Hawk, Vessel, Engineer, the machines, the structures), the guesses in
+   [tricks.md](../balance/tricks.md), and whether a mobile unit should beat the Big Bad Bull. What can't be measured until a
+   bot plays it properly is settled by reasoning and playtests.
 13. **Every game kept** (waits, see "Decisions"). When a game ends or breaks off, its save and its metrics go to the
     server and into the storage bucket, with `data.json` once per hash, and the dashboard reads them from there (the
     user). Any client has all of it, so one is enough to send it. A save is written when a planning phase starts, so it

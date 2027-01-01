@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Low Age counter target</title>
+<meta name="claude:search" content="Who should beat whom in The Low Age, a turn-based war game: a grid of all units on olive ground, with proposed changes to tick. Tap a pair to change who wins, and see at once which armies have no answer, which units have only one, and which side is ahead. Also: counter table, unit matchups, balance target, gap check.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Karla:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f4f3ea,#1b1c17);--panel:light-dark(#ffffff,#26271f);--ink:light-dark(#1f2018,#edecdf);--soft:light-dark(#5d5e4e,#a9aa96);
+  --line:light-dark(#d9d8c6,#3b3c31);--ground:#5c5d44;--groundink:#f6f5e6;--tile:#6d6e52;
+  --good:light-dark(#1d7f62,#5cc9a0);--goodbg:#cfe9dd;--goodink:#125440;--badbg:#f8d6c3;--badink:#8a3208;--mark:#f2e37c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Karla,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 6px;font-weight:800}
+h2{font-size:24px;line-height:1.15;margin:28px 0 8px;font-weight:800}h3{font-size:16px;margin:14px 0 2px}
+p{margin:0 0 10px;max-width:66ch}ul{list-style:none;margin:0;padding:0}
+.soft{color:var(--soft)}small{font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--mark);outline-offset:1px}
+.board{background:var(--ground);color:var(--groundink);padding:24px max(4vw,12px) 20px}
+.rest{padding:0 max(4vw,16px) 40px}
+fieldset{border:0;padding:0;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:6px}fieldset[hidden]{display:none}legend{position:absolute;clip-path:inset(50%)}
+.opt{border:1px solid var(--line);background:none;border-radius:4px;padding:0 12px;min-height:44px}
+.opt[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.board .opt{border-color:#8b8c6d}.board .opt[aria-pressed=true]{background:var(--groundink);color:#1f2018}
+table{border-collapse:separate;border-spacing:2px;width:100%;max-width:600px;table-layout:fixed;font-size:14px;line-height:1.1}
+th{font-weight:600;text-align:left;padding:0 4px 0 0}
+thead th{height:88px;vertical-align:bottom;padding:0 0 4px}thead span{writing-mode:vertical-rl;transform:rotate(180deg);margin:auto;display:block}
+thead th:first-child{width:25%}
+td{padding:0;height:34px}
+td button{display:block;width:100%;height:34px;border:0;padding:0;background:var(--tile);color:var(--groundink);position:relative;font-size:13px}
+td button.w{background:var(--goodbg);color:var(--goodink)}td button.l{background:var(--badbg);color:var(--badink)}
+td button.q{background:repeating-linear-gradient(45deg,var(--tile) 0 5px,#82835f 5px 10px)}
+td button.new::after{content:"";position:absolute;top:3px;right:3px;width:7px;height:7px;border-radius:50%;background:var(--mark);box-shadow:0 0 0 1px #1f2018}
+td button[aria-pressed=true]{outline:3px solid var(--mark);outline-offset:-1px;z-index:1}
+#pair{min-height:104px;margin-top:10px}#pair p{margin:0 0 6px}#pair fieldset{margin:0}
+.sum{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);margin:0 calc(-1*max(4vw,16px));padding:10px max(4vw,16px);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sum dt{font-size:13px;line-height:1.2;color:var(--soft)}.sum dd{margin:0;font-size:24px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}.sum div{display:flex;flex-direction:column;justify-content:space-between}
+#changes li{border-top:1px solid var(--line)}#changes li:last-child{border-bottom:1px solid var(--line)}
+#changes label{display:grid;grid-template-columns:26px 20px minmax(0,1fr);gap:8px;padding:10px 0;min-height:44px;cursor:pointer}
+#changes input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--good)}#changes b{font-variant-numeric:tabular-nums}
+#changes small{display:block;color:var(--soft);line-height:1.35}#changes span span{display:block}#changes span+span{margin-top:8px}
+#open li{padding:2px 0}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+footer{color:var(--soft);font-size:14px;margin-top:28px}footer h2{color:var(--ink);font-size:20px}footer p{margin:0 0 6px}
+@media(min-width:980px){.all{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.board{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 32px}.board>*{margin-left:auto;margin-right:0;max-width:600px}.rest{padding:0 32px 40px;max-width:640px}.sum{margin:0 -32px;padding:14px 32px}}
+@media(max-width:420px){table{font-size:13px;border-spacing:1px}thead th:first-child{width:23%}}
+</style>
+</head>
+<body>
+<div class="all">
+<section class="board">
+  <h1>Who should beat whom</h1>
+  <fieldset id="sides"><legend>Which units</legend></fieldset>
+  <fieldset id="size"><legend>Size of the fight</legend></fieldset>
+  <table id="table"></table>
+  <div id="pair" aria-live="polite"></div>
+</section>
+<section class="rest">
+  <dl class="sum" id="sum" aria-live="polite"></dl>
+  <h2>Proposed changes</h2>
+  <ul id="changes"></ul>
+  <h2>Still open</h2>
+  <div id="open"></div>
+  <h2>Your choice</h2>
+  <p id="choice"></p>
+  <div class="acts"><button class="opt" id="copy">Copy</button><button class="opt" id="reset">Start over</button></div>
+  <footer>
+    <h2>How to read it</h2>
+    <p>▲ the row's unit wins, ▼ the column's, · even, ? both are countered by all, so nobody says. △ ▽ only under a condition. Yellow dot: changed.</p>
+    <p><b>No answer</b>: armies of 1 to 3 kinds of unit in which every unit that beats one of them loses to another of them. <span id="single"></span></p>
+    <p><b>Ahead</b>: with the best mix on both sides. 0 is even, 1 wins every pair.</p>
+    <p>It knows only who beats whom: no front line, no walls, and not what units do for each other.</p>
+  </footer>
+</section>
+</div>
+<script>
+{
+const D={"units":[{"name":"Leader","faction":"Revelators","attributes":["Celestial"],"attackBonus":"Biological","notes":"Single","isSingle":true},{"name":"Slave","faction":"Revelators","attributes":["Biological","Light"],"attackBonus":"Celestial","notes":"","isSingle":false},{"name":"Quickdraw","faction":"Revelators","attributes":["Biological","Light","Ranged"],"attackBonus":"Armoured","notes":"","isSingle":false},{"name":"Gorger","faction":"Revelators","attributes":["Biological","Light"],"attackBonus":"Biological","notes":"","isSingle":false},{"name":"Camou","faction":"Revelators","attributes":["Biological","Light"],"attackBonus":"Giant","notes":"","isSingle":false},{"name":"Shaman","faction":"Revelators","attributes":["Biological","Light","Ranged"],"attackBonus":"Ranged","notes":"","isSingle":false},{"name":"Pyre","faction":"Revelators","attributes":["Mechanical","Armoured","Ranged"],"attackBonus":"Armoured","notes":"","isSingle":false},{"name":"Big Bad Bull","faction":"Revelators","attributes":["Biological","Giant"],"attackBonus":"Light","notes":"","isSingle":false},{"name":"Mummy","faction":"Revelators","attributes":["Biological","Armoured"],"attackBonus":"Structure","notes":"Siege; includes Roach","isSingle":false},{"name":"Parasite","faction":"Revelators","attributes":["Celestial"],"attackBonus":"","notes":"","isSingle":false},{"name":"Horrior","faction":"UEE","attributes":["Biological","Armoured"],"attackBonus":"Light","notes":"","isSingle":false},{"name":"Surfer","faction":"UEE","attributes":["Biological","Light"],"attackBonus":"Light","notes":"Resulting Horrior is not considered in \"countered by\"","isSingle":false},{"name":"Marksman","faction":"UEE","attributes":["Biological","Light","Ranged"],"attackBonus":"Ranged","notes":"","isSingle":false},{"name":"Mortar","faction":"UEE","attributes":["Biological","Armoured","Ranged"],"attackBonus":"Armoured","notes":"","isSingle":false},{"name":"Hawk","faction":"UEE","attributes":["Biological","Light"],"attackBonus":"Celestial","notes":"","isSingle":false},{"name":"Engineer","faction":"UEE","attributes":["Biological","Light"],"attackBonus":"Mechanical","notes":"","isSingle":false},{"name":"Vessel","faction":"UEE","attributes":["Mechanical","Giant"],"attackBonus":"Biological","notes":"","isSingle":false},{"name":"Cannon","faction":"UEE","attributes":["Mechanical","Armoured"],"attackBonus":"Structure","notes":"Siege","isSingle":false},{"name":"Ballista","faction":"UEE","attributes":["Mechanical","Light","Ranged"],"attackBonus":"Giant","notes":"Immobile","isSingle":false},{"name":"Omen","faction":"UEE","attributes":["Celestial"],"attackBonus":"Biological","notes":"","isSingle":false}],"pairs":[{"first":"Leader","second":"Slave","result":-1,"condition":""},{"first":"Leader","second":"Quickdraw","result":1,"condition":""},{"first":"Leader","second":"Gorger","result":1,"condition":""},{"first":"Leader","second":"Camou","result":-1,"condition":""},{"first":"Leader","second":"Shaman","result":1,"condition":""},{"first":"Leader","second":"Pyre","result":1,"condition":""},{"first":"Leader","second":"Big Bad Bull","result":1,"condition":""},{"first":"Leader","second":"Mummy","result":1,"condition":""},{"first":"Leader","second":"Parasite","result":1,"condition":""},{"first":"Leader","second":"Horrior","result":1,"condition":""},{"first":"Leader","second":"Surfer","result":1,"condition":""},{"first":"Leader","second":"Marksman","result":1,"condition":""},{"first":"Leader","second":"Mortar","result":-1,"condition":""},{"first":"Leader","second":"Hawk","result":-1,"condition":""},{"first":"Leader","second":"Engineer","result":1,"condition":""},{"first":"Leader","second":"Vessel","result":1,"condition":""},{"first":"Leader","second":"Cannon","result":1,"condition":""},{"first":"Leader","second":"Ballista","result":1,"condition":""},{"first":"Leader","second":"Omen","result":1,"condition":""},{"first":"Slave","second":"Quickdraw","result":-1,"condition":""},{"first":"Slave","second":"Gorger","result":-1,"condition":""},{"first":"Slave","second":"Camou","result":-1,"condition":""},{"first":"Slave","second":"Shaman","result":-1,"condition":""},{"first":"Slave","second":"Pyre","result":-1,"condition":""},{"first":"Slave","second":"Big Bad Bull","result":-1,"condition":""},{"first":"Slave","second":"Mummy","result":-1,"condition":""},{"first":"Slave","second":"Parasite","result":1,"condition":""},{"first":"Slave","second":"Horrior","result":-1,"condition":""},{"first":"Slave","second":"Surfer","result":null,"condition":""},{"first":"Slave","second":"Marksman","result":-1,"condition":""},{"first":"Slave","second":"Mortar","result":-1,"condition":""},{"first":"Slave","second":"Hawk","result":-1,"condition":""},{"first":"Slave","second":"Engineer","result":null,"condition":""},{"first":"Slave","second":"Vessel","result":-1,"condition":""},{"first":"Slave","second":"Cannon","result":-1,"condition":""},{"first":"Slave","second":"Ballista","result":null,"condition":""},{"first":"Slave","second":"Omen","result":1,"condition":""},{"first":"Quickdraw","second":"Gorger","result":-1,"condition":""},{"first":"Quickdraw","second":"Camou","result":1,"condition":""},{"first":"Quickdraw","second":"Shaman","result":-1,"condition":""},{"first":"Quickdraw","second":"Pyre","result":1,"condition":""},{"first":"Quickdraw","second":"Big Bad Bull","result":0,"condition":""},{"first":"Quickdraw","second":"Mummy","result":0,"condition":""},{"first":"Quickdraw","second":"Parasite","result":0,"condition":""},{"first":"Quickdraw","second":"Horrior","result":0,"condition":""},{"first":"Quickdraw","second":"Surfer","result":-1,"condition":""},{"first":"Quickdraw","second":"Marksman","result":-1,"condition":""},{"first":"Quickdraw","second":"Mortar","result":1,"condition":""},{"first":"Quickdraw","second":"Hawk","result":1,"condition":""},{"first":"Quickdraw","second":"Engineer","result":1,"condition":""},{"first":"Quickdraw","second":"Vessel","result":0,"condition":""},{"first":"Quickdraw","second":"Cannon","result":0,"condition":""},{"first":"Quickdraw","second":"Ballista","result":1,"condition":""},{"first":"Quickdraw","second":"Omen","result":0,"condition":""},{"first":"Gorger","second":"Camou","result":0,"condition":""},{"first":"Gorger","second":"Shaman","result":0,"condition":""},{"first":"Gorger","second":"Pyre","result":-1,"condition":""},{"first":"Gorger","second":"Big Bad Bull","result":0,"condition":""},{"first":"Gorger","second":"Mummy","result":0,"condition":""},{"first":"Gorger","second":"Parasite","result":0,"condition":""},{"first":"Gorger","second":"Horrior","result":0,"condition":""},{"first":"Gorger","second":"Surfer","result":1,"condition":""},{"first":"Gorger","second":"Marksman","result":1,"condition":""},{"first":"Gorger","second":"Mortar","result":0,"condition":""},{"first":"Gorger","second":"Hawk","result":0,"condition":""},{"first":"Gorger","second":"Engineer","result":1,"condition":""},{"first":"Gorger","second":"Vessel","result":-1,"condition":""},{"first":"Gorger","second":"Cannon","result":0,"condition":""},{"first":"Gorger","second":"Ballista","result":1,"condition":""},{"first":"Gorger","second":"Omen","result":0,"condition":""},{"first":"Camou","second":"Shaman","result":0,"condition":""},{"first":"Camou","second":"Pyre","result":0,"condition":""},{"first":"Camou","second":"Big Bad Bull","result":1,"condition":""},{"first":"Camou","second":"Mummy","result":0,"condition":""},{"first":"Camou","second":"Parasite","result":0,"condition":""},{"first":"Camou","second":"Horrior","result":-1,"condition":""},{"first":"Camou","second":"Surfer","result":1,"condition":""},{"first":"Camou","second":"Marksman","result":0,"condition":""},{"first":"Camou","second":"Mortar","result":0,"condition":""},{"first":"Camou","second":"Hawk","result":0,"condition":""},{"first":"Camou","second":"Engineer","result":1,"condition":""},{"first":"Camou","second":"Vessel","result":1,"condition":""},{"first":"Camou","second":"Cannon","result":0,"condition":""},{"first":"Camou","second":"Ballista","result":1,"condition":""},{"first":"Camou","second":"Omen","result":0,"condition":""},{"first":"Shaman","second":"Pyre","result":1,"condition":""},{"first":"Shaman","second":"Big Bad Bull","result":-1,"condition":""},{"first":"Shaman","second":"Mummy","result":0,"condition":""},{"first":"Shaman","second":"Parasite","result":0,"condition":""},{"first":"Shaman","second":"Horrior","result":-1,"condition":""},{"first":"Shaman","second":"Surfer","result":1,"condition":""},{"first":"Shaman","second":"Marksman","result":-1,"condition":""},{"first":"Shaman","second":"Mortar","result":1,"condition":""},{"first":"Shaman","second":"Hawk","result":0,"condition":""},{"first":"Shaman","second":"Engineer","result":1,"condition":""},{"first":"Shaman","second":"Vessel","result":0,"condition":""},{"first":"Shaman","second":"Cannon","result":0,"condition":""},{"first":"Shaman","second":"Ballista","result":1,"condition":""},{"first":"Shaman","second":"Omen","result":0,"condition":""},{"first":"Pyre","second":"Big Bad Bull","result":0,"condition":""},{"first":"Pyre","second":"Mummy","result":1,"condition":""},{"first":"Pyre","second":"Parasite","result":0,"condition":""},{"first":"Pyre","second":"Horrior","result":1,"condition":""},{"first":"Pyre","second":"Surfer","result":1,"condition":""},{"first":"Pyre","second":"Marksman","result":0,"condition":""},{"first":"Pyre","second":"Mortar","result":0,"condition":""},{"first":"Pyre","second":"Hawk","result":0,"condition":""},{"first":"Pyre","second":"Engineer","result":-1,"condition":""},{"first":"Pyre","second":"Vessel","result":0,"condition":""},{"first":"Pyre","second":"Cannon","result":0,"condition":""},{"first":"Pyre","second":"Ballista","result":1,"condition":""},{"first":"Pyre","second":"Omen","result":-1,"condition":""},{"first":"Big Bad Bull","second":"Mummy","result":0,"condition":""},{"first":"Big Bad Bull","second":"Parasite","result":-1,"condition":""},{"first":"Big Bad Bull","second":"Horrior","result":0,"condition":""},{"first":"Big Bad Bull","second":"Surfer","result":1,"condition":""},{"first":"Big Bad Bull","second":"Marksman","result":1,"condition":""},{"first":"Big Bad Bull","second":"Mortar","result":-1,"condition":""},{"first":"Big Bad Bull","second":"Hawk","result":0,"condition":""},{"first":"Big Bad Bull","second":"Engineer","result":1,"condition":""},{"first":"Big Bad Bull","second":"Vessel","result":0,"condition":""},{"first":"Big Bad Bull","second":"Cannon","result":0,"condition":""},{"first":"Big Bad Bull","second":"Ballista","result":-1,"condition":""},{"first":"Big Bad Bull","second":"Omen","result":0,"condition":""},{"first":"Mummy","second":"Parasite","result":0,"condition":""},{"first":"Mummy","second":"Horrior","result":0,"condition":""},{"first":"Mummy","second":"Surfer","result":1,"condition":""},{"first":"Mummy","second":"Marksman","result":0,"condition":""},{"first":"Mummy","second":"Mortar","result":-1,"condition":""},{"first":"Mummy","second":"Hawk","result":0,"condition":""},{"first":"Mummy","second":"Engineer","result":1,"condition":""},{"first":"Mummy","second":"Vessel","result":0,"condition":""},{"first":"Mummy","second":"Cannon","result":0,"condition":""},{"first":"Mummy","second":"Ballista","result":1,"condition":""},{"first":"Mummy","second":"Omen","result":0,"condition":""},{"first":"Parasite","second":"Horrior","result":1,"condition":""},{"first":"Parasite","second":"Surfer","result":1,"condition":""},{"first":"Parasite","second":"Marksman","result":0,"condition":""},{"first":"Parasite","second":"Mortar","result":0,"condition":""},{"first":"Parasite","second":"Hawk","result":-1,"condition":""},{"first":"Parasite","second":"Engineer","result":1,"condition":""},{"first":"Parasite","second":"Vessel","result":0,"condition":""},{"first":"Parasite","second":"Cannon","result":0,"condition":""},{"first":"Parasite","second":"Ballista","result":1,"condition":""},{"first":"Parasite","second":"Omen","result":1,"condition":""},{"first":"Horrior","second":"Surfer","result":1,"condition":""},{"first":"Horrior","second":"Marksman","result":1,"condition":""},{"first":"Horrior","second":"Mortar","result":-1,"condition":""},{"first":"Horrior","second":"Hawk","result":0,"condition":""},{"first":"Horrior","second":"Engineer","result":1,"condition":""},{"first":"Horrior","second":"Vessel","result":0,"condition":""},{"first":"Horrior","second":"Cannon","result":1,"condition":""},{"first":"Horrior","second":"Ballista","result":-1,"condition":""},{"first":"Horrior","second":"Omen","result":0,"condition":""},{"first":"Surfer","second":"Marksman","result":1,"condition":""},{"first":"Surfer","second":"Mortar","result":-1,"condition":""},{"first":"Surfer","second":"Hawk","result":-1,"condition":""},{"first":"Surfer","second":"Engineer","result":null,"condition":""},{"first":"Surfer","second":"Vessel","result":-1,"condition":""},{"first":"Surfer","second":"Cannon","result":null,"condition":""},{"first":"Surfer","second":"Ballista","result":null,"condition":""},{"first":"Surfer","second":"Omen","result":-1,"condition":""},{"first":"Marksman","second":"Mortar","result":1,"condition":""},{"first":"Marksman","second":"Hawk","result":1,"condition":""},{"first":"Marksman","second":"Engineer","result":1,"condition":""},{"first":"Marksman","second":"Vessel","result":0,"condition":""},{"first":"Marksman","second":"Cannon","result":1,"condition":""},{"first":"Marksman","second":"Ballista","result":1,"condition":""},{"first":"Marksman","second":"Omen","result":-1,"condition":""},{"first":"Mortar","second":"Hawk","result":0,"condition":""},{"first":"Mortar","second":"Engineer","result":1,"condition":""},{"first":"Mortar","second":"Vessel","result":1,"condition":""},{"first":"Mortar","second":"Cannon","result":1,"condition":""},{"first":"Mortar","second":"Ballista","result":1,"condition":""},{"first":"Mortar","second":"Omen","result":-1,"condition":""},{"first":"Hawk","second":"Engineer","result":1,"condition":""},{"first":"Hawk","second":"Vessel","result":0,"condition":""},{"first":"Hawk","second":"Cannon","result":1,"condition":""},{"first":"Hawk","second":"Ballista","result":1,"condition":""},{"first":"Hawk","second":"Omen","result":1,"condition":""},{"first":"Engineer","second":"Vessel","result":1,"condition":""},{"first":"Engineer","second":"Cannon","result":null,"condition":""},{"first":"Engineer","second":"Ballista","result":null,"condition":""},{"first":"Engineer","second":"Omen","result":-1,"condition":""},{"first":"Vessel","second":"Cannon","result":-1,"condition":""},{"first":"Vessel","second":"Ballista","result":-1,"condition":""},{"first":"Vessel","second":"Omen","result":1,"condition":""},{"first":"Cannon","second":"Ballista","result":null,"condition":""},{"first":"Cannon","second":"Omen","result":-1,"condition":""},{"first":"Ballista","second":"Omen","result":1,"condition":""}],"changes":[{"number":"1","why":"Nobody but the Leader beats it, though alone it should have no chance","pairs":[{"first":"Leader","second":"Cannon","result":1,"condition":""},{"first":"Slave","second":"Cannon","result":1,"condition":""},{"first":"Quickdraw","second":"Cannon","result":1,"condition":""},{"first":"Gorger","second":"Cannon","result":1,"condition":""},{"first":"Camou","second":"Cannon","result":1,"condition":""},{"first":"Shaman","second":"Cannon","result":1,"condition":""},{"first":"Pyre","second":"Cannon","result":1,"condition":""},{"first":"Big Bad Bull","second":"Cannon","result":1,"condition":""},{"first":"Mummy","second":"Cannon","result":1,"condition":""},{"first":"Parasite","second":"Cannon","result":1,"condition":""}]},{"number":"2","why":"Nothing beats him before turn 14, though the first Horrior should make him run","pairs":[{"first":"Leader","second":"Horrior","result":-1,"condition":""}]},{"number":"3","why":"Its only answer, the Vessel, comes 27 turns after it. Its blast does 3 of a Horrior's 37","pairs":[{"first":"Gorger","second":"Horrior","result":-1,"condition":""}]},{"number":"4","why":"Quickdraw and Bull together have no answer. The Horrior a Surfer leaves holds the Bull","pairs":[{"first":"Big Bad Bull","second":"Surfer","result":0,"condition":""}]},{"number":"5","why":"In large fights nobody beats the Vessel: Camou is good alone only. A spit does 12 of its 60","pairs":[{"first":"Mummy","second":"Vessel","result":1,"condition":"in numbers, with Corrosive Spit"}]},{"number":"6","why":"Every Revelator army that still has no answer has a Quickdraw in it. The Mortar keeps the Shaman as its answer","pairs":[{"first":"Quickdraw","second":"Mortar","result":0,"condition":""}]},{"number":"7","why":"Both are countered by all: nobody says who wins. Its bonus hits Light, and it outruns a Cannon","pairs":[{"first":"Slave","second":"Surfer","result":-1,"condition":""},{"first":"Surfer","second":"Engineer","result":1,"condition":""},{"first":"Surfer","second":"Cannon","result":1,"condition":""}]},{"number":"7","why":"Its bonus hits Mechanical","pairs":[{"first":"Engineer","second":"Cannon","result":1,"condition":""}]},{"number":"7","why":"A Ballista can't walk away from the blast","pairs":[{"first":"Cannon","second":"Ballista","result":1,"condition":""}]},{"number":"7","why":"","pairs":[{"first":"Slave","second":"Engineer","result":0,"condition":""},{"first":"Slave","second":"Ballista","result":0,"condition":""}]},{"number":"7","why":"","pairs":[{"first":"Surfer","second":"Ballista","result":0,"condition":""},{"first":"Engineer","second":"Ballista","result":0,"condition":""}]},{"number":"8","why":"Between Revelators, Shaman with Camou or Parasite has no answer. A Shaman does 1 to it","pairs":[{"first":"Camou","second":"Shaman","result":1,"condition":""}]},{"number":"9","why":"Silent Assassin needs no friend within 4","pairs":[{"first":"Leader","second":"Camou","result":-1,"condition":"alone"},{"first":"Camou","second":"Big Bad Bull","result":1,"condition":"alone"},{"first":"Camou","second":"Vessel","result":1,"condition":"alone"}]},{"number":"9","why":"A blast pays when it hits two or more","pairs":[{"first":"Quickdraw","second":"Gorger","result":-1,"condition":"in numbers"},{"first":"Gorger","second":"Marksman","result":1,"condition":"in numbers"}]},{"number":"9","why":"A shell hits every Bull next to its target; alone it lands two before the Bull is there","pairs":[{"first":"Big Bad Bull","second":"Mortar","result":-1,"condition":"in numbers"}]},{"number":"9","why":"50 shells without it, 9 with it","pairs":[{"first":"Leader","second":"Mortar","result":-1,"condition":"in numbers, with Piercing Blast"}]},{"number":"9","why":"Whom it possesses needs friends next to it to hit","pairs":[{"first":"Big Bad Bull","second":"Parasite","result":-1,"condition":"in numbers"},{"first":"Parasite","second":"Horrior","result":1,"condition":"in numbers"}]},{"number":"9","why":"Alone a Camou wins, 3 strikes against 5 actions","pairs":[{"first":"Quickdraw","second":"Camou","result":1,"condition":"in numbers"}]},{"number":"9","why":"15 strikes before, 60 after","pairs":[{"first":"Engineer","second":"Vessel","result":1,"condition":"until it fortifies"}]}]};
+const $=id=>document.getElementById(id),esc=t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const unit={};D.units.forEach((u,at)=>unit[u.name]={...u,at});
+const factions=[...new Set(D.units.map(u=>u.faction))],of=f=>D.units.filter(u=>u.faction===f).map(u=>u.name);
+// Two factions against each other first, then each against itself
+const tabs=factions.flatMap((f,i)=>factions.slice(i+1).map(g=>[f,g])).concat(factions.map(f=>[f,f]));
+const first=(a,b)=>unit[a].at<unit[b].at,key=(a,b)=>first(a,b)?`${a}|${b}`:`${b}|${a}`;
+const numbers=[...new Set(D.changes.map(c=>c.number))];
+const sheet=Object.fromEntries(D.pairs.map(p=>[key(p.first,p.second),{r:p.result,c:p.condition}]));
+const KEY='low-age-target',start=()=>({on:[],own:{},tab:0,size:'any',at:null});
+let s=start(),now={},sized=false;
+const keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}};
+
+const settle=()=>{now={...sheet};
+  D.changes.filter(c=>s.on.includes(c.number)).forEach(c=>c.pairs.forEach(p=>now[key(p.first,p.second)]={r:p.result,c:p.condition}));
+  for(const k in s.own)if(sheet[k])now[k]={r:s.own[k],c:''}
+  // The size of a fight only matters where a condition names one
+  sized=Object.values(now).some(p=>ALONE.test(p.c)||MANY.test(p.c));if(!sized)s.size='any'};
+const ALONE=/\balone\b/,MANY=/\bin numbers\b/,holds=c=>!(s.size==='large'&&ALONE.test(c)||s.size==='small'&&MANY.test(c));
+// 1 when a beats b, -1 the other way around
+const beats=(a,b)=>{if(a===b)return 0;const p=now[key(a,b)],r=p.r&&holds(p.c)?p.r:0;return first(a,b)?r:-r};
+
+const armies=(list,n)=>n?list.flatMap((u,i)=>armies(list.slice(i+1),n-1).map(a=>[u,...a])):[[]];
+const answers=(army,foes)=>foes.filter(f=>!unit[f].isSingle&&army.some(u=>beats(f,u)>0)&&army.every(u=>beats(f,u)>=0));
+const unanswered=(mine,foes)=>[1,2,3].flatMap(n=>armies(mine,n)).filter(a=>!answers(a,foes).length);
+const smallest=list=>list.filter(a=>!list.some(b=>b.length<a.length&&b.every(u=>a.includes(u))));
+// How far ahead the rows are with the best mix on both sides: a matrix game, solved by the simplex method
+const ahead=A=>{
+  const m=A.length,n=A[0].length,end=n+m,T=A.map((r,i)=>[...r.map(v=>v+2),...A.map((_,k)=>+(k===i)),1]),z=[...Array(n).fill(-1),...Array(m+1).fill(0)];
+  for(let step=0;step<999;step++){
+    const c=z.findIndex((v,k)=>k<end&&v<-1e-9);if(c<0)break;
+    let r=-1;T.forEach((row,i)=>{if(row[c]>1e-9&&(r<0||row[end]/row[c]<T[r][end]/T[r][c]))r=i});
+    const by=T[r][c];T[r]=T[r].map(v=>v/by);
+    [...T.filter((_,i)=>i!==r),z].forEach(row=>{const f=row[c];if(f)T[r].forEach((v,k)=>{row[k]-=f*v})});
+  }
+  return 1/z[end]-2};
+const sides=()=>{const [f,g]=tabs[s.tab];return{rows:of(f),cols:of(g),f,g,mirror:f===g}};
+const says=(a,b,p)=>{const r=first(a,b)?p.r:p.r&&-p.r,c=p.c?`, ${p.c}`:'';return r===null?`${a} and ${b}: nobody says`:r===0?`${a} and ${b} even`:`${r>0?a:b} beats ${r>0?b:a}${c}`};
+
+const options=(id,list,at)=>{const f=$(id);f.querySelectorAll('button').forEach(b=>b.remove());
+  f.insertAdjacentHTML('beforeend',list.map(([v,t])=>`<button class="opt" id="${id}-${v}" data-v="${v}" aria-pressed="${v===at}">${esc(t)}</button>`).join(''))};
+function draw(){
+  settle();keep();
+  const {rows,cols,f,g,mirror}=sides();
+  options('sides',tabs.map(([a,b],i)=>[i,a===b?`${a} only`:`${a} and ${b}`]),s.tab);
+  options('size',sized?[['any','Any size'],['large','Large fights'],['small','Small fights']]:[],s.size);$('size').hidden=!sized;
+  $('table').innerHTML=`<thead><tr><th></th>${cols.map(u=>`<th scope="col"><span>${esc(u)}</span></th>`).join('')}</tr></thead><tbody>${rows.map(a=>`<tr><th scope="row">${esc(a)}</th>${cols.map(b=>{
+    if(a===b)return'<td></td>';
+    const k=key(a,b),p=now[k],r=beats(a,b),open=p.r===null,was=sheet[k],c=p.c&&r?1:0;
+    return `<td><button data-k="${esc(k)}" data-a="${esc(a)}" data-b="${esc(b)}" aria-pressed="${s.at===k}" class="${open?'q':r>0?'w':r<0?'l':''}${p.r!==was.r||p.c!==was.c?' new':''}" aria-label="${esc(says(a,b,p))}">${open?'?':r>0?'▲△'[c]:r<0?'▼▽'[c]:'·'}</button></td>`}).join('')}</tr>`).join('')}</tbody>`;
+  pair();
+
+  const mine=unanswered(rows,cols),theirs=mirror?[]:unanswered(cols,rows),single=u=>!unit[u].isSingle;
+  const lead=mirror?0:ahead(rows.filter(single).map(a=>cols.filter(single).map(b=>beats(a,b)))),even=Math.abs(lead)<.005;
+  const cell=(t,v)=>`<div><dt>${esc(t)}</dt><dd>${v}</dd></div>`;
+  $('sum').innerHTML=cell(`${f}, no answer`,mine.length)+(mirror?'':cell(`${g}, no answer`,theirs.length)+cell(even?'Ahead':`${lead>0?f:g} ahead by`,even?'nobody':Math.abs(lead).toFixed(2)));
+
+  const list=(title,all,none)=>`<h3>${esc(title)}</h3>${all.length?`<ul>${all.map(t=>`<li>${t}</li>`).join('')}</ul>`:`<p class="soft">${none}</p>`}`;
+  const bold=a=>a.map(u=>`<b>${esc(u)}</b>`).join(' + ');
+  const one=(us,foes)=>us.map(u=>[u,foes.filter(x=>single(x)&&beats(x,u)>0)]).filter(x=>x[1].length===1).map(([u,[x]])=>`<b>${esc(u)}</b>: ${esc(x)}`);
+  const open=[...new Set(rows.flatMap(a=>cols.filter(b=>a!==b&&now[key(a,b)].r===null).map(b=>key(a,b))))];
+  $('open').innerHTML=list(`${f}, no answer`,smallest(mine).map(bold),'None up to 3 kinds.')+(mirror?'':list(`${g}, no answer`,smallest(theirs).map(bold),'None up to 3 kinds.'))
+    +list('Only one answer',one(rows,cols).concat(mirror?[]:one(cols,rows)),'None.')+list('Nobody says who wins',open.map(k=>esc(k.replace('|',' and '))),'None.');
+
+  $('changes').innerHTML=numbers.map(n=>{const id=esc(n);return `<li><label><input type="checkbox" id="change-${id}" data-n="${id}"${s.on.includes(n)?' checked':''}><b>${id}</b><span>${D.changes.filter(c=>c.number===n).map(c=>`<span>${esc(told(c))}<small>${esc(c.why)}</small></span>`).join('')}</span></label></li>`}).join('')||'<li class="soft">None.</li>';
+  $('choice').textContent=choice();
+}
+const names=list=>{const f=factions.find(f=>of(f).filter(u=>list.includes(u)).length>2&&of(f).length<=list.length+1);
+  return f?`all ${f}`:list.length>1?`${list.slice(0,-1).join(', ')} and ${list.at(-1)}`:list[0]};
+// What a row of the changes says: its pairs have one unit in common
+function told({pairs}){
+  const [p]=pairs,u=pairs.length>1?[p.first,p.second].find(u=>pairs.every(q=>q.first===u||q.second===u)):p.result<0?p.second:p.first;
+  const others=names(pairs.map(q=>q.first===u?q.second:q.first)),r=p.first===u?p.result:-p.result,text=r>0?`${u} beats ${others}`:r<0?`${others} beat ${u}`:`${u} even with ${others}`;
+  return text[0].toUpperCase()+text.slice(1)+(p.condition?`, ${p.condition}`:'')}
+function pair(){
+  if(!s.at||!now[s.at]){$('pair').innerHTML='<p>Tap a pair to change it, or tick a change. What stays open follows.</p>';return}
+  const [a,b]=s.at.split('|'),p=now[s.at],was=sheet[s.at];
+  $('pair').innerHTML=`<p><b>${esc(says(a,b,p))}.</b>${p.r!==was.r||p.c!==was.c?` Sheet: ${esc(says(a,b,was))}.`:''}</p><fieldset><legend>Who wins</legend>${[[1,a],[0,'Even'],[-1,b]].map(([r,t])=>`<button class="opt" id="wins-${r}" data-r="${r}" aria-pressed="${p.r===r}">${esc(t)}</button>`).join('')}</fieldset>`}
+function choice(){
+  const own=Object.keys(s.own).map(k=>says(...k.split('|'),{r:s.own[k],c:''}));
+  return (s.on.length?`Changes ${[...s.on].sort((a,b)=>a-b).join(', ')}.`:'None of the changes.')+(own.length?` Also: ${own.join('; ')}.`:'')}
+
+addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  const d=b.dataset,id=b.id;
+  if(d.k)s.at=s.at===d.k?null:d.k;
+  else if(d.r!==undefined){const r=+d.r,k=s.at;delete s.own[k];settle();if(now[k].r!==r)s.own[k]=r}
+  else if(b.closest('#sides')){s.tab=+d.v;s.at=null}
+  else if(b.closest('#size'))s.size=d.v;
+  else if(id==='reset')s={...start(),tab:s.tab,size:s.size};
+  else if(id==='copy'){navigator.clipboard?.writeText(choice()).then(()=>{b.textContent='Copied';setTimeout(()=>{b.textContent='Copy'},1500)},()=>getSelection().selectAllChildren($('choice')));return}
+  else return;
+  draw();if(d.k)document.querySelector(`[data-k="${CSS.escape(d.k)}"]`)?.focus({preventScroll:true});else if(id)$(id)?.focus({preventScroll:true})});
+addEventListener('change',e=>{const n=e.target.dataset?.n;if(!n)return;
+  s.on=e.target.checked?[...s.on,n]:s.on.filter(x=>x!==n);draw();$(`change-${n}`)?.focus({preventScroll:true})});
+const lone=D.units.filter(u=>u.isSingle).map(u=>u.name);
+$('single').textContent=lone.length?`There is only one ${lone.join(', ')}: fine in an army, but never counted as an answer.`:'';
+const open=kept=>{try{s={...start(),...(kept??JSON.parse(localStorage.getItem(KEY)??'{}'))}}catch{}
+  s.on=s.on.filter(n=>numbers.includes(n));if(!tabs[s.tab])s.tab=0;draw()};
+window.claude?.hot?.snapshot(()=>s);
+window.claude?.hot?.ready?window.claude.hot.ready(open):open(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
