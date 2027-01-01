@@ -1,7 +1,7 @@
 # Plan: the rest of the UEE (Power, every structure, the Vessel, the Omen)
 
 Status: **agreed with the user 2026-12-29**, the texts in "Descriptions" as they edited them. Steps 1
-to 9 are done, step 10 is next (it needs the concept art folder).
+to 10 are done, step 11 (the clean-up) is next.
 
 ## Goal
 
@@ -37,7 +37,7 @@ Not in it: dragging a line of walls (decided earlier), `Produce`, balance (costs
 | Vessel | Operated by 3 Engineers, moves and attacks; both abilities *done in steps 6 and 7* |
 | Omen | *Done in step 8.* Before: two plain attacks; in nobody's starting entities |
 | Descriptions | *Done in step 1.* Before: blank on 28 of the 43 units and structures picked from a menu ("Descriptions") |
-| Icons | 44 abilities with a button, 56 behaviours and 8 researches show the placeholder, all of them the UEE's; the fortification has no look |
+| Icons | *Done in step 10.* Before: 44 abilities, 56 behaviours and 8 researches on the placeholder, all of them the UEE's |
 
 Every ability's data was read against the core's handlers; those the rules can run were then switched on in memory and
 played headlessly on the real content (what was seen there is marked *run*). The descriptions are taken as the rule.
@@ -666,11 +666,19 @@ Steps 6 and 7 need nothing from 1 to 5, so the Vessel can come first if wanted; 
      content needs it); custom areas around a stand-in of a turned structure aren't turned; a stand-in doesn't climb
      (buffs aren't copied) and counts in no statistic of units; several creations of one second aim are each judged
      alone.
-10. **Icons** (visual data; the user: once the concept art folder is at hand): every icon still on the placeholder,
-    whichever faction's (decision 14). `git grep "Icon.Placeholder" data/visual/Collections` lists them: 108 today (44
-    abilities, 56 behaviours, 8 researches), and what the steps above add. Each is cut from the concept art's icon
-    sheets or taken from `assets/icons/`, the candidates shown to the user before committing (visual-identity.md,
-    "Icons"). `RealVisualsTests` then checks everything both factions show, researches too (which it doesn't look at
-    today), so that none is left behind. Looked at in the game (buttons, behaviour boxes, the research panel).
+10. **Icons** (done): none of either faction's abilities, behaviours and researches is on the placeholder any more
+    (`RealVisualsTests` checks all of them). The user picked each from candidates shown on a page.
+    - What belongs together shares an icon: both core upgrades (the core with an arrow up), everything of the Rendition
+      (its time left, its blast and its slow too: the user), a Machine or a structure that can't act ("no" sign).
+    - Cut from the icon sheets, but four drawn for it, as no sheet has them (the user's ideas): Power Grid (the improved
+      one with a single bolt), the core upgrades, Assemble Machine (a cog put together), Radio Location (a radar screen
+      with one point found).
+    - On the user's word also: a look for the Vessel's fortification on the ground (`fortification.png`, a
+      see-through lattice), and an icon of
+      its own for the Citadel's Promote Goons (it showed the Build icon).
 11. **The clean-up** (always last, `/implementation-plan`): what lasts moves into the permanent docs, this plan is
-    deleted, the context files are trimmed.
+    deleted, the context files are trimmed, and the temporary files and folders of this plan's steps are deleted: step
+    10's picking pages (`icon-picks.html`, `-2` and `-3`, with the scripts and candidates in the `icons` folder
+    around them) and the saves, photos, look user data, logs and scripts, all in the session's scratch folder
+    (`/private/tmp/claude-502/s/300814372599/scratchpad`), and any look worktree left. To ask the
+    user: three images nothing uses (`icon_arrow_back`, `icon_arrow_up_small`, `icon_arrow_up_smallest`).

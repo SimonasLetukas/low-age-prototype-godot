@@ -20,14 +20,16 @@ these rules are replaced from scratch.
   describes (the user's tile pattern is the standard `Edges` layout). Drawn tiles the game doesn't use are kept out of
   it, in the concept art folder (`unused map tiles.png`).
 - **Icons**: `assets/icons/icon_*.png`, 32×32 white silhouettes, details cut out as see-through (the game tints a
-  behaviour's by its alignment); a resource's icon is its sprite as a silhouette (`icon_resource_*`), two of them for
-  an income of two, an exchange its input, an arrow and its output. `Icon.Placeholder` (a question mark in a dashed
-  frame, so it differs from a deliberate Build icon) stands in for content not drawn yet, but not for anything the
-  Revelators show (`RealVisualsTests`); the UEE's wait for their milestone. An ability's icon is cut from the concept
-  art's icon sheets (`icons 1.png` to `icons 8.png`: 10×10 cells of 50 px, each scaled to 30 px in the 32×32 frame,
-  the pixels of at least half brightness white, the rest see-through), candidates shown to the user to pick before it
-  is committed (decided). Compare them with the panel's stat icons first: a sheet's shield is the Shields stat's icon,
-  a shield struck by arrows the Ranged Armour's.
+  behaviour's by its alignment); a resource's icon is its sprite as a silhouette (`icon_resource_*`), two of them for an
+  income of two, an exchange its input, an arrow and its output. `Icon.Placeholder` (a question mark in a dashed frame,
+  so it differs from a deliberate Build icon) stands in for content not drawn yet; both factions are drawn, so
+  `RealVisualsTests` fails on any left. What belongs together shares one icon: an ability, its behaviours and the
+  research unlocking it, every Power Grid, every Machine. An icon is cut from the concept art's icon sheets
+  (`icons 1.png` to `icons 8.png`: 10×10 cells of 50 px, each less its 3 px border scaled to 30 px (Lanczos) in the
+  32×32 frame, the pixels of at least half brightness white, the rest see-through), or drawn in that frame when no sheet
+  has it, always as candidates shown to the user to pick before it is committed (decided). Compare them with the panel's
+  stat icons first: a sheet's shield is the Shields stat's icon, a shield struck by arrows the Ranged Armour's. A
+  behaviour counting something draws its number over its icon, which then needs a calm middle (the Machine's).
 - **UI colours**: behaviour alignment uses red (negative) / green (positive) modulation (TODO: take from palette).
 
 ## From an image to what the game draws

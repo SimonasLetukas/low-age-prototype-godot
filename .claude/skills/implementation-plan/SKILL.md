@@ -16,7 +16,7 @@ description: How to run a multi-step implementation plan in The Low Age (several
 - Work through the steps in the agreed order, one PR each (a step built on an open PR branches from its pushed branch,
   `origin/<branch>`, and its PR says "Depends on #n"). Once a step's PR is open, remove its worktree (CLAUDE.md,
   Workflow), so the user can check out its commits. Keep the plan's status current in each PR: what was done, what was decided, bugs found along
-  the way (fixed, or registered and listed), follow-ups.
+  the way (fixed, or registered and listed), follow-ups, temporary files for the clean-up to delete.
 - Everything a step learns that outlives the plan (how a system works, rules, decisions with their reason, open
   points) belongs in the permanent docs; the plan only tracks the effort.
 
@@ -60,5 +60,9 @@ When every step is done, the final PR deletes the plan and leaves the context fi
      (with a template when it needs code), so it is found by its description;
    - fix stale statements (check them against the code: "not implemented yet", "still in nodes", old names);
    - keep: rules, how-tos, commands, decisions with their reason, open questions, gotchas.
-4. **Verify**: builds and the fast tests pass (code summaries changed), no dangling links to deleted docs, then the
+4. **Delete the temporary files and folders** the plan's steps made, inside and outside the repository: pages shown to
+   the user to pick from, scratch scripts, saves, photos, logs and user data, throwaway worktrees. Steps list theirs in
+   the plan as they make them, so that none is forgotten. Look at what a folder holds first: only what this work made
+   goes, anything else is the user's to decide.
+5. **Verify**: builds and the fast tests pass (code summaries changed), no dangling links to deleted docs, then the
    PR: what was moved where, what was deleted, the context files' size before and after (the plan left out).

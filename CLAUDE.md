@@ -19,7 +19,7 @@ Deeper reference (read the relevant one before working in that area):
 | [docs/balance/new-faction-brief.md](docs/balance/new-faction-brief.md) | Before giving the Revelators or the UEE a new kind of ability: what is reserved for the third faction |
 | [docs/claude/balance-watch-list.md](docs/claude/balance-watch-list.md) | What is suspected and measured about the balance so far, before suspecting or measuring it again |
 | [docs/claude/balance-plan.md](docs/claude/balance-plan.md) | Implementation plan (steps 1 to 3 done, one point open): the tools for balancing: two starts, the arena, abilities after a move, bots with a plan, swing charts, kept games |
-| [docs/claude/uee-plan.md](docs/claude/uee-plan.md) | Implementation plan (agreed; steps 1 to 9 done): the rest of the UEE: Power (masks, chains of Power Poles, Power Dependency), the Temple, the cores' upgrades, training and research, the Vessel's Absorbent Field and Fortify, the Omen's Rendition (a doodad standing in as a unit), and both factions' missing descriptions |
+| [docs/claude/uee-plan.md](docs/claude/uee-plan.md) | Implementation plan (agreed; steps 1 to 10 done): the rest of the UEE: Power (masks, chains of Power Poles, Power Dependency), the Temple, the cores' upgrades, training and research, the Vessel's Absorbent Field and Fortify, the Omen's Rendition (a doodad standing in as a unit), and both factions' missing descriptions |
 
 Skills (procedures): `/add-content` (new content end to end), `/add-game-event`, `/verify`, `/look-at-the-game`
 (screenshots and view state from a save replayed off screen), `/godot-editing` (.tscn/.uid mechanics, lifecycle gotchas,
@@ -121,8 +121,9 @@ assets/          Sprites, fonts, cursors, maps, colour palettes (*.gpl)
    Google Sheet): a feature's own, or a fitting one such as `PushTests`; its scenario drawn in a comment next to the
    test method (architecture.md "Movement and occupation").
 9. **No leftovers.** Don't commit `*.orig`, `*.old`, backup or temp files, dead projects or commented-out experiments;
-   delete them when found (mention it). `SteamEmu/` folders (Aseprite leaves them next to the images it opens) are
-   always deleted.
+   delete them when found (mention it). Temporary files and folders made for a piece of work (pages to pick from,
+   scratch saves, photos, scripts), also outside the repository, are deleted when it is done, a plan's in its clean-up
+   step. `SteamEmu/` folders (Aseprite leaves them next to the images it opens) are always deleted.
 
 ## Code conventions
 

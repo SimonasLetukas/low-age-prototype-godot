@@ -1087,25 +1087,20 @@
         "tiles": {
           "layout": "layout-edges",
           "centres": 1,
-          "image": "res://assets/sprites/tiles/default-patch.png"
+          "image": "res://assets/sprites/tiles/fortification.png"
         },
         "appear": {
           "kind": "RadialReveal",
-          "steps": 2.0,
+          "steps": 3.0,
           "easing": "Out"
         },
-        "resize": {
-          "kind": "RadialReveal",
-          "steps": 3.0,
-          "easing": "InOut"
-        },
         "disappear": {
-          "kind": "RadialReveal",
+          "kind": "Fade",
           "steps": 2.0,
           "easing": "In"
         },
         "search": "effect-vessel-fortify-search",
-        "image": "res://assets/sprites/tiles/default-patch.png"
+        "image": "res://assets/sprites/tiles/fortification.png"
       },
       "arrowFromCreator": false,
       "aboveMapOverlays": false
@@ -1125,7 +1120,7 @@
           "steps": 2.0,
           "easing": "In"
         },
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_rendition.png"
       },
       "arrowFromCreator": false,
       "aboveMapOverlays": false
@@ -1157,21 +1152,21 @@
       "id": "ability-shared-uee-power-generator",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_power_generator.png"
       }
     },
     {
       "id": "ability-shared-uee-build",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_build.png"
       }
     },
     {
       "id": "ability-shared-uee-power-dependency",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_power_dependency.png"
       }
     },
     {
@@ -1199,7 +1194,7 @@
       "id": "ability-citadel-promote-goons",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_ability_build.png"
+        "image": "res://assets/icons/icon_ability_promote_goons.png"
       }
     },
     {
@@ -1337,56 +1332,56 @@
       "id": "ability-battery-core-power-grid",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_power_grid.png"
       }
     },
     {
       "id": "ability-battery-core-fusion-core-upgrade",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_core_upgrade.png"
       }
     },
     {
       "id": "ability-fusion-core-power-grid",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_power_grid.png"
       }
     },
     {
       "id": "ability-fusion-core-defence-protocol",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_defence_protocol.png"
       }
     },
     {
       "id": "ability-fusion-core-celestium-core-upgrade",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_core_upgrade.png"
       }
     },
     {
       "id": "ability-celestium-core-power-grid",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_power_grid.png"
       }
     },
     {
       "id": "ability-celestium-core-defence-protocol",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_defence_protocol.png"
       }
     },
     {
       "id": "ability-celestium-core-heightened-conductivity",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_improved_power_grid.png"
       }
     },
     {
@@ -1400,28 +1395,28 @@
       "id": "ability-collector-direct-transit-system",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_direct_transit_system.png"
       }
     },
     {
       "id": "ability-extractor-reinforced-infrastructure",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_reinforced_infrastructure.png"
       }
     },
     {
       "id": "ability-power-pole-power-grid",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_power_grid.png"
       }
     },
     {
       "id": "ability-power-pole-excess-distribution",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_excess_distribution.png"
       },
       "preview": [
         {
@@ -1435,21 +1430,21 @@
       "id": "ability-power-pole-improved-power-grid",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_improved_power_grid.png"
       }
     },
     {
       "id": "ability-power-pole-power-grid-improved",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_power_grid.png"
       }
     },
     {
       "id": "ability-power-pole-excess-distribution-improved",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_excess_distribution.png"
       },
       "preview": [
         {
@@ -1463,7 +1458,7 @@
       "id": "ability-temple-keeping-the-faith",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_keeping_the_faith.png"
       },
       "preview": [
         {
@@ -1477,28 +1472,28 @@
       "id": "ability-military-base-train",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_train.png"
       }
     },
     {
       "id": "ability-factory-train",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_train.png"
       }
     },
     {
       "id": "ability-laboratory-train",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_train.png"
       }
     },
     {
       "id": "ability-armoury-research",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_research.png"
       }
     },
     {
@@ -1519,35 +1514,35 @@
       "id": "ability-gate-high-ground",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_behaviour_high_ground.png"
       }
     },
     {
       "id": "ability-gate-ascendable",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_ascendable.png"
       }
     },
     {
       "id": "ability-gate-entrance",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_entrance.png"
       }
     },
     {
       "id": "ability-watchtower-vantage-point",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_vantage_point.png"
       }
     },
     {
       "id": "ability-bastion-battlement",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_battlement.png"
       }
     },
     {
@@ -1853,70 +1848,70 @@
       "id": "ability-engineer-assemble-machine",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_assemble_machine.png"
       }
     },
     {
       "id": "ability-engineer-operate",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_operate.png"
       }
     },
     {
       "id": "ability-engineer-repair",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_engineer_repair.png"
       }
     },
     {
       "id": "ability-cannon-machine",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_machine.png"
       }
     },
     {
       "id": "ability-cannon-heat-up",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_heat_up.png"
       }
     },
     {
       "id": "ability-ballista-machine",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_machine.png"
       }
     },
     {
       "id": "ability-ballista-add-on",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_add_on.png"
       }
     },
     {
       "id": "ability-ballista-aim",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_aim.png"
       }
     },
     {
       "id": "ability-radar-machine",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_machine.png"
       }
     },
     {
       "id": "ability-radar-resonating-sweep",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_resonating_sweep.png"
       },
       "preview": [
         {
@@ -1929,7 +1924,7 @@
       "id": "ability-radar-radio-location",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_radio_location.png"
       },
       "preview": [
         {
@@ -1943,14 +1938,14 @@
       "id": "ability-vessel-machine",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_machine.png"
       }
     },
     {
       "id": "ability-vessel-absorbent-field",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_absorbent_field.png"
       },
       "preview": [
         {
@@ -1964,7 +1959,7 @@
       "id": "ability-vessel-fortify",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_fortify.png"
       },
       "preview": [
         {
@@ -1978,7 +1973,7 @@
       "id": "ability-omen-rendition",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_rendition.png"
       }
     }
   ],
@@ -2050,28 +2045,28 @@
       "id": "behaviour-shared-uee-building-structure-buildable",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_build.png"
       }
     },
     {
       "id": "behaviour-shared-uee-power-generator-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_power_generator.png"
       }
     },
     {
       "id": "behaviour-shared-uee-power-dependency-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_power_dependency.png"
       }
     },
     {
       "id": "behaviour-shared-uee-power-dependency-buff-disable",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_behaviour_disabled.png"
       },
       "mark": {
         "tint": {
@@ -2084,7 +2079,7 @@
       "id": "behaviour-shared-uee-positive-faith-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_behaviour_positive_faith.png"
       }
     },
     {
@@ -2222,42 +2217,42 @@
       "id": "behaviour-battery-core-power-grid-mask-provider",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_power_grid.png"
       }
     },
     {
       "id": "behaviour-collector-building-buildable",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_build.png"
       }
     },
     {
       "id": "behaviour-extractor-building-buildable",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_build.png"
       }
     },
     {
       "id": "behaviour-wall-building-buildable",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_build.png"
       }
     },
     {
       "id": "behaviour-fusion-core-power-grid-mask-provider",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_power_grid.png"
       }
     },
     {
       "id": "behaviour-celestium-core-power-grid-mask-provider",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_power_grid.png"
       }
     },
     {
@@ -2271,70 +2266,70 @@
       "id": "behaviour-collector-direct-transit-system-inactive-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_direct_transit_system.png"
       }
     },
     {
       "id": "behaviour-collector-direct-transit-system-active-income",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_direct_transit_system.png"
       }
     },
     {
       "id": "behaviour-extractor-reinforced-infrastructure-inactive-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_reinforced_infrastructure.png"
       }
     },
     {
       "id": "behaviour-extractor-reinforced-infrastructure-active-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_reinforced_infrastructure.png"
       }
     },
     {
       "id": "behaviour-power-pole-power-grid-mask-provider",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_power_grid.png"
       }
     },
     {
       "id": "behaviour-power-pole-excess-distribution-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_excess_distribution.png"
       }
     },
     {
       "id": "behaviour-power-pole-power-grid-improved-mask-provider",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_power_grid.png"
       }
     },
     {
       "id": "behaviour-temple-keeping-the-faith-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_keeping_the_faith.png"
       }
     },
     {
       "id": "behaviour-temple-keeping-the-faith-inactive-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_keeping_the_faith.png"
       }
     },
     {
       "id": "behaviour-temple-keeping-the-faith-income",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_keeping_the_faith.png"
       }
     },
     {
@@ -2362,7 +2357,7 @@
       "id": "behaviour-gate-high-ground-high-ground",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_behaviour_high_ground.png"
       },
       "highGroundHeights": [
         16
@@ -2372,7 +2367,7 @@
       "id": "behaviour-gate-ascendable-ascendable",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_ascendable.png"
       },
       "highGroundHeights": [
         16
@@ -2393,7 +2388,7 @@
       "id": "behaviour-watchtower-vantage-point-high-ground",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_vantage_point.png"
       },
       "highGroundHeights": [
         22
@@ -2403,14 +2398,14 @@
       "id": "behaviour-watchtower-vantage-point-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_vantage_point.png"
       }
     },
     {
       "id": "behaviour-bastion-battlement-high-ground",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_battlement.png"
       },
       "highGroundHeights": [
         15
@@ -2420,7 +2415,7 @@
       "id": "behaviour-bastion-battlement-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_battlement.png"
       }
     },
     {
@@ -2840,98 +2835,98 @@
       "id": "behaviour-cannon-assembling-buildable",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_assemble_machine.png"
       }
     },
     {
       "id": "behaviour-ballista-assembling-buildable",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_assemble_machine.png"
       }
     },
     {
       "id": "behaviour-radar-assembling-buildable",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_assemble_machine.png"
       }
     },
     {
       "id": "behaviour-engineer-operate-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_operate.png"
       }
     },
     {
       "id": "behaviour-engineer-repair-structure-or-machine-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_engineer_repair.png"
       }
     },
     {
       "id": "behaviour-engineer-repair-horrior-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_engineer_repair.png"
       }
     },
     {
       "id": "behaviour-engineer-repair-wait",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_engineer_repair.png"
       }
     },
     {
       "id": "behaviour-cannon-machine-counter",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_machine.png"
       }
     },
     {
       "id": "behaviour-cannon-machine-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_behaviour_disabled.png"
       }
     },
     {
       "id": "behaviour-cannon-heat-up-danger-zone-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_heat_up.png"
       }
     },
     {
       "id": "behaviour-cannon-heat-up-wait",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_heat_up.png"
       }
     },
     {
       "id": "behaviour-ballista-machine-counter",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_machine.png"
       }
     },
     {
       "id": "behaviour-ballista-machine-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_behaviour_disabled.png"
       }
     },
     {
       "id": "behaviour-ballista-aim-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_aim.png"
       },
       "link": {
         "colour": "#e4c280",
@@ -2948,77 +2943,77 @@
       "id": "behaviour-radar-machine-counter",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_machine.png"
       }
     },
     {
       "id": "behaviour-radar-machine-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_behaviour_disabled.png"
       }
     },
     {
       "id": "behaviour-radar-resonating-sweep-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_resonating_sweep.png"
       }
     },
     {
       "id": "behaviour-radar-radio-location-feature-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_radio_location.png"
       }
     },
     {
       "id": "behaviour-vessel-machine-counter",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_machine.png"
       }
     },
     {
       "id": "behaviour-vessel-machine-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_behaviour_disabled.png"
       }
     },
     {
       "id": "behaviour-vessel-absorbent-field-intercept-damage",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_absorbent_field.png"
       }
     },
     {
       "id": "behaviour-vessel-fortify-destroy-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_fortify.png"
       }
     },
     {
       "id": "behaviour-vessel-fortify-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_fortify.png"
       }
     },
     {
       "id": "behaviour-omen-rendition-placement-buff",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_rendition.png"
       }
     },
     {
       "id": "behaviour-omen-rendition-intercept-damage",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_rendition.png"
       },
       "link": {
         "colour": "#909aa5",
@@ -3035,21 +3030,21 @@
       "id": "behaviour-omen-rendition-buff-timer",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_rendition.png"
       }
     },
     {
       "id": "behaviour-omen-rendition-buff-death",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_rendition.png"
       }
     },
     {
       "id": "behaviour-omen-rendition-buff-slow",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_rendition.png"
       }
     }
   ],
@@ -3100,56 +3095,56 @@
       "id": "research-uee-fusion-core-upgrade",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_core_upgrade.png"
       }
     },
     {
       "id": "research-uee-celestium-core-upgrade",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_core_upgrade.png"
       }
     },
     {
       "id": "research-uee-heightened-conductivity",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_improved_power_grid.png"
       }
     },
     {
       "id": "research-uee-hoverboard-reignition",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_mount.png"
       }
     },
     {
       "id": "research-uee-explosive-shrapnel",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_piercing_blast.png"
       }
     },
     {
       "id": "research-uee-md-practice",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_health_kit.png"
       }
     },
     {
       "id": "research-uee-celestium-coated-materials",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_radio_location.png"
       }
     },
     {
       "id": "research-uee-hardened-matrix",
       "look": {
         "$type": "Icon",
-        "image": "res://assets/icons/icon_placeholder.png"
+        "image": "res://assets/icons/icon_ability_fortify.png"
       }
     }
   ],
