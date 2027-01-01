@@ -578,6 +578,9 @@ namespace LowAgeData.Collections
                         EffectId.BatteryCore.PowerGridApplyBehaviour
                     }),
 
+                // Decided: an upgraded core is a new one, with full Health and Shields whatever the old one had lost
+                // (so an upgrade also repairs), which goes on with what the old one was building; it never loses its
+                // player the game.
                 new Instant(
                     id: AbilityId.BatteryCore.FusionCoreUpgrade,
                     displayName: nameof(AbilityId.BatteryCore.FusionCoreUpgrade).CamelCaseToWords(),
@@ -619,6 +622,7 @@ namespace LowAgeData.Collections
                         EffectId.FusionCore.DefenceProtocolDamage
                     }),
 
+                // Decided: as the Fusion Core Upgrade.
                 new Instant(
                     id: AbilityId.FusionCore.CelestiumCoreUpgrade,
                     displayName: nameof(AbilityId.FusionCore.CelestiumCoreUpgrade).CamelCaseToWords(),
@@ -717,6 +721,7 @@ namespace LowAgeData.Collections
                         EffectId.PowerPole.PowerGridApplyBehaviour
                     }),
                 
+                // Decided: each pole in reach gives its own 1 Shield.
                 new Passive(
                     id: AbilityId.PowerPole.ExcessDistribution,
                     displayName: nameof(AbilityId.PowerPole.ExcessDistribution).CamelCaseToWords(),
@@ -761,6 +766,8 @@ namespace LowAgeData.Collections
                     hasButton: true,
                     periodicSearchEffect: EffectId.PowerPole.ExcessDistributionImprovedSearch),
                 
+                // Decided: several Temples' Movement doesn't add up, their Faith does; a Temple without Power gives no
+                // Faith.
                 new Passive(
                     id: AbilityId.Temple.KeepingTheFaith,
                     displayName: nameof(AbilityId.Temple.KeepingTheFaith).CamelCaseToWords(),
@@ -1792,6 +1799,8 @@ namespace LowAgeData.Collections
                     hasButton: true,
                     periodicSearchEffect: EffectId.Vessel.AbsorbentFieldSearch),
 
+                // Decided: the fortification stays where the Vessel fortified, until the start of its next action or
+                // its destruction; two of them don't add up.
                 new Instant(
                     id: AbilityId.Vessel.Fortify,
                     turnPhase: TurnPhase.Action,
@@ -1808,6 +1817,9 @@ namespace LowAgeData.Collections
                     },
                     cooldown: EndsAt.EndOf.Second.ActionPhase),
 
+                // Decided: the blast hits the units of the target's side next to the target, not the target itself; the
+                // share is half of a hit as it comes in, before the rendition's armour; one gone by its time or with
+                // its target gives no blast.
                 new Target(
                     id: AbilityId.Omen.Rendition,
                     turnPhase: TurnPhase.Action,

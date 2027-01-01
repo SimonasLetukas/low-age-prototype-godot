@@ -17,8 +17,8 @@ namespace LowAgeData
         public static FilterFlag Source => new FilterFlag(FilterFlags.Source);
 
         /// <summary>
-        /// <see cref="Entity"/> is itself. <see cref="Self"/> is never included to any of the other
-        /// <see cref="Common.Filters"/>, so it has to be explicitly added as one.
+        /// <see cref="Entity"/> is the initiator itself. <see cref="Player"/> includes it too, so a search that must spare
+        /// its initiator excludes <see cref="Self"/>.
         /// </summary>
         public static FilterFlag Self => new FilterFlag(FilterFlags.Self);
 
