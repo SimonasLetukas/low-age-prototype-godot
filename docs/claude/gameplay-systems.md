@@ -311,8 +311,9 @@ Extractor's bonuses and the Temple's Faith follow Power at once (`GameEventAppli
 
 Entity flags with rules (their meaning in `EntityModificationFlag`'s summaries): `AbilitiesDisabled`,
 `PlanningAbilitiesDisabled`, `ActionAbilitiesDisabled` and `MustExecuteAttack` (which abilities, one rule:
-`Actor.Disables`; never a passive that `CannotBeDisabled`, so far the Surfer's Dismount), `CannotAttack` and `MovementDisabled` (the action economy), `CanAttackAnyTeam`
-(`Combat.ValidateAttack`), `OnlyVisibleToAllies` and `OnlyVisibleInFogOfWar` (`Vision.IsVisibleTo`; a view asks it for
+`Actor.Disables`; never a passive that `CannotBeDisabled`, decided: the Gorger's detonation by attacking, and what is
+given at birth and stays, but for what needs Power), `CannotAttack` and `MovementDisabled` (the action economy),
+`CanAttackAnyTeam` (`Combat.ValidateAttack`), `OnlyVisibleToAllies` and `OnlyVisibleInFogOfWar` (`Vision.IsVisibleTo`; a view asks it for
 an entity with either, `EntityNode.SetRevealed`), `CannotBeHealed`, `MovesThroughEnemyUnits`, `BlocksEveryone`,
 `BlocksNobody`, and
 `FullyDisabled` (`Actor.FullyDisabled`: the first, the attack and move ones, and its actor sits out the action phase:

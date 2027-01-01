@@ -19,7 +19,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Shared.PassiveIncomeApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Shared.ScrapsIncome,
@@ -29,7 +30,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Shared.ScrapsIncomeApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Shared.CelestiumIncome,
@@ -40,7 +42,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Shared.CelestiumIncomeApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
                 
                 new Passive(
                     id: AbilityId.Shared.UnitInProduction,
@@ -57,7 +60,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Shared.Revelators.PopulationCostApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
                 
                 new Passive(
                     id: AbilityId.Shared.Revelators.BuildingStructure,
@@ -81,7 +85,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Shared.Uee.PowerGeneratorApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
                 
                 new Build(
                     id: AbilityId.Shared.Uee.Build,
@@ -198,12 +203,13 @@ namespace LowAgeData.Collections
                     id: AbilityId.Shared.Uee.PowerDependency,
                     displayName: nameof(AbilityId.Shared.Uee.PowerDependency).CamelCaseToWords(),
                     description: "Loses 5 Health at the start of each action phase if not connected to Power, and " +
-                                 "all abilities get disabled until Power is back.",
+                                 "its abilities get disabled until Power is back, except those that cannot be.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Shared.Uee.PowerDependencyApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 #endregion
 
@@ -217,7 +223,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Citadel.ExecutiveStashApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Citadel.Ascendable,
@@ -227,7 +234,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Citadel.AscendableApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Citadel.HighGround,
@@ -238,7 +246,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Citadel.HighGroundApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Build(
                     id: AbilityId.Citadel.PromoteGoons,
@@ -343,7 +352,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Shack.AccommodationApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 // Decided (every exchange): the input is taken when it is queued and refunded only if cancelled in that planning
                 // phase; the output comes at the next planning phase's start with the incomes, or waits for storage by the producers'
@@ -406,7 +416,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Smith.MeleeWeaponProductionApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Fletcher.RangedWeaponProduction,
@@ -417,7 +428,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Fletcher.RangedWeaponProductionApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Alchemy.SpecialWeaponProduction,
@@ -428,7 +440,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Alchemy.SpecialWeaponProductionApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Depot.WeaponStorage,
@@ -438,7 +451,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Depot.WeaponStorageApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Research(
                     id: AbilityId.Workshop.Research,
@@ -523,7 +537,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Outpost.AscendableApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Outpost.HighGround,
@@ -534,7 +549,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Outpost.HighGroundApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
                 
                 new Passive(
                     id: AbilityId.Barricade.ProtectiveShield,
@@ -576,7 +592,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.BatteryCore.PowerGridApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 // Decided: an upgraded core is a new one, with full Health and Shields whatever the old one had lost
                 // (so an upgrade also repairs), which goes on with what the old one was building; it never loses its
@@ -606,7 +623,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.FusionCore.PowerGridApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
                 
                 new Target(
                     id: AbilityId.FusionCore.DefenceProtocol,
@@ -648,7 +666,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.CelestiumCore.PowerGridApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
                 
                 new Target(
                     id: AbilityId.CelestiumCore.DefenceProtocol,
@@ -689,7 +708,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Collector.ScrapsIncomeApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Collector.DirectTransitSystem,
@@ -744,7 +764,8 @@ namespace LowAgeData.Collections
                     {
                         EffectId.PowerPole.ImprovedPowerGridModifyAbilityPowerGrid,
                         EffectId.PowerPole.ImprovedPowerGridModifyAbilityExcessDistribution
-                    }),
+                    },
+                    cannotBeDisabled: true),
                 
                 new Passive(
                     id: AbilityId.PowerPole.PowerGridImproved,
@@ -971,7 +992,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Wall.HighGroundApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
                 
                 new Passive(
                     id: AbilityId.Stairs.Ascendable,
@@ -981,7 +1003,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Stairs.AscendableApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
                 
                 new Passive(
                     id: AbilityId.Gate.HighGround,
@@ -992,7 +1015,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Gate.HighGroundApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
                 
                 new Passive(
                     id: AbilityId.Gate.Ascendable,
@@ -1003,7 +1027,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Gate.AscendableApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
                 
                 new Passive(
                     id: AbilityId.Gate.Entrance,
@@ -1021,7 +1046,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Watchtower.VantagePointApplyBehaviourHighGround
-                    }),
+                    },
+                    cannotBeDisabled: true),
                 
                 new Passive(
                     id: AbilityId.Bastion.Battlement,
@@ -1032,7 +1058,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Bastion.BattlementApplyBehaviourHighGround
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 #endregion
                 
@@ -1046,7 +1073,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Leader.AllForOneApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Leader.MenacingPresence,
@@ -1182,7 +1210,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Quickdraw.DoubleshotApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Quickdraw.Cripple,
@@ -1220,7 +1249,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Gorger.FanaticDetonationApplyBehaviourBuff
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Instant(
                     id: AbilityId.Gorger.FanaticDetonation,
@@ -1228,7 +1258,8 @@ namespace LowAgeData.Collections
                     displayName: nameof(AbilityId.Gorger.FanaticDetonation).CamelCaseToWords(),
                     description: "Either as an action, or instead of attacking, or upon getting killed Gorger " +
                                  "detonates, dealing its Melee Damage to all friendly and enemy units in 1 Distance, " +
-                                 "killing itself in the process.",
+                                 "killing itself in the process. Detonating instead of attacking or upon getting killed " +
+                                 "cannot be disabled.",
                     effects: new List<EffectId>
                     {
                         EffectId.Gorger.FanaticDetonationDestroy
@@ -1275,7 +1306,7 @@ namespace LowAgeData.Collections
                     description: "Select an adjacent unoccupied high ground tile. This tile is considered " +
                                  "occupied until the end of the action phase at which point Camou moves to it. " +
                                  "Passively, Camou can move down directly from high ground at an additional cost " +
-                                 "of 1 Movement.",
+                                 "of 1 Movement, which cannot be disabled.",
                     targetArea: new Circle(radius: 1, ignoreRadius: 0),
                     effects: new List<EffectId>
                     {
@@ -1299,7 +1330,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Camou.InfiltrationApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 // Decided: a unit is contaminated while in the goo (it lands or grows on it, it enters or passes over it, or it
                 // stands in it when an action ends), every unit, own and allied too; walking out mid-action doesn't help that action.
@@ -1335,7 +1367,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Pyre.CargoCreateEntity
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Pyre.PhantomMenace,
@@ -1349,7 +1382,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Pyre.PhantomMenaceApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 // Decided: hits every unit next to the aimed side of the Bull, of any player, on low ground; what stands for a unit
                 // (Pyre's cargo) is pushed like one; each damage effect hurts each actor once within one search, collision damage
@@ -1397,7 +1431,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Mummy.LeapOfHungerModifyAbility
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Target(
                     id: AbilityId.Mummy.SpawnRoachModified,
@@ -1423,7 +1458,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Roach.DegradingCarapaceApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Target(
                     id: AbilityId.Roach.CorrosiveSpit,
@@ -1516,8 +1552,7 @@ namespace LowAgeData.Collections
                 new Passive(
                     id: AbilityId.Surfer.Dismount,
                     displayName: nameof(AbilityId.Surfer.Dismount).CamelCaseToWords(),
-                    description: "Upon death, reemerges as Horrior, on the closest free tile within 3 Distance. " +
-                                 "Cannot be disabled.",
+                    description: "Upon death, reemerges as Horrior, on the closest free tile within 3 Distance.",
                     hasButton: true,
                     onBirthEffects: new List<EffectId>
                     {
@@ -1535,7 +1570,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Mortar.DeadlyAmmunitionApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Instant(
                     id: AbilityId.Mortar.Reload,
@@ -1559,7 +1595,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Mortar.PiercingBlastApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Hawk.TacticalGoggles,
@@ -1569,7 +1606,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Hawk.TacticalGogglesApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Target(
                     id: AbilityId.Hawk.Leadership,
@@ -1695,7 +1733,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Cannon.MachineApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new AttackOverride(
                     id: AbilityId.Cannon.HeatUp,
@@ -1721,7 +1760,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Ballista.MachineApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Ballista.AddOn,
@@ -1754,7 +1794,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Radar.MachineApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Target(
                     id: AbilityId.Radar.ResonatingSweep,
@@ -1790,7 +1831,8 @@ namespace LowAgeData.Collections
                     onBirthEffects: new List<EffectId>
                     {
                         EffectId.Vessel.MachineApplyBehaviour
-                    }),
+                    },
+                    cannotBeDisabled: true),
 
                 new Passive(
                     id: AbilityId.Vessel.AbsorbentField,

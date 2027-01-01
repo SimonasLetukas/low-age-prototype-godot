@@ -790,7 +790,7 @@ public static class GameplayTestBlueprint
         new Data.Passive(Reemerge, "Reemerge", "", onBirthEffects: [new EffectId("test-reemerging-apply")],
             cannotBeDisabled: true),
         new Data.Passive(Fuse, "Fuse", "", onHitEffects: [new EffectId("test-fuse-destroy")],
-            onHitAttackTypes: [AttackType.Melee], onBirthEffects: [new EffectId("test-fused-apply")]),
+            onHitAttackTypes: [AttackType.Melee], onBirthEffects: [new EffectId("test-fused-apply")], cannotBeDisabled: true),
         new Data.Passive(Spot, "Spot", "", onHitEffects: [new EffectId("test-spotted-apply")],
             onHitAttackTypes: [AttackType.Ranged]),
         new Data.Passive(Lookout, "Lookout", "", onBirthEffects: [new EffectId("test-watchful-apply")]),

@@ -61,7 +61,8 @@
 
         /// <summary>
         /// It works on whatever disables its actor's abilities (a silence, a lack of Power, an actor that can't act at
-        /// all): for what an actor is, rather than what it does. False by default.
+        /// all): for what an actor is, rather than what it does. So every passive that only gives something at birth, which
+        /// stays, unless it needs Power (a content test). The entity panel says it after the description. False by default.
         /// </summary>
         public bool CannotBeDisabled { get; }
     }

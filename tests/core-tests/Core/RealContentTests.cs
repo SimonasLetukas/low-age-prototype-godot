@@ -301,6 +301,14 @@ public class RealContentTests
     }
 
     [Fact]
+    public void EveryPassiveThatOnlyGivesSomethingAtBirth_ShouldBeImpossibleToDisable_UnlessItNeedsPower()
+        => Content.Abilities.OfType<Data.Passive>()
+            .Where(passive => passive.OnBirthEffects.Count > 0 && passive.OnHitEffects.Count == 0
+                              && passive.PeriodicSearchEffect is null
+                              && passive.Description.Replace("if not connected", "").Contains("connected to Power") is false)
+            .Should().NotBeEmpty().And.OnlyContain(passive => passive.CannotBeDisabled);
+
+    [Fact]
     public void EveryVision_ShouldStayAtLeastOne_HoweverMuchIsSubtracted()
         => Actors.SelectMany(actor => actor.Statistics).OfType<Data.CombatStat>()
             .Where(stat => stat.CombatType.Equals(StatType.Vision))

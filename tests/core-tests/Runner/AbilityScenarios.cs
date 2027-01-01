@@ -2303,15 +2303,21 @@ public class AbilityScenarios
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void H32_ASapper_ShouldBlowUpOnce_WhenItsMeleeAttackDestroysIt_OrWhenItIsKilled(bool byItsOwnAttack)
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void H32_ASapper_ShouldBlowUpOnce_WhenItsMeleeAttackDestroysIt_OrWhenItIsKilled_AlsoSilenced(
+        bool byItsOwnAttack, bool silenced)
     {
         var session = Scenario([Sapper], [Fighter]).WithMap("01").Start();
         var peerA = session.Peer(A);
         var peerB = session.Peer(B);
         var sapper = Play.EntityOf<Unit>(peerA, A, Sapper);
         var fighter = Play.EntityOf<Unit>(peerA, B, Fighter);
+        if (silenced)
+            foreach (var peer in session.Peers)
+                peer.Game.Entities.GetById(sapper.InstanceId)!.AddModificationFlag(Data.EntityModificationFlag.AbilitiesDisabled);
 
         if (byItsOwnAttack)
         {
