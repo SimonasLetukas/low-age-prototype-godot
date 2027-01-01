@@ -2,7 +2,6 @@ using System.Buffers.Binary;
 using System.Reflection;
 using FluentAssertions;
 using LowAgeVisualData;
-using Newtonsoft.Json.Linq;
 
 namespace LowAgeTests.Core;
 
@@ -59,64 +58,20 @@ public class RealVisualsTests
     }
 
     [Fact]
-    public void WhatTheRevelatorsShow_ShouldHaveIconsOfItsOwn_NotThePlaceholder()
-        => ShouldHaveIconsOfTheirOwn(ReachedFrom(entity => entity["originalFaction"]?.Value<string>()
-                                                          == FactionId.Revelators.ToString()), "the Revelators'");
-
-    /// <summary>The UEE's entities whose content is done; the others wait for the UEE's milestone.</summary>
-    private static readonly HashSet<string> DoneUeeEntities = [UnitId.Horrior.ToString(), UnitId.Surfer.ToString()];
-
-    [Fact]
-    public void WhatTheDoneUeeEntitiesShow_ShouldHaveIconsOfTheirOwn_NotThePlaceholder()
-        => ShouldHaveIconsOfTheirOwn(ReachedFrom(entity => DoneUeeEntities.Contains(entity["id"]!.Value<string>()!)),
-            "the done UEE entities'");
-
-    /// <summary>
-    /// No ability with a button and no behaviour among the ids reached uses the placeholder icon.
-    /// </summary>
-    private static void ShouldHaveIconsOfTheirOwn(HashSet<string> reached, string whose)
+    public void WhatBothFactionsShow_ShouldHaveLooksOfItsOwn_NotAPlaceholder()
     {
-        var placeholder = Icon.Placeholder;
+        var placeholder = Icon.Placeholder.Image;
 
-        Visuals.Abilities
-            .Where(visual => reached.Contains(visual.Id.ToString()) && visual.Look.Equals(placeholder))
-            .Where(visual => Content.Abilities.Single(ability => ability.Id.Equals(visual.Id)).HasButton)
+        Visuals.Abilities.Where(visual => visual.Look.Image == placeholder).Select(visual => visual.Id.ToString())
+            .Should().BeEmpty("every ability has its icon");
+        Visuals.Behaviours.Where(visual => visual.Look.Image == placeholder).Select(visual => visual.Id.ToString())
+            .Should().BeEmpty("every behaviour has its icon");
+        Visuals.Researches.Where(visual => visual.Look.Image == placeholder).Select(visual => visual.Id.ToString())
+            .Should().BeEmpty("every research has its icon");
+        Visuals.Entities.Where(visual => visual.Look.Image == placeholder
+                                         || visual.Look.Image == Patch.Placeholder.Image)
             .Select(visual => visual.Id.ToString())
-            .Should().BeEmpty($"every ability with a button of {whose} content has its icon");
-        Visuals.Behaviours
-            .Where(visual => reached.Contains(visual.Id.ToString()) && visual.Look.Equals(placeholder))
-            .Select(visual => visual.Id.ToString())
-            .Should().BeEmpty($"every behaviour {whose} content applies has its icon");
-    }
-
-    /// <summary>
-    /// The ids of every ability, effect and behaviour the chosen entities reach in the content, through any field that
-    /// names one.
-    /// </summary>
-    private static HashSet<string> ReachedFrom(Func<JObject, bool> isChosen)
-    {
-        var content = JObject.Parse(RealContent.Json);
-        var definitions = new[] { "abilities", "effects", "behaviours" }
-            .SelectMany(kind => content[kind]!.Children<JObject>())
-            .ToLookup(definition => definition["id"]!.Value<string>()!);
-        var reached = new HashSet<string>();
-        var toVisit = new Queue<JObject>(content["entities"]!.Children<JProperty>()
-            .SelectMany(kind => kind.Value.Children<JObject>())
-            .Where(isChosen));
-
-        while (toVisit.Count > 0)
-        {
-            foreach (var value in toVisit.Dequeue().DescendantsAndSelf().OfType<JValue>()
-                         .Where(value => value.Type == JTokenType.String))
-            {
-                var id = value.Value<string>()!;
-                if (definitions.Contains(id) && reached.Add(id))
-                    foreach (var definition in definitions[id])
-                        toVisit.Enqueue(definition);
-            }
-        }
-
-        return reached;
+            .Should().BeEmpty("every entity has its look");
     }
 
     [Fact]

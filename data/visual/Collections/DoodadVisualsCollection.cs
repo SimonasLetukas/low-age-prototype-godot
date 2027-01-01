@@ -58,11 +58,15 @@ public static class DoodadVisualsCollection
 
             new EntityVisual(
                 Id: DoodadId.VesselFortification,
-                Look: Patch.Placeholder with { Search = EffectId.Vessel.FortifySearch }),
+                Look: new Patch(
+                    new TileLook("res://assets/sprites/tiles/fortification.png", TileLayoutId.Edges),
+                    Appear: new Transition(TransitionKind.RadialReveal, Steps: 3, TransitionEasing.Out),
+                    Disappear: new Transition(TransitionKind.Fade, Steps: 2, TransitionEasing.In),
+                    Search: EffectId.Vessel.FortifySearch)),
 
             new EntityVisual(
                 Id: DoodadId.OmenRendition,
-                Look: new Likeness(Icon.Placeholder.Image, Opacity: 0.55f,
+                Look: new Likeness("res://assets/icons/icon_ability_rendition.png", Opacity: 0.55f,
                     Appear: new Transition(TransitionKind.Fade, Steps: 2, TransitionEasing.Out),
                     Disappear: new Transition(TransitionKind.Fade, Steps: 2, TransitionEasing.In))),
         ];

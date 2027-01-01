@@ -31,12 +31,15 @@ deterministic; an unchanged `data/` yields no diff. Always commit them together 
 - Collections are grouped with `#region <Faction/Unit>`; keep new entries next to their unit.
 - Use named constructor arguments; rely on defaults in `Domain` constructors instead of passing defaults explicitly.
 - Nothing a player can read is blank (`ContentChecks.BlankDescriptions`: entities in a menu, doodads, abilities with a
-  button, behaviours, which the log names, researches, resources). An entity's says what it is and is good for, without
-  the numbers its panel gives.
-- Descriptions are player-facing rules text — keep them accurate to the implemented behaviour (capitalized game terms:
-  Melee Damage, Health, Shields, Distance, Initiative, Scraps, Celestium, ...).
+  button, behaviours, which the log names, researches, resources). Without the numbers its panel gives, a unit's says
+  what it is, then what it does and is good against, last what research adds ("A long range shooter. Marksmen excel at
+  ..."); a structure's is one sentence starting with its name ("Factory trains ...").
+- Descriptions are player-facing rules text, and **the source of truth** (decided): a definition that does something
+  else is the one that is wrong. Game terms are capitalized (Melee Damage, Health, Shields, Distance, Initiative,
+  Scraps, Celestium, ...), armour and damage named as their types are, Melee and Ranged, never "Range"; attributes
+  (light, armoured, giant) and "machine" in running text are written small (decided).
 - An actor's `abilities:` list references ability IDs; abilities whose *type* has no runtime implementation are
-  skipped at runtime (hidden). Commented-out entries (e.g. `//AbilityId.Camou.Infiltration`) mark planned work.
+  skipped at runtime (hidden). Commented-out entries mark planned work.
 
 ## Visual data
 
@@ -51,8 +54,8 @@ way, e.g. in 3D. If not, it is visual data: sprites and their anchors, icons, ho
   its back side and its flattened look. Abilities with a button, behaviours, researches and resources need a visual with
   an icon; a behaviour providing high ground also a height per level, in the order of its areas.
 - Images are `res://assets/...` paths. Content whose icon isn't drawn yet uses `Icon.Placeholder`; `RealVisualsTests`
-  checks that nothing the Revelators' entities reach (abilities with a button, behaviours, followed through every field
-  naming one) uses it (the icon style: visual-identity.md).
+  checks that no ability, behaviour, research or entity is on a placeholder, as both factions are drawn (the icon
+  style: visual-identity.md).
 - **Tiles** are drawn from a `TileLook`: an image of 16×8 tiles in a layout (below). `TileVisualsCollection` has the
   terrain by `TileId`, in drawing order (later ones on top; a new terrain gets its own layer by itself), and
   `MapVisualsCollection` everything else on the map by `LookId` (fog, foundations, overlays). On high ground an overlay
