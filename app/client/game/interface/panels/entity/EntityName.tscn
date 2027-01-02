@@ -29,7 +29,12 @@ theme_override_constants/margin_right = 18
 theme_override_constants/margin_bottom = 7
 script = ExtResource("2")
 
-[node name="NameLabel" type="Label" parent="."]
+[node name="HBoxContainer" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="NameLabel" type="Label" parent="HBoxContainer"]
 custom_minimum_size = Vector2(0, 4)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.756863, 0.843137, 0.87451, 1)

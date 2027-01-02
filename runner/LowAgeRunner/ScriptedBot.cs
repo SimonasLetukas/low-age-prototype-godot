@@ -154,6 +154,9 @@ public sealed class ScriptedBot(Game game, IReadOnlyList<ScriptedCommand> comman
                 Issue(new AiCommand(command.Kind) { Actor = actor, Ability = ability },
                     () => Player.CancelActivations(ability));
                 return;
+            case "sleep" when actor is not null:
+                Issue(new AiCommand(command.Kind) { Actor = actor }, () => Player.ChangeSleep(actor));
+                return;
             default:
                 Skip(command);
                 return;

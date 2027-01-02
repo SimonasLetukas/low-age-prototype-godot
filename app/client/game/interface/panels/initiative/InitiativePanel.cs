@@ -32,6 +32,7 @@ public partial class InitiativePanel : Control
 	private readonly Dictionary<ActorNode, InitiativeButton> _buttonsByActor = new();
 	
 	private TurnFlow<Core.Actor> _turnFlow = null!;
+	private Core.LocalPlayer _localPlayer = null!;
 
 	public override void _Ready()
 	{
@@ -43,8 +44,10 @@ public partial class InitiativePanel : Control
 		Reset();
 
 		_turnFlow = this.GetGameContext().TurnFlow;
+		_localPlayer = this.GetGameContext().Game.LocalPlayer!;
 
 		_turnFlow.InitiativeQueueUpdated += OnCoreInitiativeQueueUpdated;
+		_localPlayer.SleepChanged += OnSleepChanged;
 		ClientState.Instance.NewTileFocused += OnNewTileFocused;
 		ClientState.Instance.EntityRevealedUpdated += OnEntityRevealedUpdated;
 	}
@@ -52,6 +55,7 @@ public partial class InitiativePanel : Control
 	public override void _ExitTree()
 	{
 		_turnFlow.InitiativeQueueUpdated -= OnCoreInitiativeQueueUpdated;
+		_localPlayer.SleepChanged -= OnSleepChanged;
 		ClientState.Instance.NewTileFocused -= OnNewTileFocused;
 		ClientState.Instance.EntityRevealedUpdated -= OnEntityRevealedUpdated;
 		
@@ -70,7 +74,7 @@ public partial class InitiativePanel : Control
 			return;
 
 		_sincePlanningRefresh = 0;
-		var actors = (this.GetGameContext().Game.LocalPlayer?.ActorsWithPlanningAbilities() ?? [])
+		var actors = _localPlayer.ActorsWithPlanningAbilities()
 			.Select(actor => (ActorNode)actor.ToNode())
 			.ToList();
 		if (actors.SequenceEqual(_currentInitiativeQueue) is false || _outline.Visible)
@@ -79,24 +83,14 @@ public partial class InitiativePanel : Control
 
 	public void OnEntitySelected(EntityNode entity)
 	{
-		var button = GetButtonByEntity(entity);
-
-		if (button is null)
-			return;
-
-		button.SetSelected(true);
-		_currentlySelectedActor = (ActorNode)entity;
+		_currentlySelectedActor = entity as ActorNode;
+		GetButtonByEntity(entity)?.SetSelected(true);
 	}
 
 	public void OnEntityDeselected(EntityNode entity)
 	{
-		var button = GetButtonByEntity(entity);
-
-		if (button is null)
-			return;
-		
-		button.SetSelected(false);
 		_currentlySelectedActor = null;
+		GetButtonByEntity(entity)?.SetSelected(false);
 	}
 
 	private InitiativeButton? GetButtonByEntity(EntityNode entity)
@@ -144,13 +138,8 @@ public partial class InitiativePanel : Control
 			_ => actor,
 		};
 
-		if (_currentlyHoveringButton != null 
-		    && _currentlyHoveringButton.Actor.Equals(_currentlySelectedActor))
-		{
-			_currentlyHoveringButton = null;
-			ActorHovered(null);
-		}
-		
+		_currentlyHoveringButton = null;
+		ActorHovered(null);
 		ActorSelected(_currentlySelectedActor);
 	}
 
@@ -174,6 +163,7 @@ public partial class InitiativePanel : Control
 	{
 		_buttonsByActor.Clear();
 		_currentlyHoveringButton = null;
+		ActorHovered(null); // A button freed under the mouse doesn't tell that it is left
 		
 		foreach (var child in _container.GetChildren())
 		{
@@ -217,6 +207,8 @@ public partial class InitiativePanel : Control
 		
 		button.UpdateDisplay();
 	}
+
+	private void OnSleepChanged(Core.Actor actor) => _sincePlanningRefresh = PlanningRefreshSeconds;
 
 	private void OnCoreInitiativeQueueUpdated(IList<Core.Actor> actors)
 	{

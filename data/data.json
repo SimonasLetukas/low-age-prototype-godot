@@ -4451,6 +4451,7 @@
         "effect-shared-passive-income-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -4471,6 +4472,7 @@
         "effect-shared-scraps-income-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -4491,6 +4493,7 @@
         "effect-shared-celestium-income-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -4509,6 +4512,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": "behaviour-shared-unit-in-production-buildable",
+      "cannotBeDisabled": false,
       "hasButton": false,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -4529,6 +4533,7 @@
         "effect-shared-revelators-population-cost-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": false,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -4547,6 +4552,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": "behaviour-shared-revelators-building-structure-buildable",
+      "cannotBeDisabled": false,
       "hasButton": false,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -4565,6 +4571,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": "behaviour-shared-uee-building-structure-buildable",
+      "cannotBeDisabled": false,
       "hasButton": false,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -4585,6 +4592,7 @@
         "effect-shared-uee-power-generator-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -4841,6 +4849,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": "behaviour-collector-building-buildable",
+      "cannotBeDisabled": false,
       "hasButton": false,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -4859,6 +4868,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": "behaviour-extractor-building-buildable",
+      "cannotBeDisabled": false,
       "hasButton": false,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -4877,6 +4887,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": "behaviour-wall-building-buildable",
+      "cannotBeDisabled": false,
       "hasButton": false,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -4897,13 +4908,14 @@
         "effect-shared-uee-power-dependency-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "allowedAfterMoving": false,
       "displayName": "Power Dependency",
-      "description": "Loses 5 Health at the start of each action phase if not connected to Power, and all abilities get disabled until Power is back."
+      "description": "Loses 5 Health at the start of each action phase if not connected to Power, and its abilities get disabled until Power is back, except those that cannot be."
     },
     {
       "$type": "Passive",
@@ -4917,6 +4929,7 @@
         "effect-citadel-executive-stash-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -4937,6 +4950,7 @@
         "effect-citadel-ascendable-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -4957,6 +4971,7 @@
         "effect-citadel-high-ground-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5248,6 +5263,7 @@
         "effect-shack-accommodation-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5331,6 +5347,7 @@
         "effect-smith-melee-weapon-production-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5351,6 +5368,7 @@
         "effect-fletcher-ranged-weapon-production-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5371,6 +5389,7 @@
         "effect-alchemy-special-weapon-production-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5391,6 +5410,7 @@
         "effect-depot-weapon-storage-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5525,6 +5545,7 @@
         "effect-outpost-ascendable-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5545,6 +5566,7 @@
         "effect-outpost-high-ground-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5563,6 +5585,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5581,6 +5604,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5621,6 +5645,7 @@
         "effect-battery-core-power-grid-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5667,6 +5692,7 @@
         "effect-fusion-core-power-grid-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5740,6 +5766,7 @@
         "effect-celestium-core-power-grid-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5813,6 +5840,7 @@
         "effect-collector-scraps-income-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5833,6 +5861,7 @@
         "effect-collector-direct-transit-system-apply-behaviour-inactive"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5853,6 +5882,7 @@
         "effect-extractor-reinforced-infrastructure-apply-behaviour-inactive"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5873,6 +5903,7 @@
         "effect-power-pole-power-grid-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5891,6 +5922,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5914,6 +5946,7 @@
         "effect-power-pole-improved-power-grid-modify-ability-excess-distribution"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5935,6 +5968,7 @@
         "effect-power-pole-power-grid-improved-remove-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5953,6 +5987,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -5973,6 +6008,7 @@
         "effect-temple-keeping-the-faith-apply-behaviour-inactive"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6307,6 +6343,7 @@
         "effect-wall-high-ground-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6327,6 +6364,7 @@
         "effect-stairs-ascendable-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6347,6 +6385,7 @@
         "effect-gate-high-ground-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6367,6 +6406,7 @@
         "effect-gate-ascendable-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6385,6 +6425,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6405,6 +6446,7 @@
         "effect-watchtower-vantage-point-apply-behaviour-high-ground"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6425,6 +6467,7 @@
         "effect-bastion-battlement-apply-behaviour-high-ground"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6445,6 +6488,7 @@
         "effect-leader-all-for-one-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6463,6 +6507,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6690,6 +6735,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": "behaviour-hut-building-buildable",
+      "cannotBeDisabled": false,
       "hasButton": false,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6708,6 +6754,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": "behaviour-obelisk-building-buildable",
+      "cannotBeDisabled": false,
       "hasButton": false,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6778,6 +6825,7 @@
         "effect-quickdraw-doubleshot-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6802,6 +6850,7 @@
       ],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6826,6 +6875,7 @@
         "effect-gorger-fanatic-detonation-apply-behaviour-buff"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": false,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6848,7 +6898,7 @@
       "cost": [],
       "allowedAfterMoving": true,
       "displayName": "Fanatic Detonation",
-      "description": "Either as an action, or instead of attacking, or upon getting killed Gorger detonates, dealing its Melee Damage to all friendly and enemy units in 1 Distance, killing itself in the process."
+      "description": "Either as an action, or instead of attacking, or upon getting killed Gorger detonates, dealing its Melee Damage to all friendly and enemy units in 1 Distance, killing itself in the process. Detonating instead of attacking or upon getting killed cannot be disabled."
     },
     {
       "$type": "Passive",
@@ -6862,6 +6912,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6885,6 +6936,7 @@
       ],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6918,7 +6970,7 @@
       "cost": [],
       "allowedAfterMoving": true,
       "displayName": "Infiltration",
-      "description": "Select an adjacent unoccupied high ground tile. This tile is considered occupied until the end of the action phase at which point Camou moves to it. Passively, Camou can move down directly from high ground at an additional cost of 1 Movement."
+      "description": "Select an adjacent unoccupied high ground tile. This tile is considered occupied until the end of the action phase at which point Camou moves to it. Passively, Camou can move down directly from high ground at an additional cost of 1 Movement, which cannot be disabled."
     },
     {
       "$type": "Passive",
@@ -6934,6 +6986,7 @@
         "effect-camou-infiltration-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": false,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -6979,6 +7032,7 @@
         "effect-pyre-cargo-create-entity"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7001,6 +7055,7 @@
         "effect-pyre-phantom-menace-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7073,6 +7128,7 @@
         "effect-mummy-leap-of-hunger-modify-ability"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7118,6 +7174,7 @@
         "effect-roach-degrading-carapace-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7167,6 +7224,7 @@
       ],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7185,6 +7243,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7225,6 +7284,7 @@
       ],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7245,13 +7305,14 @@
         "effect-surfer-dismount-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
       "cost": [],
       "allowedAfterMoving": false,
       "displayName": "Dismount",
-      "description": "Upon death, reemerges as Horrior."
+      "description": "Upon death, reemerges as Horrior, on the closest free tile within 3 Distance."
     },
     {
       "$type": "Passive",
@@ -7265,6 +7326,7 @@
         "effect-mortar-deadly-ammunition-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7303,6 +7365,7 @@
         "effect-mortar-piercing-blast-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7323,6 +7386,7 @@
         "effect-hawk-tactical-goggles-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7368,6 +7432,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7457,6 +7522,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": "behaviour-cannon-assembling-buildable",
+      "cannotBeDisabled": false,
       "hasButton": false,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7475,6 +7541,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": "behaviour-ballista-assembling-buildable",
+      "cannotBeDisabled": false,
       "hasButton": false,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7493,6 +7560,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": "behaviour-radar-assembling-buildable",
+      "cannotBeDisabled": false,
       "hasButton": false,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7563,6 +7631,7 @@
         "effect-cannon-machine-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7609,6 +7678,7 @@
         "effect-ballista-machine-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7627,6 +7697,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7674,6 +7745,7 @@
         "effect-radar-machine-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7719,6 +7791,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7739,6 +7812,7 @@
         "effect-vessel-machine-apply-behaviour"
       ],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": true,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -7757,6 +7831,7 @@
       "onHitAttackTypes": [],
       "onBirthEffects": [],
       "onBuildBehaviour": null,
+      "cannotBeDisabled": false,
       "hasButton": true,
       "loops": false,
       "cooldown": "EndsAt.Instant",
@@ -8597,6 +8672,7 @@
       "behaviourOwner": null,
       "replaces": true,
       "takesOverWork": true,
+      "fallbackDistance": 0,
       "target": "Location.Self",
       "validators": []
     },
@@ -8666,6 +8742,7 @@
       "behaviourOwner": null,
       "replaces": true,
       "takesOverWork": true,
+      "fallbackDistance": 0,
       "target": "Location.Self",
       "validators": []
     },
@@ -10079,6 +10156,7 @@
       "behaviourOwner": null,
       "replaces": false,
       "takesOverWork": false,
+      "fallbackDistance": 0,
       "target": "Location.Point",
       "validators": [
         {
@@ -10208,6 +10286,7 @@
       "behaviourOwner": null,
       "replaces": false,
       "takesOverWork": false,
+      "fallbackDistance": 0,
       "target": "Location.Self",
       "validators": []
     },
@@ -10229,6 +10308,7 @@
       "behaviourOwner": null,
       "replaces": false,
       "takesOverWork": false,
+      "fallbackDistance": 0,
       "target": "Location.Point",
       "validators": []
     },
@@ -10415,6 +10495,7 @@
       "behaviourOwner": null,
       "replaces": false,
       "takesOverWork": false,
+      "fallbackDistance": 0,
       "target": "Location.Point",
       "validators": []
     },
@@ -10697,6 +10778,7 @@
       "behaviourOwner": null,
       "replaces": true,
       "takesOverWork": false,
+      "fallbackDistance": 0,
       "target": "Location.Self",
       "validators": []
     },
@@ -10767,6 +10849,7 @@
       "behaviourOwner": null,
       "replaces": false,
       "takesOverWork": false,
+      "fallbackDistance": 3,
       "target": "Location.Self",
       "validators": []
     },
@@ -11350,6 +11433,7 @@
       "behaviourOwner": null,
       "replaces": false,
       "takesOverWork": false,
+      "fallbackDistance": 0,
       "target": "Location.Point",
       "validators": []
     },
@@ -11655,6 +11739,7 @@
       "behaviourOwner": null,
       "replaces": false,
       "takesOverWork": false,
+      "fallbackDistance": 0,
       "target": "Location.Point",
       "validators": []
     },
@@ -11706,6 +11791,7 @@
       "behaviourOwner": null,
       "replaces": false,
       "takesOverWork": false,
+      "fallbackDistance": 0,
       "target": "Location.Entity",
       "validators": []
     },
@@ -11841,6 +11927,7 @@
       "behaviourOwner": null,
       "replaces": false,
       "takesOverWork": false,
+      "fallbackDistance": 0,
       "target": "Location.Self",
       "validators": []
     },
@@ -11961,6 +12048,7 @@
       "behaviourOwner": "Location.Self",
       "replaces": false,
       "takesOverWork": false,
+      "fallbackDistance": 0,
       "target": "Location.Point",
       "validators": []
     },
@@ -15047,7 +15135,7 @@
       ],
       "restoreChangesOnEnd": false,
       "displayName": "Dismount Buff",
-      "description": "Upon death, reemerges as Horrior.",
+      "description": "Upon death, reemerges as Horrior, on the closest free tile within 3 Distance.",
       "endsAt": "EndsAt.Death",
       "alignment": "Alignment.Positive",
       "canStack": false,

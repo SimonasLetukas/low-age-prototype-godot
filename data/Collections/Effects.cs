@@ -1688,7 +1688,8 @@ namespace LowAgeData.Collections
 
                 new CreateEntity(
                     id: EffectId.Surfer.DismountCreateEntity,
-                    entityToCreate: UnitId.Horrior),
+                    entityToCreate: UnitId.Horrior,
+                    fallbackDistance: 3),
 
                 new ApplyBehaviour(
                     id: EffectId.Mortar.DeadlyAmmunitionApplyBehaviour,

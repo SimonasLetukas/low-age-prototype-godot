@@ -1061,6 +1061,16 @@ public partial class ClientMap : Map, IMapQueries, IMapView
 		ExecuteEntitySelection(actor);
 	}
 
+	/// <summary>The actor is selected, if any; either way what was being aimed or placed no longer is.</summary>
+	internal void GoOnTo(ActorNode? actor)
+	{
+		if (_selectionOverlay is SelectionOverlay.Target or SelectionOverlay.Placement)
+			ExecuteCancellation();
+
+		if (actor is not null)
+			ExecuteEntitySelection(actor);
+	}
+
 	internal void OnInterfaceAbilitySelected(IAbilityNode ability)
 	{
 		ClearSecondAim();

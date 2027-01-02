@@ -128,10 +128,11 @@ public partial class BaseButton : TextureRect
         TextureRect.Modulate = new Color(Colors.White, to ? 0.5f : 1);
     }
     
+    /// <summary>Leaving it is always told, also once it is selected (or the one told would think it is still hovered).</summary>
     private void SetHoveringInternal(bool to)
     {
         var success = SetHovering(to);
-        if (success)
+        if (success || to is false)
             Hovering(to);
     }
 

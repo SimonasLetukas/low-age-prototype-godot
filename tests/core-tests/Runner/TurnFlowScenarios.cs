@@ -580,6 +580,99 @@ public class TurnFlowScenarios
         peer.LocalPlayer.ActorsWithPlanningAbilities().Should().BeEmpty("the action phase has its initiative queue");
     }
 
+    #region Sleeping actors (C19)
+
+    /// <summary>Faction B's core, fighter and builder can each start something in the planning phase.</summary>
+    private static Session SleepScenario() => Gameplay.Scenario([Gameplay.Fighter], [Gameplay.Core, Gameplay.Fighter, Gameplay.Builder])
+        .Start();
+
+    [Fact]
+    public void C19_GoingOnToTheNextActor_ShouldPutTheOneLeftToSleep_UntilTheNextPlanningPhase_ThenNobodyIsLeft()
+    {
+        var session = SleepScenario();
+        var player = Uee(session).LocalPlayer;
+        var listed = player.ActorsWithPlanningAbilities();
+        listed.Should().HaveCountGreaterThan(2);
+
+        var last = listed[^1];
+        player.GoOnToNextActor(null).Should().Be(listed[0], "nobody is looked at yet");
+        player.GoOnToNextActor(last).Should().Be(listed[0], "after the last one, the first");
+        player.SleepOf(last).Should().Be(Sleep.ThisTurn);
+
+        var visited = new List<Actor>();
+        for (var actor = player.GoOnToNextActor(null); actor is not null; actor = player.GoOnToNextActor(actor))
+            visited.Add(actor);
+        visited.Should().Equal(listed.SkipLast(1), "each of the others once, in their order");
+        player.ActorsWithPlanningAbilities().Should().BeEmpty();
+        player.GoOnToNextActor(last).Should().BeNull();
+
+        Play.Turn(session);
+        player.ActorsWithPlanningAbilities().Should().Equal(listed, "everyone is awake again");
+        listed.Should().OnlyContain(actor => player.SleepOf(actor) == Sleep.None);
+    }
+
+    [Fact]
+    public void C19_GoingOnFromAnActorThatPlansSomething_ShouldNotPutItToSleep()
+    {
+        var session = SleepScenario();
+        var player = Uee(session).LocalPlayer;
+        var core = Play.Own(Uee(session), Gameplay.Core);
+        player.Research((LowAgeCore.Research)core.GetAbility(Gameplay.Study)!, Gameplay.Masonry).IsValid.Should().BeTrue();
+
+        player.GoOnToNextActor(core).Should().NotBeNull().And.NotBe(core);
+
+        player.SleepOf(core).Should().Be(Sleep.None);
+        core.GetAbility(Gameplay.Study)!.IsActivated.Should().BeTrue();
+    }
+
+    [Fact]
+    public void C19_ChangingAnActorsSleep_ShouldCancelWhatItPlans_LastForGoodTheSecondTime_AndWakeItTheThird()
+    {
+        var session = SleepScenario();
+        var peer = Uee(session);
+        var player = peer.LocalPlayer;
+        var core = Play.Own(peer, Gameplay.Core);
+        var study = (LowAgeCore.Research)core.GetAbility(Gameplay.Study)!;
+        var stockpile = peer.Game.Resources.GetCurrentPlayerStockpile(peer.Player).ToList();
+        player.Research(study, Gameplay.Masonry).IsValid.Should().BeTrue();
+
+        player.ChangeSleep(core).IsValid.Should().BeTrue();
+        study.IsActivated.Should().BeFalse("its research is cancelled");
+        peer.Game.Resources.GetCurrentPlayerStockpile(peer.Player).Should().BeEquivalentTo(stockpile, "and refunded");
+        player.SleepOf(core).Should().Be(Sleep.ThisTurn);
+        player.ActorsWithPlanningAbilities().Should().NotContain(core);
+
+        player.ChangeSleep(core).IsValid.Should().BeTrue();
+        player.SleepOf(core).Should().Be(Sleep.ForGood);
+        Play.Turn(session);
+        player.SleepOf(core).Should().Be(Sleep.ForGood, "a new planning phase doesn't wake it");
+        player.ActorsWithPlanningAbilities().Should().NotContain(core).And.NotBeEmpty();
+
+        player.ChangeSleep(core).IsValid.Should().BeTrue();
+        player.SleepOf(core).Should().Be(Sleep.None);
+        player.ActorsWithPlanningAbilities().Should().Contain(core);
+    }
+
+    [Fact]
+    public void C19_Sleep_ShouldOnlyChangeForThePlayersOwnActors_WhileTheyPlan()
+    {
+        var session = SleepScenario();
+        var peer = Uee(session);
+        var core = Play.Own(peer, Gameplay.Core);
+        var theirs = Play.EntityOf<Unit>(peer, Revelators(session).Player, Gameplay.Fighter);
+        peer.LocalPlayer.CanSleep(theirs).Should().BeFalse();
+        peer.LocalPlayer.ChangeSleep(theirs).IsValid.Should().BeFalse();
+
+        peer.LocalPlayer.EndTurn().IsValid.Should().BeTrue();
+        peer.LocalPlayer.ChangeSleep(core).Message.Should().Be("Nothing can be ordered or cancelled after ending the turn.");
+
+        Play.EndPlanningPhase(session);
+        peer.LocalPlayer.ChangeSleep(core).IsValid.Should().BeFalse("nobody plans in the action phase");
+        peer.LocalPlayer.SleepOf(core).Should().Be(Sleep.None);
+    }
+
+    #endregion
+
     #region Fully disabled actors (the bomber's daze: no ability, attack or move of its own, the action phase sat out)
 
     private static Player A => CoreTestData.Revelators;

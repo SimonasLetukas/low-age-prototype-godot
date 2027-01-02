@@ -16,6 +16,8 @@ public sealed record BotWeights
     public double AnotherAbility { get; init; } = 0.35;
     /// <summary>A candidate the player placed this planning phase is cancelled again.</summary>
     public double CancelOwnProgress { get; init; } = 0.05;
+    /// <summary>An actor used is put to sleep (or more deeply, or woken), which cancels what it plans.</summary>
+    public double Sleep { get; init; } = 0.03;
 
     // Building
     /// <summary>A builder helps building something of the player's (instead of placing something new).</summary>

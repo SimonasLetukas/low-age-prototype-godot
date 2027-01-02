@@ -189,6 +189,12 @@ Panels that show the local player's state at all times:
   outlined; in the planning phase the player's actors that could start a planning ability
   (`LocalPlayer.ActorsWithPlanningAbilities`), none outlined. A click selects the actor (again: deselects it), a
   double click leaves it selected and moves the camera to it (not to an unrevealed one).
+- **Space** (`next_turn`): in the planning phase it goes on to the next of those actors, selected and shown, and puts the
+  one left behind to sleep if it still plans nothing (`LocalPlayer.GoOnToNextActor`); with nobody left, the next press
+  ends the phase. In the action phase it is the "Next Turn" button. Aiming or placing stops as it goes on.
+- **Sleep** (`LocalPlayer.SleepOf`, `ChangeSleep`; the `SleepButton` next to the actor's name): who sleeps isn't asked
+  about, in this planning phase ("zZ" pressed) or until woken ("zZZ"). Falling asleep with the button cancels what the
+  actor plans. It is this player's own note, in no event, so a loaded game has everyone awake.
 - The camera moves to each actor starting its action that the local player sees (`LocalPlayer.Sees`: their own
   always, another player's while visible).
 - The mouse wheel zooms the map only while the mouse isn't on the interface (`Interface.MouseEntered`, like the

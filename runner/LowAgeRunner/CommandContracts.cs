@@ -230,7 +230,9 @@ public sealed class CommandContracts
             peer.Game.Resources.GetCurrentPlayerStockpile(peer.Player).ToList(),
             actor is Unit unit ? unit.Movement.CurrentAmount : 0,
             actor is not null && command.AttackType is { } type ? AttackActions(actor, type) : 0,
-            command.Ability is Build build ? build.FocusQueue.Select(focus => focus.EntityToBuildId).ToList() : [],
+            command.Ability is Build build ? Building(build).ToList()
+                : command.Kind == "sleep" ? actor!.Abilities.OfType<Build>().SelectMany(Building).ToList()
+                : [],
             Dragged(peer, command), command.Target?.AimedAt, EnemyPassed(peer, command),
             actor is not null && command.AttackType is { } attackType
                 ? Combat.AmmunitionsFor(actor, attackType).Select(ammunition => ammunition.Amount).ToList()
@@ -239,6 +241,8 @@ public sealed class CommandContracts
                 ? vitals.PreviewAttack(actor, previewed).Where(entry => entry.Damage > 0).Select(entry => entry.Entity).ToList()
                 : []);
     }
+
+    private static IEnumerable<Guid> Building(Build build) => build.FocusQueue.Select(focus => focus.EntityToBuildId);
 
     /// <summary>An enemy unit on a tile the move command's path goes through (not where it starts or ends), if any.</summary>
     private static Entity? EnemyPassed(Peer peer, AiCommand command)
@@ -332,6 +336,9 @@ public sealed class CommandContracts
                 break;
             case "stop building":
                 CheckStoppedBuilding(peer, command, before);
+                break;
+            case "sleep":
+                CheckSleep(peer, command.Actor!, before);
                 break;
         }
     }
@@ -887,6 +894,43 @@ public sealed class CommandContracts
                 $"stopping it took {Describe(lost, negate: true)}"));
 
         CheckActionBack(peer, actor, "stopping its build");
+    }
+
+    /// <summary>The contract counted for each actor put to sleep.</summary>
+    public const string Sleeping = "who falls asleep plans nothing, costs nothing and isn't asked about";
+
+    /// <summary>
+    /// An actor put to sleep has nothing activated any more, with what it paid back, and isn't among those that could start
+    /// something (one woken keeps what it has).
+    /// </summary>
+    private void CheckSleep(Peer peer, Actor actor, Before before)
+    {
+        if (peer.Game.LocalPlayer!.SleepOf(actor) is Sleep.None)
+            return;
+
+        foreach (var ability in actor.Abilities)
+            _stopped.Add(ability);
+        foreach (var id in before.Building)
+            _cancelledCandidates.Add(id);
+
+        Count(Sleeping);
+        var stillPlans = actor.Abilities.Where(ability => ability.IsActivated).Select(ability => ability.Blueprint.Id).ToList();
+        if (stillPlans.Count > 0 || actor.WorkingOn.Count > 0)
+            Found(peer, new BotFinding("Command: an actor put to sleep still plans something", BotChecks.Describe(actor),
+                $"{actor.InstanceId}/sleep plans", $"activated: {string.Join(", ", stillPlans)}; it works on " +
+                                                   $"{string.Join(", ", actor.WorkingOn.Select(working => working.Ability.Blueprint.Id))}"));
+
+        if (peer.Game.LocalPlayer.ActorsWithPlanningAbilities().Contains(actor))
+            Found(peer, new BotFinding("Command: a sleeping actor is still asked about", BotChecks.Describe(actor),
+                $"{actor.InstanceId}/sleep listed", "it is among the actors that could start something"));
+
+        var lost = Difference(before.Stockpile, peer.Game.Resources.GetCurrentPlayerStockpile(peer.Player))
+            .Where(payment => payment.Amount < 0).ToList();
+        if (lost.Count > 0)
+            Found(peer, new BotFinding("Command: putting an actor to sleep cost resources", BotChecks.Describe(actor),
+                $"{actor.InstanceId}/sleep cost", $"it took {Describe(lost, negate: true)}"));
+
+        CheckActionBack(peer, actor, "falling asleep");
     }
 
     /// <summary>An actor that no longer works on an ability that took its action has its ability action back.</summary>

@@ -99,6 +99,7 @@ public partial class InformationalText : Control
                 throw new ArgumentOutOfRangeException(nameof(type), type, null);
         }
         
+        AddText($"{GetInput(Constants.Input.NextTurn)}: next actor or turn");
         AddText($"{GetInput(Constants.Input.Flatten)}: flat mode");
     }
     

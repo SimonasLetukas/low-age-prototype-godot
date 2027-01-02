@@ -1,0 +1,52 @@
+[gd_scene load_steps=8 format=3 uid="uid://r0au68m622xa"]
+
+[ext_resource type="PackedScene" uid="uid://b2me7lpqetnom" path="res://app/client/game/interface/shared/BaseButton.tscn" id="1_base"]
+[ext_resource type="Shader" uid="uid://e66q7q18rgeq" path="res://app/shared/shaders/InterfaceSelectionShader.tres" id="2_shader"]
+[ext_resource type="Script" uid="uid://bxkedrbm7ibr5" path="res://app/client/game/interface/panels/entity/SleepButton.cs" id="3_script"]
+[ext_resource type="Texture2D" uid="uid://db2vlgmvjrbdx" path="res://assets/sprites/interface/sleep-button-x4.png" id="4_awake"]
+[ext_resource type="Texture2D" uid="uid://b6i4ue75ng7t0" path="res://assets/sprites/interface/sleep-button-pressed-x4.png" id="5_asleep"]
+[ext_resource type="FontFile" uid="uid://bufso40qbg61j" path="res://assets/fonts/Karla-SemiBold.ttf" id="6_font"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sleep"]
+resource_local_to_scene = true
+shader = ExtResource("2_shader")
+shader_parameter/outline_color = Color(0, 0, 0, 1)
+shader_parameter/draw_outline = false
+shader_parameter/intensity = 250
+shader_parameter/disabled = false
+shader_parameter/disabled_saturation = 0.2
+shader_parameter/tint_color = Color(1, 1, 1, 1)
+shader_parameter/tint_effect_factor = 0.0
+
+[node name="SleepButton" instance=ExtResource("1_base")]
+material = SubResource("ShaderMaterial_sleep")
+custom_minimum_size = Vector2(44, 20)
+offset_right = 44.0
+offset_bottom = 20.0
+texture = ExtResource("4_awake")
+script = ExtResource("3_script")
+TextureAwake = ExtResource("4_awake")
+TextureAsleep = ExtResource("5_asleep")
+TextureNormal = ExtResource("4_awake")
+TextureClicked = ExtResource("5_asleep")
+
+[node name="TextureRect" parent="." index="0"]
+visible = false
+
+[node name="Label" type="Label" parent="." index="1"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -1.0
+offset_bottom = -1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 1)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_fonts/font = ExtResource("6_font")
+theme_override_font_sizes/font_size = 15
+text = "zZ"
+horizontal_alignment = 1
+vertical_alignment = 1

@@ -67,16 +67,6 @@ axis_stretch_horizontal = 1
 axis_stretch_vertical = 1
 region_rect = Rect2(0, 0, 412, 8)
 
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_vscroll"]
-texture = ExtResource("5_vscroll")
-texture_margin_left = 4.0
-texture_margin_top = 8.0
-texture_margin_right = 4.0
-texture_margin_bottom = 8.0
-axis_stretch_horizontal = 1
-axis_stretch_vertical = 1
-region_rect = Rect2(0, 0, 8, 412)
-
 [sub_resource type="StyleBoxLine" id="StyleBoxLine_ewky6"]
 color = Color(0.878431, 0.819608, 0.74902, 0.588235)
 
@@ -177,6 +167,11 @@ cache/0/20/0/descent = 0.0
 cache/0/20/0/underline_position = 0.0
 cache/0/20/0/underline_thickness = 0.0
 cache/0/20/0/scale = 1.0
+cache/0/24/0/ascent = 0.0
+cache/0/24/0/descent = 0.0
+cache/0/24/0/underline_position = 0.0
+cache/0/24/0/underline_thickness = 0.0
+cache/0/24/0/scale = 1.0
 
 [sub_resource type="FontFile" id="2"]
 fallbacks = Array[Font]([ExtResource("1")])
@@ -243,6 +238,16 @@ texture_margin_top = 12.0
 texture_margin_right = 20.0
 texture_margin_bottom = 12.0
 region_rect = Rect2(0, 0, 40, 40)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_vscroll"]
+texture = ExtResource("5_vscroll")
+texture_margin_left = 4.0
+texture_margin_top = 8.0
+texture_margin_right = 4.0
+texture_margin_bottom = 8.0
+axis_stretch_horizontal = 1
+axis_stretch_vertical = 1
+region_rect = Rect2(0, 0, 8, 412)
 
 [resource]
 Button/colors/font_color = Color(0.878431, 0.819608, 0.74902, 1)

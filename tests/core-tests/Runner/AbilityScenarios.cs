@@ -2235,23 +2235,51 @@ public class AbilityScenarios
         """;
 
     [Fact]
-    public void H32_AUnitDyingWhereItsTileIsTaken_ShouldReemergeNothing_AndItsPlayerIsToldWhy()
+    public void H32_AUnitDyingWhereItsTileIsTaken_ShouldReemergeNextToIt_OnTheSameTileOnEveryPeer()
     {
         var session = Scenario([Leech], [Rider]).WithMap(LeechAndRiderField).Start();
         var peerA = session.Peer(A);
         var leech = Play.EntityOf<Unit>(peerA, A, Leech);
         var rider = Play.EntityOf<Unit>(peerA, B, Rider);
         MovementAndVisionScenarios.SeizeBeside(session, leech, rider);
-        foreach (var peer in session.Peers)
-            ((Unit)peer.Game.Entities.GetById(leech.InstanceId)!).PrimaryPosition.Should()
-                .Be(((Unit)peer.Game.Entities.GetById(rider.InstanceId)!).PrimaryPosition, "the leech is on its tile");
+        var at = Play.EntityOf<Unit>(peerA, B, Rider).PrimaryPosition;
+        Play.EntityOf<Unit>(peerA, A, Leech).PrimaryPosition.Should().Be(at, "the leech is on its tile");
 
         var told = RefusalsTold(session);
         foreach (var peer in session.Peers)
             peer.Game.Entities.GetById(rider.InstanceId)!.Destroy(null);
 
         foreach (var peer in session.Peers)
-            HoplitesOf(peer, B).Should().BeEmpty("the freed leech stands on the rider's tile");
+        {
+            HoplitesOf(peer, B).Should().ContainSingle("the freed leech stands on the rider's tile")
+                .Which.PrimaryPosition.Should().Be(at - new Vector2Int(0, 1), "the first of the closest free tiles");
+            Play.EntityOf<Unit>(peer, A, Leech).PrimaryPosition.Should().Be(at);
+        }
+
+        told.Should().BeEmpty();
+        Play.Turn(session);
+    }
+
+    [Fact]
+    public void H32_AUnitDyingWithNoFreeTileAround_ShouldReemergeNothing_AndItsPlayerIsToldWhy()
+    {
+        var session = Scenario([Fighter, Leech], [Rider]).WithMap("100").Start();
+        var peerA = session.Peer(A);
+        var leech = Play.EntityOf<Unit>(peerA, A, Leech);
+        var rider = Play.EntityOf<Unit>(peerA, B, Rider);
+        MovementAndVisionScenarios.SeizeBeside(session, leech, rider);
+        var fighter = Play.EntityOf<Unit>(peerA, A, Fighter);
+        Play.UntilInAction(session, fighter);
+        peerA.LocalPlayer.RequestMove(fighter, peerA.Game.Movement.GetMoveTargets(fighter)
+            .Single(point => point.Position.Equals(new Vector2Int(1, 0)))).Message.Should().BeNullOrEmpty();
+        session.Run();
+
+        var told = RefusalsTold(session);
+        foreach (var peer in session.Peers)
+            peer.Game.Entities.GetById(rider.InstanceId)!.Destroy(null);
+
+        foreach (var peer in session.Peers)
+            HoplitesOf(peer, B).Should().BeEmpty("the freed leech stands on the rider's tile, the fighter on the one next to it");
         told.Should().HaveCount(session.Peers.Count, "every peer tells it alike").And.OnlyContain(refusal =>
             refusal.Player.Equals(B) && refusal.Message.StartsWith("Hoplite couldn't be created"));
     }
@@ -2275,15 +2303,21 @@ public class AbilityScenarios
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void H32_ASapper_ShouldBlowUpOnce_WhenItsMeleeAttackDestroysIt_OrWhenItIsKilled(bool byItsOwnAttack)
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void H32_ASapper_ShouldBlowUpOnce_WhenItsMeleeAttackDestroysIt_OrWhenItIsKilled_AlsoSilenced(
+        bool byItsOwnAttack, bool silenced)
     {
         var session = Scenario([Sapper], [Fighter]).WithMap("01").Start();
         var peerA = session.Peer(A);
         var peerB = session.Peer(B);
         var sapper = Play.EntityOf<Unit>(peerA, A, Sapper);
         var fighter = Play.EntityOf<Unit>(peerA, B, Fighter);
+        if (silenced)
+            foreach (var peer in session.Peers)
+                peer.Game.Entities.GetById(sapper.InstanceId)!.AddModificationFlag(Data.EntityModificationFlag.AbilitiesDisabled);
 
         if (byItsOwnAttack)
         {

@@ -1701,7 +1701,7 @@ namespace LowAgeData.Collections
                 new Buff(
                     id: BehaviourId.Surfer.DismountBuff,
                     displayName: nameof(BehaviourId.Surfer.DismountBuff).CamelCaseToWords(),
-                    description: "Upon death, reemerges as Horrior.",
+                    description: "Upon death, reemerges as Horrior, on the closest free tile within 3 Distance.",
                     modificationFlags: null,
                     initialModifications: null,
                     initialEffects: null,

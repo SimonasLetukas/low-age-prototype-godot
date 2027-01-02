@@ -728,6 +728,28 @@ public class CommandContractsTests
             "Command: stopping a build cost resources"]);
     }
 
+    [Fact]
+    public void AnActorPutToSleep_ShouldPlanNothing_OrBeFound()
+    {
+        var (session, contracts) = Start();
+        var peer = session.Peer(A);
+        var builder = Play.Own(peer, Builder);
+        var construct = (Build)builder.GetAbility(Construct)!;
+        Place(contracts, peer, construct, builder);
+        session.Run();
+        contracts.Verify();
+
+        Give(contracts, peer, new AiCommand("sleep") { Actor = builder }, () => peer.LocalPlayer.ChangeSleep(builder));
+        session.Run();
+        contracts.Verify();
+        _found.Should().BeEmpty();
+        contracts.Checked.Should().ContainKey(CommandContracts.Sleeping);
+
+        Place(contracts, peer, construct, builder);
+        Give(contracts, peer, new AiCommand("sleep") { Actor = builder }, () => ValidationResult.Valid);
+        _found.Should().Contain("Command: an actor put to sleep still plans something");
+    }
+
     private static LowAgeCore.Entity Place(CommandContracts contracts, Peer peer, Build construct, Actor builder)
     {
         var preview = peer.LocalPlayer.BeginPlacement(construct, Marker);

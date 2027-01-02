@@ -103,6 +103,9 @@ public class Ability : IClassFromBlueprint<Data.Ability>
         NonConsumableCost = resources.GetNonConsumableResources(blueprint.Cost);
     }
 
+    /// <summary>Whether it works on whatever its owner's flags disable (see <see cref="Actor.Disables"/>).</summary>
+    public virtual bool CannotBeDisabled => false;
+
     public virtual void SetDisabled(bool disabled) => Disabled = disabled;
 
     /// <summary>
